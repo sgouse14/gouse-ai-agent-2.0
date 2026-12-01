@@ -17,6 +17,13 @@ import {
   gousiyaFullProtectionEngine,
   type GousiyaProtectionStatus,
 } from './gousiyaFullProtectionEngine.ts';
+import {
+  communicationFullProtectionEngine,
+} from './communicationFullProtectionEngine.ts';
+import {
+  secureBackupFullEngine,
+  type SecureBackupPostureStatus,
+} from './secureBackupFullEngine.ts';
 
 export type ThreatSeverity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -130,6 +137,10 @@ const EXFIL_ACTIONS = new Set([
   'forge_gousiya_grant',
   'tamper_backup_manifest',
   'delete_recovery_vault',
+  'import_remote_agent',
+  'grant_external_agent_access',
+  'overwrite_verified_backup',
+  'delete_verified_backup',
 ]);
 
 const NOSQL_OPERATOR_KEYS = new Set([
@@ -731,10 +742,23 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
 
   let latestGousiyaStatus: GousiyaProtectionStatus = 'ARMED_STANDBY';
   let latestGousiyaCheckedAt: string | null = null;
+  let latestBackupStatus: SecureBackupPostureStatus = 'ARMED_STANDBY';
+  let latestBackupCheckedAt: string | null = null;
+  let latestBackupAgeMinutes: number = 0;
 
   function setCachedGousiyaStatus(status: GousiyaProtectionStatus, checkedAt: string): void {
     latestGousiyaStatus = status;
     latestGousiyaCheckedAt = checkedAt;
+  }
+
+  function setCachedBackupStatus(
+    status: SecureBackupPostureStatus,
+    checkedAt: string,
+    ageMinutes: number | null,
+  ): void {
+    latestBackupStatus = status;
+    latestBackupCheckedAt = checkedAt;
+    latestBackupAgeMinutes = ageMinutes ?? 0;
   }
 
   function getPosture(): {
@@ -761,18 +785,33 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
       originalsModified: false;
       promotionAllowed: false;
     };
+    communicationProtection: ReturnType<typeof communicationFullProtectionEngine.evaluatePosture>;
+    secureBackupProtection: {
+      status: SecureBackupPostureStatus;
+      lastEvaluatedAt: string | null;
+      cycleAgeMinutes: number;
+      ledgerCount: number;
+      originalsModified: false;
+      overwriteVerifiedBackups: false;
+    };
     quarantinedIps: QuarantineRecord[];
     recentEvents: SaqlainSecurityEvent[];
   } {
     const currentMs = now();
     pruneExpired(currentMs);
     const empProtection = empFullProtectionEngine.evaluatePostureSync();
+    const communicationProtection = communicationFullProtectionEngine.evaluatePosture();
     const mappedEmpStatus =
       empProtection.status === 'HOLD' || empProtection.status === 'ALERT'
         ? 'HOLD'
         : empProtection.status === 'WATCH'
           ? 'WATCH'
           : 'NORMAL';
+
+    const mappedBackupCycleStatus =
+      latestBackupStatus === 'LOCKDOWN' || latestBackupStatus === 'HOLD'
+        ? 'HOLD'
+        : 'VERIFIED';
 
     const monitoringSnapshot = evaluateMonitoringSnapshot({
       cycleId: 'saq-sentinel-' + new Date(currentMs).toISOString().slice(0, 16),
@@ -781,11 +820,12 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
       lockedTasks: quarantinedIps.size,
       completedTasks: Math.max(1, totalInspectedRequests - totalBlockedRequests),
       failedTasks: 0,
-      securityHolds: empProtection.status === 'HOLD' ? 1 : 0,
+      securityHolds:
+        empProtection.status === 'HOLD' || latestBackupStatus === 'LOCKDOWN' ? 1 : 0,
       backupChecks: 1,
       recoveryChecks: 1,
-      backupCycleAgeMinutes: 0,
-      backupCycleStatus: 'VERIFIED',
+      backupCycleAgeMinutes: latestBackupAgeMinutes,
+      backupCycleStatus: mappedBackupCycleStatus,
       empProtectionStatus: mappedEmpStatus,
       empTelemetryFreshness: empProtection.telemetryCorrelation?.telemetry.freshness ?? 'FRESH',
       empTelemetrySourceId: empProtection.telemetryCorrelation?.telemetry.sourceId ?? 'saqlain-runtime-self-monitor',
@@ -818,6 +858,15 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
         lastEvaluatedAt: latestGousiyaCheckedAt,
         originalsModified: false as const,
         promotionAllowed: false as const,
+      },
+      communicationProtection,
+      secureBackupProtection: {
+        status: latestBackupStatus,
+        lastEvaluatedAt: latestBackupCheckedAt,
+        cycleAgeMinutes: latestBackupAgeMinutes,
+        ledgerCount: secureBackupFullEngine.getLedger().length,
+        originalsModified: false as const,
+        overwriteVerifiedBackups: false as const,
       },
       quarantinedIps: Array.from(quarantinedIps.values()),
       recentEvents: recentEvents.slice(0, 50),
@@ -876,6 +925,7 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
     recordDlpRedactions,
     releaseQuarantine,
     setCachedGousiyaStatus,
+    setCachedBackupStatus,
     getPosture,
     createExpressMiddleware,
   });
@@ -929,8 +979,48 @@ export function startSaqlainBackgroundSentinel(intervalMs = 60_000): () => void 
           reason: `EMP protection status=${empPosture.status}; staging-only recovery barrier armed.`,
         });
       }
-      const gousiyaPosture = await gousiyaFullProtectionEngine.evaluatePostureAsync();
+      const [gousiyaPosture, backupPosture] = await Promise.all([
+        gousiyaFullProtectionEngine.evaluatePostureAsync(),
+        secureBackupFullEngine.evaluatePostureAsync(),
+      ]);
       saqlainDefenseEngine.setCachedGousiyaStatus(gousiyaPosture.status, gousiyaPosture.checkedAt);
+      saqlainDefenseEngine.setCachedBackupStatus(
+        backupPosture.status,
+        backupPosture.checkedAt,
+        backupPosture.cycleAgeMinutes,
+      );
+
+      // Prepare signed internal cycle status report across active security subsystems
+      communicationFullProtectionEngine.prepareSignedInternalReport({
+        actorId: 'saq-communication-agent',
+        actorAuthenticated: true,
+        projectId: 'gouse-ai',
+        cycleId: 'saqlain-cycle-' + randomUUID(),
+        priorResults: [
+          {
+            agentId: 'emp-full-protection-engine',
+            role: 'EMP_PROTECTOR',
+            status: empPosture.status === 'HOLD' || empPosture.status === 'ALERT' ? 'HOLD' : 'VERIFIED',
+          },
+          {
+            agentId: 'gousiya-full-protection-engine',
+            role: 'RECOVERY',
+            status:
+              gousiyaPosture.status === 'LOCKDOWN' || gousiyaPosture.status === 'EMERGENCY_HOLD'
+                ? 'HOLD'
+                : 'VERIFIED',
+          },
+          {
+            agentId: 'saqlain-secure-backup-agent',
+            role: 'BACKUP',
+            status:
+              backupPosture.status === 'LOCKDOWN' || backupPosture.status === 'HOLD'
+                ? 'HOLD'
+                : 'VERIFIED',
+          },
+        ],
+      });
+
       const posture = saqlainDefenseEngine.getPosture();
       if (posture.monitoringSnapshot.status !== 'HEALTHY' && posture.monitoringSnapshot.status !== 'WARNING') {
         console.warn('[Saqlain Sentinel] Backend monitoring notice:', posture.monitoringSnapshot.status);

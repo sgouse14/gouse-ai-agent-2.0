@@ -4,6 +4,8 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { saqlainDefenseEngine } from './saqlainAdvancedDefense.ts';
 import { empFullProtectionEngine } from './empFullProtectionEngine.ts';
 import { gousiyaFullProtectionEngine } from './gousiyaFullProtectionEngine.ts';
+import { communicationFullProtectionEngine } from './communicationFullProtectionEngine.ts';
+import { secureBackupFullEngine } from './secureBackupFullEngine.ts';
 import { createApplicationSecurityMiddleware } from './applicationSecurity.ts';
 
 function isOperatorSecretAuthorized(headerValue: string | undefined): boolean {
@@ -49,12 +51,16 @@ export function createSaqlainDefenseRouter(options: {
   engine?: typeof saqlainDefenseEngine;
   empEngine?: typeof empFullProtectionEngine;
   gousiyaEngine?: typeof gousiyaFullProtectionEngine;
+  communicationEngine?: typeof communicationFullProtectionEngine;
+  backupEngine?: typeof secureBackupFullEngine;
   firebaseGuard?: RequestHandler;
 } = {}) {
   const router = express.Router();
   const engine = options.engine ?? saqlainDefenseEngine;
   const empEngine = options.empEngine ?? empFullProtectionEngine;
   const gousiyaEngine = options.gousiyaEngine ?? gousiyaFullProtectionEngine;
+  const communicationEngine = options.communicationEngine ?? communicationFullProtectionEngine;
+  const backupEngine = options.backupEngine ?? secureBackupFullEngine;
   const firebaseGuard = options.firebaseGuard ?? createApplicationSecurityMiddleware();
 
   const authorizeOperator: RequestHandler = (req, res, next) => {
@@ -242,6 +248,80 @@ export function createSaqlainDefenseRouter(options: {
     gousiyaEngine.clearProtectiveHold(actorId);
     const posture = await gousiyaEngine.evaluatePostureAsync();
     engine.setCachedGousiyaStatus(posture.status, posture.checkedAt);
+    res.json(posture);
+  });
+
+  // ── Full Advanced Communication Agent Endpoints ───────────────────────────
+
+  router.get('/communication-posture', authorizeOperator, (_req, res) => {
+    res.json(communicationEngine.evaluatePosture());
+  });
+
+  router.post('/communication-prepare-report', authorizeOperator, (req, res) => {
+    const projectId = typeof req.body?.projectId === 'string' ? req.body.projectId.trim() : '';
+    const cycleId = typeof req.body?.cycleId === 'string' ? req.body.cycleId.trim() : '';
+    const priorResults = Array.isArray(req.body?.priorResults) ? req.body.priorResults : [];
+
+    const result = communicationEngine.prepareSignedInternalReport({
+      actorId: 'saq-communication-agent',
+      actorAuthenticated: true,
+      projectId,
+      cycleId,
+      priorResults,
+    });
+    res.status(result.outcome.status === 'VERIFIED' ? 200 : 400).json(result);
+  });
+
+  router.post('/communication-advance-stage', authorizeOperator, (req, res) => {
+    try {
+      const envelopeId = typeof req.body?.envelopeId === 'string' ? req.body.envelopeId.trim() : '';
+      const nextStage = req.body?.nextStage;
+      const reviewerActorId = req.saqlainIdentity?.uid || 'operator';
+      const updated = communicationEngine.advanceHandoffStage({
+        envelopeId,
+        nextStage,
+        reviewerActorId,
+      });
+      res.json(updated);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Unable to advance handoff stage.' });
+    }
+  });
+
+  router.post('/communication-approve-recipient', authorizeOperator, (req, res) => {
+    try {
+      const recipientId = typeof req.body?.recipientAgentId === 'string' ? req.body.recipientAgentId.trim() : '';
+      const added = communicationEngine.addApprovedRecipient(recipientId);
+      res.json({ recipientAgentId: recipientId, added, posture: communicationEngine.evaluatePosture() });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Invalid recipientAgentId.' });
+    }
+  });
+
+  // ── Full Advanced Secure Backup Agent Endpoints ───────────────────────────
+
+  router.get('/backup-posture', authorizeOperator, async (_req, res) => {
+    const posture = await backupEngine.evaluatePostureAsync();
+    engine.setCachedBackupStatus(posture.status, posture.checkedAt, posture.cycleAgeMinutes);
+    res.json(posture);
+  });
+
+  router.post('/backup-sweep', authorizeOperator, async (req, res) => {
+    try {
+      const rawRoot = typeof req.body?.storageRoot === 'string' ? req.body.storageRoot : '';
+      const safeRoot = rawRoot.trim() ? validateAllowedVaultPath(rawRoot) : undefined;
+      const report = await backupEngine.sweepStorageVaultIntegrity(safeRoot);
+      res.status(report.tamperDetected ? 422 : 200).json(report);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Unable to execute secure backup vault sweep.' });
+    }
+  });
+
+  router.post('/backup-clear-hold', authorizeOperator, async (req, res) => {
+    const actorId = req.saqlainIdentity?.uid || 'operator';
+    backupEngine.clearTamperHold(actorId);
+    const posture = await backupEngine.evaluatePostureAsync();
+    engine.setCachedBackupStatus(posture.status, posture.checkedAt, posture.cycleAgeMinutes);
     res.json(posture);
   });
 
