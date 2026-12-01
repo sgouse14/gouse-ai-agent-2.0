@@ -42,7 +42,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
     user,
     users,
     hasPaidLicense,
-    hasBoqAccess,
+    hasFullPlatformAccess,
     getTrialStatus,
     canAccessProfile,
     isAuthModalOpen,
@@ -302,7 +302,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                 Gouse AI Studio Login
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                <strong className="text-emerald-400">Gouse AI</strong> is Lifetime Free (incl. BOQ &amp; Estimate). Other studio roles get a <strong>6-Month Free Trial</strong> (BOQ &amp; Estimate paid).
+                <strong className="text-emerald-400">Gouse AI</strong> is Free Lifelong (Full Platform). Other studio roles get a <strong>3-Month Free Trial</strong> (Full Platform excluded · ₹1,500/yr).
               </p>
               {onSelectUnauthView && (
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2 text-[11px]">
@@ -409,7 +409,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         className={`text-[10px] font-mono font-semibold ${
                           isFreeProfile(user)
                             ? 'text-emerald-400'
-                            : hasBoqAccess(user)
+                            : hasFullPlatformAccess(user)
                             ? 'text-amber-300'
                             : 'text-sky-400'
                         }`}
@@ -580,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap"
                       >
                         <Crown className="w-3.5 h-3.5" />
-                        <span>Unlock BOQ &amp; Pro (₹1,500/yr)</span>
+                        <span>Unlock Full Platform Pro (₹1,500/yr)</span>
                       </button>
                     )}
 
@@ -667,7 +667,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                     <span>Keep me signed in on this browser</span>
                   </label>
                   <span className="text-[11px] text-emerald-400 font-medium">
-                    Gouse AI: Lifetime Free · Others: 6-Mo Trial (BOQ Paid)
+                    Gouse AI: Free Lifelong · Others: 3-Mo Trial (Full Platform Paid)
                   </span>
                 </div>
 
@@ -733,7 +733,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                 {!hasPaidLicense && (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
                     <span>
-                      <strong>Gouse AI</strong> gets Lifetime Free (all features). Other studio accounts get a <strong>6-Month Free Trial</strong> (BOQ &amp; Estimation paid).
+                      <strong>Gouse AI</strong> gets Lifetime Free (Full Platform). Other studio accounts get a <strong>3-Month Free Trial</strong> (Full Platform excluded · ₹1,500/yr).
                     </span>
                     <button
                       type="button"
@@ -741,7 +741,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors whitespace-nowrap"
                     >
                       <Crown className="w-3 h-3" />
-                      <span>Unlock BOQ (₹1,500/yr)</span>
+                      <span>Unlock Full Platform (₹1,500/yr)</span>
                     </button>
                   </div>
                 )}
@@ -810,13 +810,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                               <span className="text-[10px] font-mono text-amber-300 shrink-0">
                                 Client Login →
                               </span>
-                            ) : hasBoqAccess(p) ? (
+                            ) : hasFullPlatformAccess(p) ? (
                               <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                                Pro + BOQ
+                                Full Pro
                               </span>
                             ) : trialInfo.isActive ? (
                               <span className="text-[10px] font-mono text-sky-400 shrink-0">
-                                6-Mo Free
+                                3-Mo Trial
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-[10px] font-mono text-amber-400 shrink-0">
@@ -868,7 +868,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap"
                       >
                         <Crown className="w-3.5 h-3.5" />
-                        <span>Activate Pro License (₹1,500/yr)</span>
+                        <span>Activate Full Platform Pro (₹1,500/yr)</span>
                       </button>
                     </div>
                   )}
@@ -878,7 +878,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
               <div className="p-3 rounded-xl bg-sky-950/30 border border-sky-500/30 flex items-center gap-2.5 text-xs text-sky-200">
                 <Home className="w-4 h-4 text-sky-400 shrink-0" />
                 <span>
-                  New Studio accounts start with a <strong>6-Month Free Trial</strong> (BOQ &amp; Estimation paid · ₹1,500/yr). Clients have a Separate Client Login, and Zero-Broker launches in 2028.
+                  New Studio accounts start with a <strong>3-Month Free Trial</strong> (Projects &amp; Marketplace). Full Platform is NOT included in the 3-month trial (₹1,500/yr) — <strong>Free Lifelong for Gouse AI</strong>.
                 </span>
               </div>
 
@@ -932,12 +932,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                     onChange={(e) => setSignupRole(e.target.value as UserRole)}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
                   >
-                    <option value="architect">Project Architect / Designer (6-Mo Free Trial)</option>
-                    <option value="structural_engineer">Structural / Civil Engineer (6-Mo Free Trial)</option>
-                    <option value="quantity_surveyor">Quantity Surveyor &amp; Cost Consultant (6-Mo Free Trial)</option>
-                    <option value="contractor">Turnkey General Contractor / Builder (6-Mo Free Trial)</option>
-                    <option value="mep_engineer">MEP &amp; HVAC Consultant (6-Mo Free Trial)</option>
-                    <option value="owner">Principal Architect &amp; Studio Partner (6-Mo Free Trial)</option>
+                    <option value="architect">Project Architect / Designer (3-Mo Free Trial)</option>
+                    <option value="structural_engineer">Structural / Civil Engineer (3-Mo Free Trial)</option>
+                    <option value="quantity_surveyor">Quantity Surveyor &amp; Cost Consultant (3-Mo Free Trial)</option>
+                    <option value="contractor">Turnkey General Contractor / Builder (3-Mo Free Trial)</option>
+                    <option value="mep_engineer">MEP &amp; HVAC Consultant (3-Mo Free Trial)</option>
+                    <option value="owner">Principal Architect &amp; Studio Partner (3-Mo Free Trial)</option>
                   </select>
                 </div>
 

@@ -63,6 +63,7 @@ import { Project, TeamMember, AuditEvent, ProjectFile } from '../types';
 import { formatDate, CurrencyCode } from '../utils/formatters';
 import { AVATARS } from '../utils/mediaAssets';
 import { StudioToolkitTab } from './StudioToolkitModal';
+import { SiteAuditTimeline } from './SiteAuditTimeline';
 
 export const PRESET_PORTRAITS = [
   {
@@ -1613,6 +1614,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               )}
             </div>
           </div>
+
+          {/* Interactive Site Audit Milestone Progress Timeline */}
+          <SiteAuditTimeline
+            audits={activeProject.siteAudits || []}
+            milestones={activeProject.milestones || []}
+            projectName={activeProject.name}
+            onOpenSiteCamera={onOpenSiteCamera}
+          />
 
           {/* Audit Records List */}
           {activeProject.siteAudits && activeProject.siteAudits.length > 0 ? (

@@ -1,6 +1,22 @@
-import express from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
+import {
+  createApplicationIpRateLimitMiddleware,
+  createApplicationSecurityMiddleware,
+} from './server/applicationSecurity.ts';
+import { saqlainVerificationRouter } from './server/saqlainVerificationRoutes.ts';
+import { saqlainGatekeeperRouter } from './server/saqlainGatekeeperRoutes.ts';
+import { saqlainHeartbeatRouter } from './server/saqlainHeartbeatRoutes.ts';
+import { saqlainTaskQueueRouter } from './server/saqlainTaskQueueRoutes.ts';
+import { createSaqlainSecuritySummaryHandler } from './server/saqlainSecuritySummaryRoutes.ts';
+import { saqlainWebsiteDiagnosticsHandler } from './server/saqlainWebsiteDiagnosticsRoutes.ts';
+import {
+  saqlainDefenseEngine,
+  startSaqlainBackgroundSentinel,
+  stopSaqlainBackgroundSentinel,
+} from './server/saqlainAdvancedDefense.ts';
+import { saqlainDefenseRouter } from './server/saqlainDefenseRoutes.ts';
 import {
   generateChatResponse,
   generateProjectIntelligence,
@@ -20,6 +36,7 @@ import {
   processAudioWithGemini,
   processNaturalVoiceChat,
   analyzeConstructionSiteVisualAudit,
+  runSiteAuditAgentAssistant,
   generateProjectBriefWithAi,
   generateMediaPostDraft,
   generateMediaAdKit,
@@ -27,7 +44,73 @@ import {
 import { runSuperAgentOrchestration } from './server/superAgentService';
 
 const app = express();
+app.disable('x-powered-by');
+
+const trustedProxyHops = process.env.TRUST_PROXY_HOPS?.trim();
+if (trustedProxyHops) {
+  const hops = Number(trustedProxyHops);
+  if (!Number.isInteger(hops) || hops < 1 || hops > 5) {
+    throw new Error('TRUST_PROXY_HOPS must be an integer from 1 to 5 and match the verified proxy chain');
+  }
+  app.set('trust proxy', hops);
+} else {
+  app.set('trust proxy', false);
+}
+
+// Baseline security headers (preserve iframe embed compatibility for preview hosts)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
+  if (req.path.startsWith('/api/')) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  next();
+});
+
+app.use(createApplicationIpRateLimitMiddleware());
 app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+
+// Convert body-parser failures into clear client errors without exposing internals.
+app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large' });
+  }
+  if (err instanceof SyntaxError && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON request body' });
+  }
+  return next(err);
+});
+
+// Active autonomous Saqlain multi-agent threat inspection, file quarantine & outbound DLP scrubber
+app.use(saqlainDefenseEngine.createExpressMiddleware());
+
+// Saqlain Cyber Agent security routes (fail-closed inside each router/handler)
+app.use('/api/security/defense', saqlainDefenseRouter);
+app.use('/api/security/gatekeeper', saqlainGatekeeperRouter);
+app.use('/api/security/task-queue', saqlainTaskQueueRouter);
+app.use('/api/security/heartbeats', saqlainHeartbeatRouter);
+app.use('/api/security/verification', saqlainVerificationRouter);
+app.post('/api/security/saqlain/summary', createSaqlainSecuritySummaryHandler());
+
+const applicationSecurityGuard = createApplicationSecurityMiddleware();
+app.post('/api/website/diagnostics', applicationSecurityGuard, saqlainWebsiteDiagnosticsHandler);
+
+// Enforce strict Firebase project-level guard on all app /api/* endpoints when configured
+const isServerFirebaseGuardConfigured = Boolean(
+  process.env.FIREBASE_PROJECT_ID?.trim() &&
+    process.env.FIREBASE_WEB_API_KEY?.trim() &&
+    process.env.SAQLAIN_PROJECT_MEMBERSHIPS_JSON?.trim(),
+);
+if (isServerFirebaseGuardConfigured) {
+  app.use((req, res, next) => {
+    if (req.path === '/api/contact' || req.path === '/api/health') {
+      return next();
+    }
+    return applicationSecurityGuard(req, res, next);
+  });
+}
 
 // Health endpoints for Cloud Run container probes and load balancers
 app.get('/healthz', (_req, res) => {
@@ -318,7 +401,7 @@ app.post('/api/architecture/render-prompt', async (req, res) => {
   }
 });
 
-// Vision / image analysis & Site Visit Visual Audit endpoint via Gemini (gemini-4-hydrogen)
+// Vision / image analysis & Site Visit Visual Audit Agent endpoint via Gemini (gemini-4-hydrogen)
 app.post('/api/architecture/analyze-image', async (req, res) => {
   try {
     const {
@@ -333,6 +416,8 @@ app.post('/api/architecture/analyze-image', async (req, res) => {
       zoneFloor,
       gpsCoordinates,
       inspectorName,
+      engineerNotes,
+      projectMilestones,
     } = req.body;
     const photoData = image || imageBase64;
 
@@ -347,6 +432,8 @@ app.post('/api/architecture/analyze-image', async (req, res) => {
       zoneFloor,
       gpsCoordinates,
       inspectorName,
+      engineerNotes,
+      projectMilestones: Array.isArray(projectMilestones) ? projectMilestones : undefined,
     });
 
     res.json({
@@ -355,9 +442,55 @@ app.post('/api/architecture/analyze-image', async (req, res) => {
       filename: auditResult.filename,
     });
   } catch (err: any) {
-    res.status(500).json({
-      error: err?.message || 'Site visual audit failed',
+    const msg = err?.message || 'Site visual audit failed';
+    const status = msg.includes('GEMINI_API_KEY is not configured') ? 503 : 500;
+    res.status(status).json({
+      error: msg,
     });
+  }
+});
+
+// Multimodal Site Audit Agent Co-Pilot endpoint (Q&A, pins, snags, RFIs, Contractor Directives)
+app.post('/api/architecture/site-audit-agent', async (req, res) => {
+  try {
+    const {
+      image,
+      mimeType,
+      userPrompt,
+      agentAction,
+      projectName,
+      projectType,
+      location,
+      zoneFloor,
+      auditResult,
+      openSnags,
+      history,
+    } = req.body || {};
+
+    if (!userPrompt || typeof userPrompt !== 'string' || !userPrompt.trim()) {
+      res.status(400).json({ error: 'userPrompt is required for Site Audit Agent interaction.' });
+      return;
+    }
+
+    const result = await runSiteAuditAgentAssistant({
+      image,
+      mimeType,
+      userPrompt: userPrompt.trim(),
+      agentAction,
+      projectName,
+      projectType,
+      location,
+      zoneFloor,
+      auditResult,
+      openSnags,
+      history,
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    const msg = err?.message || 'Site Audit Agent assistant request failed';
+    const status = msg.includes('GEMINI_API_KEY is not configured') ? 503 : 500;
+    res.status(status).json({ error: msg });
   }
 });
 
@@ -490,6 +623,11 @@ app.post('/api/materials/parse-pdf-specs', async (req, res) => {
   }
 });
 
+// Unknown API paths must not fall through to the SPA HTML response.
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found' });
+});
+
 // Determine production static assets path
 const distPath = fs.existsSync(path.join(process.cwd(), 'dist', 'index.html'))
   ? path.join(process.cwd(), 'dist')
@@ -536,15 +674,19 @@ for (const port of portsToListen) {
   }
 }
 
+startSaqlainBackgroundSentinel(60_000);
+
 // Graceful container shutdown on Cloud Run revision rotation
 process.on('SIGTERM', () => {
   console.log('[Server] SIGTERM received, closing active connections.');
+  stopSaqlainBackgroundSentinel();
   activeServers.forEach((s) => s.close?.());
   process.exit(0);
 });
 
 process.on('SIGINT', () => {
   console.log('[Server] SIGINT received, terminating gracefully.');
+  stopSaqlainBackgroundSentinel();
   activeServers.forEach((s) => s.close?.());
   process.exit(0);
 });

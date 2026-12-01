@@ -1,0 +1,251 @@
+import express, { type RequestHandler } from 'express';
+import { timingSafeEqual } from 'node:crypto';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { saqlainDefenseEngine } from './saqlainAdvancedDefense.ts';
+import { empFullProtectionEngine } from './empFullProtectionEngine.ts';
+import { gousiyaFullProtectionEngine } from './gousiyaFullProtectionEngine.ts';
+import { createApplicationSecurityMiddleware } from './applicationSecurity.ts';
+
+function isOperatorSecretAuthorized(headerValue: string | undefined): boolean {
+  const configured = process.env.SAQLAIN_OPERATOR_SECRET?.trim() || process.env.SAQLAIN_ADMIN_TOKEN?.trim();
+  if (!configured || !headerValue?.trim()) return false;
+  const expected = Buffer.from(configured, 'utf8');
+  const provided = Buffer.from(headerValue.trim(), 'utf8');
+  if (expected.length !== provided.length) return false;
+  return timingSafeEqual(expected, provided);
+}
+
+function validateAllowedVaultPath(rawPath: string): string {
+  const trimmed = rawPath.trim();
+  if (!trimmed || trimmed.includes('\0') || trimmed.length > 1024) {
+    throw new Error('A valid filesystem path is required.');
+  }
+  const resolved = resolve(trimmed);
+  const rawRoots = process.env.GOUSIYA_ALLOWED_VAULT_ROOTS_JSON?.trim();
+  if (rawRoots) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawRoots);
+    } catch {
+      throw new Error('GOUSIYA_ALLOWED_VAULT_ROOTS_JSON is malformed; failing closed.');
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      throw new Error('No approved vault roots are configured.');
+    }
+    const allowed = parsed.some((root) => {
+      if (typeof root !== 'string' || !root.trim()) return false;
+      const base = resolve(root);
+      const rel = relative(base, resolved);
+      return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
+    });
+    if (!allowed) {
+      throw new Error('Requested path falls outside configured GOUSIYA_ALLOWED_VAULT_ROOTS_JSON.');
+    }
+  }
+  return resolved;
+}
+
+export function createSaqlainDefenseRouter(options: {
+  engine?: typeof saqlainDefenseEngine;
+  empEngine?: typeof empFullProtectionEngine;
+  gousiyaEngine?: typeof gousiyaFullProtectionEngine;
+  firebaseGuard?: RequestHandler;
+} = {}) {
+  const router = express.Router();
+  const engine = options.engine ?? saqlainDefenseEngine;
+  const empEngine = options.empEngine ?? empFullProtectionEngine;
+  const gousiyaEngine = options.gousiyaEngine ?? gousiyaFullProtectionEngine;
+  const firebaseGuard = options.firebaseGuard ?? createApplicationSecurityMiddleware();
+
+  const authorizeOperator: RequestHandler = (req, res, next) => {
+    if (isOperatorSecretAuthorized(req.header('x-saqlain-operator-secret'))) {
+      next();
+      return;
+    }
+    firebaseGuard(req, res, next);
+  };
+
+  router.get('/posture', authorizeOperator, (_req, res) => {
+    res.json(engine.getPosture());
+  });
+
+  router.post('/scan-payload', authorizeOperator, (req, res) => {
+    const result = engine.inspectRequest({
+      method: 'POST',
+      path: '/api/security/defense/scan-payload',
+      ip: req.ip || req.socket?.remoteAddress,
+      body: req.body,
+      headers: {
+        'x-saqlain-exfil-test': req.header('x-saqlain-exfil-test'),
+      },
+    });
+    res.status(result.allowed ? 200 : result.status).json({
+      allowed: result.allowed,
+      matches: result.matches,
+      checkedAt: new Date().toISOString(),
+    });
+  });
+
+  router.post('/release-quarantine', authorizeOperator, (req, res) => {
+    const ip = typeof req.body?.ip === 'string' ? req.body.ip.trim() : '';
+    if (!ip || ip.length > 64) {
+      res.status(400).json({ error: 'A valid IP string is required.' });
+      return;
+    }
+    const released = engine.releaseQuarantine(ip);
+    res.json({ ip, released, checkedAt: new Date().toISOString() });
+  });
+
+  router.get('/emp-posture', authorizeOperator, async (_req, res) => {
+    const posture = await empEngine.evaluatePostureAsync();
+    res.json(posture);
+  });
+
+  router.post('/emp-assess', authorizeOperator, (req, res) => {
+    try {
+      const actorId = req.saqlainIdentity?.uid || 'operator';
+      const posture = empEngine.updateOperatorSignals(req.body?.signals, actorId);
+      res.json(posture);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Invalid EMP readiness assessment signals.' });
+    }
+  });
+
+  router.post('/emp-telemetry-correlate', authorizeOperator, (req, res) => {
+    try {
+      const actorId = req.saqlainIdentity?.uid || 'operator';
+      const allowlist = Array.isArray(req.body?.allowedSourceIds) ? req.body.allowedSourceIds : [];
+      const assessment = empEngine.correlateTelemetrySnapshot(req.body?.snapshot, allowlist, actorId);
+      res.json(assessment);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Invalid EMP telemetry correlation input.' });
+    }
+  });
+
+  router.post('/emp-reset-watch', authorizeOperator, (_req, res) => {
+    res.json(empEngine.clearWatchAndIncidents());
+  });
+
+  // ── Gousiya Emergency Recovery Full Power Protection Endpoints ─────────────
+
+  router.get('/gousiya-posture', authorizeOperator, async (_req, res) => {
+    const posture = await gousiyaEngine.evaluatePostureAsync();
+    engine.setCachedGousiyaStatus(posture.status, posture.checkedAt);
+    res.json(posture);
+  });
+
+  router.post('/gousiya-verify-vault', authorizeOperator, async (req, res) => {
+    try {
+      const rawDir = typeof req.body?.snapshotDirectory === 'string' ? req.body.snapshotDirectory : '';
+      const safeDir = validateAllowedVaultPath(rawDir);
+      const report = await gousiyaEngine.verifySnapshotVaultIntegrity(safeDir);
+      res.status(report.verified ? 200 : 422).json(report);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Invalid snapshot directory for vault verification.' });
+    }
+  });
+
+  router.post('/gousiya-issue-grant', authorizeOperator, async (req, res) => {
+    try {
+      const incidentId = typeof req.body?.incidentId === 'string' ? req.body.incidentId.trim() : '';
+      const recoveryAgentId = typeof req.body?.recoveryAgentId === 'string' ? req.body.recoveryAgentId.trim() : '';
+      const sourceRaw = typeof req.body?.sourceSnapshotDirectory === 'string' ? req.body.sourceSnapshotDirectory : '';
+      const stagingRaw = typeof req.body?.stagingRoot === 'string' ? req.body.stagingRoot : '';
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+      const ownerApprovalToken = typeof req.body?.ownerApprovalToken === 'string' ? req.body.ownerApprovalToken : '';
+      const independentReviewerApprovalToken =
+        typeof req.body?.independentReviewerApprovalToken === 'string'
+          ? req.body.independentReviewerApprovalToken
+          : '';
+      const ttlMs = typeof req.body?.ttlMs === 'number' ? req.body.ttlMs : undefined;
+
+      if (!incidentId || !recoveryAgentId || !sourceRaw || !stagingRaw || !reason) {
+        res.status(400).json({ error: 'incidentId, recoveryAgentId, sourceSnapshotDirectory, stagingRoot, and reason are required.' });
+        return;
+      }
+
+      const sourceSnapshotDirectory = validateAllowedVaultPath(sourceRaw);
+      const stagingRoot = validateAllowedVaultPath(stagingRaw);
+
+      const issued = await gousiyaEngine.issueConfiguredGrant({
+        incidentId,
+        recoveryAgentId,
+        sourceSnapshotDirectory,
+        stagingRoot,
+        reason,
+        ownerApprovalToken,
+        independentReviewerApprovalToken,
+        ttlMs,
+      });
+      res.status(201).json(issued);
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to issue emergency recovery grant.';
+      if (msg.includes('Required emergency-recovery configuration is missing')) {
+        res.status(503).json({ error: msg });
+        return;
+      }
+      if (msg.includes('LOCKDOWN')) {
+        res.status(423).json({ error: msg });
+        return;
+      }
+      res.status(403).json({ error: msg });
+    }
+  });
+
+  router.post('/gousiya-execute-recovery', authorizeOperator, async (req, res) => {
+    try {
+      const grantId = typeof req.body?.grantId === 'string' ? req.body.grantId.trim() : '';
+      const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+      const incidentId = typeof req.body?.incidentId === 'string' ? req.body.incidentId.trim() : '';
+      if (!grantId || !token || !incidentId) {
+        res.status(400).json({ error: 'grantId, token, and incidentId are required.' });
+        return;
+      }
+      const result = await gousiyaEngine.executeConfiguredRecovery({ grantId, token, incidentId });
+      res.status(result.decision === 'VERIFIED' ? 200 : 422).json(result);
+    } catch (err: any) {
+      const msg = err?.message || 'Emergency recovery execution refused.';
+      if (msg.includes('Required emergency-recovery configuration is missing')) {
+        res.status(503).json({ error: msg });
+        return;
+      }
+      if (msg.includes('LOCKDOWN')) {
+        res.status(423).json({ error: msg });
+        return;
+      }
+      res.status(403).json({ error: msg });
+    }
+  });
+
+  router.post('/gousiya-revoke-grant', authorizeOperator, async (req, res) => {
+    try {
+      const grantId = typeof req.body?.grantId === 'string' ? req.body.grantId.trim() : '';
+      if (!grantId) {
+        res.status(400).json({ error: 'grantId is required.' });
+        return;
+      }
+      const actorId = req.saqlainIdentity?.uid || 'operator';
+      const result = await gousiyaEngine.revokeConfiguredGrant({ grantId, actorId });
+      res.json(result);
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to revoke emergency grant.';
+      if (msg.includes('Required emergency-recovery configuration is missing')) {
+        res.status(503).json({ error: msg });
+        return;
+      }
+      res.status(400).json({ error: msg });
+    }
+  });
+
+  router.post('/gousiya-clear-hold', authorizeOperator, async (req, res) => {
+    const actorId = req.saqlainIdentity?.uid || 'operator';
+    gousiyaEngine.clearProtectiveHold(actorId);
+    const posture = await gousiyaEngine.evaluatePostureAsync();
+    engine.setCachedGousiyaStatus(posture.status, posture.checkedAt);
+    res.json(posture);
+  });
+
+  return router;
+}
+
+export const saqlainDefenseRouter = createSaqlainDefenseRouter();

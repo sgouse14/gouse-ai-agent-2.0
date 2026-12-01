@@ -29,6 +29,11 @@ import {
   History,
   CheckSquare,
   Square,
+  Bot,
+  Send,
+  Zap,
+  ShieldAlert,
+  FileWarning,
 } from 'lucide-react';
 import {
   Project,
@@ -36,6 +41,9 @@ import {
   SiteAuditObservation,
   SitePhotoAnnotation,
   SiteSnagItem,
+  SiteAuditAgentMessage,
+  SiteAuditAgentAssistantResponse,
+  FieldOperationItem,
 } from '../types';
 import { PROJECT_MEDIA } from '../utils/mediaAssets';
 
@@ -44,6 +52,7 @@ interface SiteVisitCameraModalProps {
   onClose: () => void;
   activeProject: Project | null;
   onSaveAuditToProject?: (audit: SiteAuditResult) => void;
+  onSyncRfiToProject?: (rfi: FieldOperationItem) => void;
 }
 
 type ModalTab = 'capture' | 'history' | 'punch_list';
@@ -184,6 +193,7 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
   onClose,
   activeProject,
   onSaveAuditToProject,
+  onSyncRfiToProject,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -209,10 +219,12 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
   const [hasTorchCapability, setHasTorchCapability] = useState<boolean>(false);
   const [flashEffect, setFlashEffect] = useState<boolean>(false);
 
-  // Field metadata
+  // Field metadata & Autonomous Agent configuration
   const [zoneFloor, setZoneFloor] = useState<string>('First Floor Slab & Cantilever');
   const [selectedFocus, setSelectedFocus] = useState<string>(FOCUS_OPTIONS[0].value);
   const [inspectorName, setInspectorName] = useState<string>('Site QA Lead');
+  const [engineerNotes, setEngineerNotes] = useState<string>('');
+  const [isFullAgentMode, setIsFullAgentMode] = useState<boolean>(true);
   const [gpsCoordinates, setGpsCoordinates] = useState<string>('');
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'locating' | 'ready' | 'unavailable'>('idle');
 
@@ -222,15 +234,26 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
   const [capturedFilename, setCapturedFilename] = useState<string>('');
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
   const [auditProgressStep, setAuditProgressStep] = useState<string>('');
+  const [agentStepIndex, setAgentStepIndex] = useState<number>(0);
+  const [isBatchAuditing, setIsBatchAuditing] = useState<boolean>(false);
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [auditResult, setAuditResult] = useState<SiteAuditResult | null>(null);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [copiedFeedback, setCopiedFeedback] = useState<string | null>(null);
+  const [agentRunSummary, setAgentRunSummary] = useState<{
+    pinsAdded: number;
+    snagsAdded: number;
+    syncedToProject: boolean;
+    rfiLogged: boolean;
+  } | null>(null);
 
-  // Review tools (Zoom, Annotations / Pins, Compare, Observation Filter, Verification Checkboxes)
+  // Review tools (Zoom, Annotations / Pins, Compare, Observation Filter, Verification Checkboxes, SubTab)
+  const [reviewSubTab, setReviewSubTab] = useState<'report' | 'agent_copilot'>('report');
   const [reviewZoom, setReviewZoom] = useState<1 | 1.5 | 2>(1);
   const [isPinMode, setIsPinMode] = useState<boolean>(false);
   const [showPins, setShowPins] = useState<boolean>(true);
+  const [activePinId, setActivePinId] = useState<string | null>(null);
   const [annotations, setAnnotations] = useState<SitePhotoAnnotation[]>([]);
   const [pendingPinCoords, setPendingPinCoords] = useState<{ x: number; y: number } | null>(null);
   const [pinLabelInput, setPinLabelInput] = useState<string>('');
@@ -239,6 +262,13 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
   const [obsFilter, setObsFilter] = useState<'all' | 'passed' | 'warning' | 'critical'>('all');
   const [verifiedChecklist, setVerifiedChecklist] = useState<Record<number, boolean>>({});
   const [compareAuditId, setCompareAuditId] = useState<string>('');
+
+  // Multimodal Agent Co-Pilot state
+  const [agentMessages, setAgentMessages] = useState<SiteAuditAgentMessage[]>([]);
+  const [agentInput, setAgentInput] = useState<string>('');
+  const [isAgentReplying, setIsAgentReplying] = useState<boolean>(false);
+  const [agentError, setAgentError] = useState<string | null>(null);
+  const [syncedRfiTitles, setSyncedRfiTitles] = useState<Record<string, boolean>>({});
 
   // History & Punch list state
   const [auditHistory, setAuditHistory] = useState<SiteAuditResult[]>([]);
@@ -464,34 +494,60 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
       setCapturedImage(null);
       setAuditResult(null);
       setIsAuditing(false);
+      setIsBatchAuditing(false);
+      setBatchProgress(null);
       setIsSaved(false);
       setAnnotations([]);
       setPendingPinCoords(null);
       setIsPinMode(false);
       setCompareAuditId('');
       setReviewZoom(1);
+      setAgentRunSummary(null);
+      setAgentMessages([]);
+      setAgentError(null);
+      setReviewSubTab('report');
+      setActivePinId(null);
     }
   }, [isOpen]);
 
-  // Visual audit API call
+  // Autonomous Site Audit Agent visual + orchestration pipeline
   const triggerVisualAudit = useCallback(
-    async (imageData: string, filename: string, focusOverride?: string, zoneOverride?: string) => {
+    async (
+      imageData: string,
+      filename: string,
+      focusOverride?: string,
+      zoneOverride?: string,
+      forceFullAgent?: boolean
+    ): Promise<SiteAuditResult | null> => {
+      const runAutonomous = forceFullAgent !== undefined ? forceFullAgent : isFullAgentMode;
       setIsAuditing(true);
       setAuditError(null);
       setAuditResult(null);
       setIsSaved(false);
       setVerifiedChecklist({});
       setObsFilter('all');
+      setAgentRunSummary(null);
+      setAgentMessages([]);
+      setAgentError(null);
+      setActivePinId(null);
+      setAgentStepIndex(0);
 
-      setAuditProgressStep('Inspecting visible framing, finishes & geometry...');
+      setAuditProgressStep('Stage 1/4 · Multimodal vision scan of framing, rebar & finishes...');
       const stepTimer1 = setTimeout(() => {
-        setAuditProgressStep('Checking IS 456 / IS 13920 / fitout code tolerances...');
+        setAgentStepIndex(1);
+        setAuditProgressStep('Stage 2/4 · Auditing IS 456 / IS 13920 / NBC 2016 tolerances & mapping defect pins...');
       }, 650);
       const stepTimer2 = setTimeout(() => {
-        setAuditProgressStep('Compiling BOQ milestone clearance & snag directives...');
-      }, 1300);
+        setAgentStepIndex(2);
+        setAuditProgressStep(
+          runAutonomous
+            ? 'Stage 3/4 · Extracting Punch List snags, Field RFI risks & BOQ release verdict...'
+            : 'Stage 3/4 · Compiling BOQ milestone clearance recommendations...'
+        );
+      }, 1350);
 
       try {
+        const resolvedZone = zoneOverride || zoneFloor;
         const response = await fetch('/api/architecture/analyze-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -504,25 +560,154 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
             projectContext: `${activeProject?.location || 'Site Location'} · Status: ${
               activeProject?.status || 'in_progress'
             }`,
-            zoneFloor: zoneOverride || zoneFloor,
+            zoneFloor: resolvedZone,
             gpsCoordinates: gpsCoordinates || undefined,
             inspectorName: inspectorName.trim() || undefined,
+            engineerNotes: engineerNotes.trim() || undefined,
+            projectMilestones: activeProject?.milestones?.map((m) => ({
+              title: m.title,
+              status: m.status,
+              progressPercent: m.progressPercent,
+            })),
           }),
         });
 
+        const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(`Visual audit endpoint returned HTTP ${response.status}`);
+          throw new Error(payload?.error || `Visual audit endpoint returned HTTP ${response.status}`);
         }
 
-        const data: SiteAuditResult = await response.json();
-        setAuditResult({
+        const data: SiteAuditResult = payload;
+        const aiPins: SitePhotoAnnotation[] = Array.isArray(data.annotations) ? data.annotations : [];
+
+        const enrichedAudit: SiteAuditResult = {
           ...data,
-          zoneFloor: data.zoneFloor || zoneOverride || zoneFloor,
+          imageUrl: imageData.startsWith('data:') ? imageData : data.imageUrl,
+          zoneFloor: data.zoneFloor || resolvedZone,
           gpsCoordinates: data.gpsCoordinates || gpsCoordinates || undefined,
           inspectorName: data.inspectorName || inspectorName.trim() || undefined,
+          engineerNotes: data.engineerNotes || engineerNotes.trim() || undefined,
+          annotations: aiPins,
+        };
+
+        let snagsAddedCount = 0;
+        let syncedProject = false;
+        let rfiAutoLogged = false;
+
+        if (runAutonomous) {
+          setAgentStepIndex(3);
+          setAuditProgressStep('Stage 4/4 · Auto-pinning photo, updating Punch List & syncing Project Timeline...');
+
+          setAnnotations(aiPins);
+
+          // Auto-extract warning and critical observations + warning/critical AI pins into Punch List
+          const candidateSnags: SiteSnagItem[] = [];
+          const existingTitles = new Set(snagList.map((s) => s.title.trim().toLowerCase()));
+
+          for (const obs of enrichedAudit.observations || []) {
+            if (obs.status === 'warning' || obs.status === 'critical') {
+              const key = obs.title.trim().toLowerCase();
+              if (!existingTitles.has(key)) {
+                existingTitles.add(key);
+                candidateSnags.push({
+                  id: `snag-agent-${Date.now()}-${candidateSnags.length + 1}`,
+                  title: obs.title,
+                  zoneFloor: resolvedZone,
+                  trade: obs.category.toUpperCase(),
+                  severity: obs.status === 'critical' ? 'critical' : 'medium',
+                  status: 'open',
+                  codeRef: obs.isCodeStandard,
+                  note: obs.recommendation || obs.description,
+                  createdAt: new Date().toISOString(),
+                  auditId: enrichedAudit.auditId,
+                  imageUrl: imageData.startsWith('data:') ? imageData : undefined,
+                });
+              }
+            }
+          }
+
+          if (candidateSnags.length > 0) {
+            snagsAddedCount = candidateSnags.length;
+            persistSnagList([...candidateSnags, ...snagList]);
+          }
+
+          // Auto-save to project audits & timeline
+          if (onSaveAuditToProject) {
+            onSaveAuditToProject(enrichedAudit);
+            syncedProject = true;
+          }
+
+          try {
+            const nextHistory = [
+              enrichedAudit,
+              ...auditHistory.filter((item) => item.auditId !== enrichedAudit.auditId),
+            ].slice(0, 25);
+            setAuditHistory(nextHistory);
+            localStorage.setItem(auditsStorageKey, JSON.stringify(nextHistory));
+          } catch {
+            // ignore storage quota errors
+          }
+
+          // Auto-log Field RFI when Agent issues HOLD_WORK verdict
+          if (
+            enrichedAudit.agentVerdict?.releaseDecision === 'HOLD_WORK' &&
+            onSyncRfiToProject
+          ) {
+            const holdRfi: FieldOperationItem = {
+              id: `rfi-audit-${Date.now()}`,
+              code: `RFI-CAM-${String((activeProject?.fieldItems?.length || 0) + 1).padStart(2, '0')}`,
+              type: 'rfi',
+              title: `Site Hold: ${enrichedAudit.stageName} (${resolvedZone})`,
+              trade: 'Structural',
+              priority: 'high',
+              status: 'open',
+              assignee: inspectorName.trim() || 'Principal Structural Lead',
+              costImpact: 0,
+              scheduleDays: 1,
+              dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+              notes:
+                enrichedAudit.agentVerdict.holdReason ||
+                enrichedAudit.agentVerdict.contractorDirective ||
+                enrichedAudit.summary,
+              createdAt: new Date().toISOString(),
+            };
+            onSyncRfiToProject(holdRfi);
+            rfiAutoLogged = true;
+          }
+
+          setIsSaved(true);
+        } else {
+          setAnnotations(aiPins);
+        }
+
+        setAuditResult(enrichedAudit);
+        setAgentRunSummary({
+          pinsAdded: aiPins.length,
+          snagsAdded: snagsAddedCount,
+          syncedToProject: syncedProject,
+          rfiLogged: rfiAutoLogged,
         });
+
+        // Seed initial Agent Co-Pilot brief
+        const decisionText = enrichedAudit.agentVerdict?.releaseDecision
+          ? enrichedAudit.agentVerdict.releaseDecision.replace(/_/g, ' ')
+          : 'INSPECTION COMPLETE';
+        setAgentMessages([
+          {
+            id: `agent-init-${Date.now()}`,
+            role: 'assistant',
+            timestamp: new Date().toISOString(),
+            content: `Autonomous inspection completed for **${enrichedAudit.stageName}** (${resolvedZone}). Verdict: **${decisionText}** · Quality ${enrichedAudit.qualityScore}/10 · ${aiPins.length} photo pin(s) mapped${
+              snagsAddedCount > 0 ? ` · ${snagsAddedCount} snag(s) synced to Punch List` : ''
+            }. Ask me to inspect specific details, draft a contractor notice, or generate a Field RFI.`,
+            contractorNoticeDraft: enrichedAudit.agentVerdict?.contractorDirective,
+          },
+        ]);
+
+        return enrichedAudit;
       } catch (err: unknown) {
         setAuditError((err as { message?: string })?.message || 'Unable to complete visual audit.');
+        return null;
       } finally {
         clearTimeout(stepTimer1);
         clearTimeout(stepTimer2);
@@ -530,7 +715,222 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
         setAuditProgressStep('');
       }
     },
-    [activeProject, selectedFocus, zoneFloor, gpsCoordinates, inspectorName]
+    [
+      activeProject,
+      selectedFocus,
+      zoneFloor,
+      gpsCoordinates,
+      inspectorName,
+      engineerNotes,
+      isFullAgentMode,
+      snagList,
+      persistSnagList,
+      onSaveAuditToProject,
+      auditHistory,
+      auditsStorageKey,
+      onSyncRfiToProject,
+    ]
+  );
+
+  // Sequentially audit all captured frames in the session filmstrip
+  const handleBatchAuditAllFrames = useCallback(async () => {
+    if (sessionFrames.length === 0 || isBatchAuditing || isAuditing) return;
+    setIsBatchAuditing(true);
+    setBatchProgress({ current: 0, total: sessionFrames.length });
+
+    let completedCount = 0;
+    let lastAudit: SiteAuditResult | null = null;
+    for (let i = 0; i < sessionFrames.length; i++) {
+      const frame = sessionFrames[i];
+      setBatchProgress({ current: i + 1, total: sessionFrames.length });
+      setCapturedImage(frame.imageUrl);
+      setCapturedFilename(frame.filename);
+      setZoneFloor(frame.zoneFloor);
+      const res = await triggerVisualAudit(frame.imageUrl, frame.filename, undefined, frame.zoneFloor, true);
+      if (res) {
+        completedCount++;
+        lastAudit = res;
+      }
+    }
+
+    setIsBatchAuditing(false);
+    setBatchProgress(null);
+    if (lastAudit) {
+      setCopiedFeedback(`Autonomous Agent audited ${completedCount}/${sessionFrames.length} site angles and synced to project.`);
+      setTimeout(() => setCopiedFeedback(null), 3200);
+    }
+  }, [sessionFrames, isBatchAuditing, isAuditing, triggerVisualAudit]);
+
+  // Interactive Site Audit Agent Co-Pilot handler
+  const handleAskSiteAgent = useCallback(
+    async (promptText: string, agentAction: string = 'qa') => {
+      const cleanPrompt = promptText.trim();
+      if (!cleanPrompt || isAgentReplying) return;
+
+      const userMsg: SiteAuditAgentMessage = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: cleanPrompt,
+        timestamp: new Date().toISOString(),
+      };
+
+      const nextHistory = [...agentMessages, userMsg];
+      setAgentMessages(nextHistory);
+      setAgentInput('');
+      setIsAgentReplying(true);
+      setAgentError(null);
+      setReviewSubTab('agent_copilot');
+
+      try {
+        const res = await fetch('/api/architecture/site-audit-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image: capturedImage || undefined,
+            userPrompt: cleanPrompt,
+            agentAction,
+            projectName: activeProject?.name || 'Active Construction Site',
+            projectType: activeProject?.projectType || 'Residential / Commercial',
+            location: activeProject?.location || 'Bangalore, India',
+            zoneFloor: auditResult?.zoneFloor || zoneFloor,
+            auditResult: auditResult
+              ? {
+                  stageName: auditResult.stageName,
+                  completionPercentage: auditResult.completionPercentage,
+                  qualityScore: auditResult.qualityScore,
+                  complianceGrade: auditResult.complianceGrade,
+                  summary: auditResult.summary,
+                  observations: auditResult.observations,
+                  agentVerdict: auditResult.agentVerdict,
+                }
+              : null,
+            openSnags: snagList
+              .filter((s) => s.status !== 'resolved')
+              .slice(0, 10)
+              .map((s) => ({
+                title: s.title,
+                trade: s.trade,
+                severity: s.severity,
+                status: s.status,
+              })),
+            history: nextHistory.slice(-6).map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+          }),
+        });
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload?.error || `Site Audit Agent returned HTTP ${res.status}`);
+        }
+
+        const assistantData: SiteAuditAgentAssistantResponse = payload;
+        const assistantMsg: SiteAuditAgentMessage = {
+          id: `assistant-${Date.now()}`,
+          role: 'assistant',
+          content: assistantData.reply,
+          timestamp: new Date().toISOString(),
+          suggestedPins: assistantData.suggestedPins,
+          suggestedSnags: assistantData.suggestedSnags,
+          suggestedRfi: assistantData.suggestedRfi,
+          contractorNoticeDraft: assistantData.contractorNoticeDraft,
+        };
+
+        setAgentMessages((prev) => [...prev, assistantMsg]);
+      } catch (err: unknown) {
+        setAgentError((err as { message?: string })?.message || 'Unable to reach Site Audit Agent.');
+      } finally {
+        setIsAgentReplying(false);
+      }
+    },
+    [
+      isAgentReplying,
+      agentMessages,
+      capturedImage,
+      activeProject,
+      auditResult,
+      zoneFloor,
+      snagList,
+    ]
+  );
+
+  const handleApplyAgentPins = useCallback(
+    (pins: SitePhotoAnnotation[]) => {
+      if (!pins || pins.length === 0) return;
+      setAnnotations((prev) => {
+        const existingLabels = new Set(prev.map((p) => p.label.trim().toLowerCase()));
+        const uniqueNew = pins.filter((p) => !existingLabels.has(p.label.trim().toLowerCase()));
+        return [...prev, ...uniqueNew];
+      });
+      setShowPins(true);
+      setIsSaved(false);
+      setCopiedFeedback(`Applied ${pins.length} Agent pin(s) onto site photo`);
+      setTimeout(() => setCopiedFeedback(null), 2000);
+    },
+    []
+  );
+
+  const handleApplyAgentSnags = useCallback(
+    (
+      snags: NonNullable<SiteAuditAgentMessage['suggestedSnags']>
+    ) => {
+      if (!snags || snags.length === 0) return;
+      const existingTitles = new Set(snagList.map((s) => s.title.trim().toLowerCase()));
+      const additions: SiteSnagItem[] = [];
+      for (const s of snags) {
+        if (!existingTitles.has(s.title.trim().toLowerCase())) {
+          existingTitles.add(s.title.trim().toLowerCase());
+          additions.push({
+            id: `snag-copilot-${Date.now()}-${additions.length + 1}`,
+            title: s.title,
+            zoneFloor: auditResult?.zoneFloor || zoneFloor,
+            trade: s.trade,
+            severity: s.severity,
+            status: 'open',
+            codeRef: s.codeRef,
+            note: s.note,
+            createdAt: new Date().toISOString(),
+            auditId: auditResult?.auditId,
+            imageUrl: capturedImage || undefined,
+          });
+        }
+      }
+      if (additions.length > 0) {
+        persistSnagList([...additions, ...snagList]);
+        setCopiedFeedback(`Added ${additions.length} Agent snag(s) to Punch List`);
+      } else {
+        setCopiedFeedback('Snag items already exist in Punch List');
+      }
+      setTimeout(() => setCopiedFeedback(null), 2000);
+    },
+    [snagList, auditResult, zoneFloor, capturedImage, persistSnagList]
+  );
+
+  const handlePushSuggestedRfi = useCallback(
+    (rfi: NonNullable<SiteAuditAgentMessage['suggestedRfi']>) => {
+      if (!onSyncRfiToProject) return;
+      const fieldItem: FieldOperationItem = {
+        id: `rfi-agent-${Date.now()}`,
+        code: `RFI-CAM-${String((activeProject?.fieldItems?.length || 0) + 1).padStart(2, '0')}`,
+        type: 'rfi',
+        title: rfi.title,
+        trade: rfi.trade,
+        priority: rfi.priority,
+        status: 'open',
+        assignee: inspectorName.trim() || 'Site Engineer',
+        costImpact: rfi.costImpact,
+        scheduleDays: rfi.scheduleDays,
+        dueDate: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        notes: rfi.notes,
+        createdAt: new Date().toISOString(),
+      };
+      onSyncRfiToProject(fieldItem);
+      setSyncedRfiTitles((prev) => ({ ...prev, [rfi.title]: true }));
+      setCopiedFeedback(`Field RFI "${rfi.title}" synced to Project Field Ops`);
+      setTimeout(() => setCopiedFeedback(null), 2200);
+    },
+    [onSyncRfiToProject, activeProject?.fieldItems?.length, inspectorName]
   );
 
   // Snap photo from live stream (honoring zoom & mirror) and optionally run audit immediately
@@ -908,6 +1308,11 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
     setIsPinMode(false);
     setCompareAuditId('');
     setReviewZoom(1);
+    setAgentRunSummary(null);
+    setAgentMessages([]);
+    setAgentError(null);
+    setReviewSubTab('report');
+    setActivePinId(null);
     startCamera(cameraFacing, selectedDeviceId || undefined);
   };
 
@@ -987,9 +1392,15 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
               <Camera className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-white tracking-tight truncate">
-                Site Visit Camera &amp; Field Inspector
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-white tracking-tight truncate">
+                  Autonomous Site Camera &amp; Audit Agent
+                </h2>
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-mono font-semibold text-amber-300 shrink-0">
+                  <Bot className="w-3 h-3" />
+                  <span>FULL AGENT</span>
+                </span>
+              </div>
               <p className="text-xs text-slate-400 truncate">
                 {activeProject ? `${activeProject.name} · ${activeProject.location}` : 'Active Project Site'}
               </p>
@@ -1059,70 +1470,107 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {activeTab === 'capture' && !capturedImage && (
             <div className="space-y-4">
-              {/* Field Tagging Bar */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-950 border border-slate-800 rounded-xl p-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Zone / Floor</label>
-                  <select
-                    value={zoneFloor}
-                    onChange={(e) => setZoneFloor(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500"
-                  >
-                    {ZONE_OPTIONS.map((z) => (
-                      <option key={z} value={z}>
-                        {z}
-                      </option>
-                    ))}
-                  </select>
+              {/* Field Tagging Bar + Autonomous Agent Control */}
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Zone / Floor</label>
+                    <select
+                      value={zoneFloor}
+                      onChange={(e) => setZoneFloor(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500"
+                    >
+                      {ZONE_OPTIONS.map((z) => (
+                        <option key={z} value={z}>
+                          {z}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Audit Focus</label>
+                    <select
+                      value={selectedFocus}
+                      onChange={(e) => setSelectedFocus(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500"
+                    >
+                      {FOCUS_OPTIONS.map((opt) => (
+                        <option key={opt.label} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Inspector / Engineer</label>
+                    <input
+                      type="text"
+                      value={inspectorName}
+                      onChange={(e) => setInspectorName(e.target.value)}
+                      placeholder="Site Engineer Name"
+                      className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  <div className="flex flex-col justify-end">
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Location Geo-Stamp</label>
+                    <button
+                      type="button"
+                      onClick={requestGpsLocation}
+                      className="w-full px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
+                    >
+                      <span className="flex items-center gap-1.5 truncate tabular-nums">
+                        <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        {gpsStatus === 'locating'
+                          ? 'Acquiring GPS...'
+                          : gpsCoordinates
+                          ? gpsCoordinates
+                          : gpsStatus === 'unavailable'
+                          ? 'GPS unavailable'
+                          : 'Stamp Live GPS'}
+                      </span>
+                      <span className="text-[11px] text-amber-400 shrink-0">
+                        {gpsCoordinates ? 'Update' : 'Capture'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Audit Focus</label>
-                  <select
-                    value={selectedFocus}
-                    onChange={(e) => setSelectedFocus(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500"
-                  >
-                    {FOCUS_OPTIONS.map((opt) => (
-                      <option key={opt.label} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Inspector / Engineer</label>
-                  <input
-                    type="text"
-                    value={inspectorName}
-                    onChange={(e) => setInspectorName(e.target.value)}
-                    placeholder="Site Engineer Name"
-                    className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-
-                <div className="flex flex-col justify-end">
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Location Geo-Stamp</label>
-                  <button
-                    type="button"
-                    onClick={requestGpsLocation}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
-                  >
-                    <span className="flex items-center gap-1.5 truncate tabular-nums">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      {gpsStatus === 'locating'
-                        ? 'Acquiring GPS...'
-                        : gpsCoordinates
-                        ? gpsCoordinates
-                        : gpsStatus === 'unavailable'
-                        ? 'GPS unavailable'
-                        : 'Stamp Live GPS'}
-                    </span>
-                    <span className="text-[11px] text-amber-400 shrink-0">
-                      {gpsCoordinates ? 'Update' : 'Capture'}
-                    </span>
-                  </button>
+                {/* Engineer Directive & Full Agent Toggle */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-800/80 items-center">
+                  <div className="md:col-span-7">
+                    <input
+                      id="input-site-agent-engineer-notes"
+                      type="text"
+                      value={engineerNotes}
+                      onChange={(e) => setEngineerNotes(e.target.value)}
+                      placeholder="Optional field directive for Agent (e.g., Check NE cantilever stirrups & 40mm column cover)..."
+                      className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="md:col-span-5 flex items-center justify-end">
+                    <button
+                      id="btn-toggle-full-agent-mode"
+                      type="button"
+                      onClick={() => setIsFullAgentMode((prev) => !prev)}
+                      className={`w-full md:w-auto px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between md:justify-center gap-2 transition-colors whitespace-nowrap ${
+                        isFullAgentMode
+                          ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                          : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <Zap className={`w-3.5 h-3.5 ${isFullAgentMode ? 'text-emerald-400' : 'text-slate-400'}`} />
+                        <span>
+                          {isFullAgentMode
+                            ? 'Full Agent Mode: Auto-Pin · Auto-Snag · Auto-Sync'
+                            : 'Manual Review Mode (Save Manually)'}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1360,25 +1808,49 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
                   onClick={cameraState === 'active' ? () => captureSnapshot(true) : () => fileInputRef.current?.click()}
                   className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
                 >
-                  <Camera className="w-4 h-4" />
-                  <span>{cameraState === 'active' ? 'Snap & Run Visual Audit' : 'Select Site Photo'}</span>
+                  <Bot className="w-4 h-4" />
+                  <span>
+                    {cameraState === 'active'
+                      ? isFullAgentMode
+                        ? 'Snap & Run Full Audit Agent'
+                        : 'Snap & Run Visual Audit'
+                      : 'Select Site Photo for Agent'}
+                  </span>
                 </button>
               </div>
 
               {/* Session Multi-Angle Filmstrip */}
               {sessionFrames.length > 0 && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold text-slate-300 tabular-nums">
                       Session Angles ({sessionFrames.length})
                     </h3>
-                    <button
-                      type="button"
-                      onClick={() => setSessionFrames([])}
-                      className="text-xs text-slate-400 hover:text-slate-200"
-                    >
-                      Clear Tray
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {sessionFrames.length > 1 && (
+                        <button
+                          id="btn-batch-audit-angles"
+                          type="button"
+                          onClick={handleBatchAuditAllFrames}
+                          disabled={isBatchAuditing || isAuditing}
+                          className="px-3 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-50"
+                        >
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>
+                            {batchProgress
+                              ? `Auditing ${batchProgress.current}/${batchProgress.total}...`
+                              : `Run Full Agent on All ${sessionFrames.length} Angles`}
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSessionFrames([])}
+                        className="text-xs text-slate-400 hover:text-slate-200"
+                      >
+                        Clear Tray
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                     {sessionFrames.map((frame) => (
@@ -1445,11 +1917,36 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
           {activeTab === 'capture' && capturedImage && (
             <div className="space-y-4">
               {isAuditing && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-amber-500/40 flex items-center gap-3">
-                  <RefreshCw className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-amber-300">Visual Inspection Running</p>
-                    <p className="text-xs text-slate-400 truncate">{auditProgressStep}</p>
+                <div className="p-4 rounded-xl bg-slate-950 border border-amber-500/40 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <RefreshCw className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-amber-300">
+                        {isFullAgentMode
+                          ? 'Autonomous Site Audit Agent Orchestrating...'
+                          : 'Visual Inspection Running'}
+                      </p>
+                      <p className="text-xs text-slate-400 truncate">{auditProgressStep}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      '1. Vision Scan',
+                      '2. IS Code & Pins',
+                      '3. Snags & Verdict',
+                      '4. Project Sync',
+                    ].map((stageLabel, idx) => (
+                      <div
+                        key={stageLabel}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono tabular-nums ${
+                          idx <= agentStepIndex
+                            ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                            : 'bg-slate-900 border-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {stageLabel}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -1465,7 +1962,7 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
                     onClick={() => triggerVisualAudit(capturedImage, capturedFilename)}
                     className="px-3 py-1 rounded-md bg-red-900/60 hover:bg-red-800 text-xs text-white whitespace-nowrap"
                   >
-                    Retry Audit
+                    Retry Agent Audit
                   </button>
                 </div>
               )}
@@ -1541,27 +2038,43 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
 
                       {/* Rendered Defect Pins */}
                       {showPins &&
-                        annotations.map((pin, idx) => (
-                          <div
-                            key={pin.id}
-                            style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
-                            onClick={(ev) => ev.stopPropagation()}
-                            className="absolute -translate-x-1/2 -translate-y-1/2 group z-10"
-                          >
+                        annotations.map((pin, idx) => {
+                          const isSelected = activePinId === pin.id;
+                          return (
                             <div
-                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono font-bold border-2 border-white shadow-md tabular-nums ${
-                                pin.severity === 'critical'
-                                  ? 'bg-red-600 text-white'
-                                  : pin.severity === 'warning'
-                                  ? 'bg-amber-500 text-slate-950'
-                                  : 'bg-emerald-600 text-white'
-                              }`}
-                              title={`${pin.label} (${pin.trade || 'General'})`}
+                              key={pin.id}
+                              style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                setActivePinId((prev) => (prev === pin.id ? null : pin.id));
+                              }}
+                              className="absolute -translate-x-1/2 -translate-y-1/2 group z-10 cursor-pointer"
                             >
-                              {idx + 1}
+                              <div
+                                className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono font-bold border-2 border-white shadow-md tabular-nums transition-transform ${
+                                  isSelected ? 'scale-125 ring-2 ring-amber-400' : ''
+                                } ${
+                                  pin.severity === 'critical'
+                                    ? 'bg-red-600 text-white'
+                                    : pin.severity === 'warning'
+                                    ? 'bg-amber-500 text-slate-950'
+                                    : 'bg-emerald-600 text-white'
+                                }`}
+                                title={`${pin.label} (${pin.trade || 'General'})`}
+                              >
+                                {idx + 1}
+                              </div>
+                              {isSelected && (
+                                <div className="mt-1.5 -translate-x-1/3 w-48 p-2 rounded-lg bg-slate-950/95 border border-slate-700 shadow-xl text-left pointer-events-none">
+                                  <p className="text-[11px] font-semibold text-white leading-snug">{pin.label}</p>
+                                  <p className="text-[10px] text-amber-300 mt-0.5 uppercase">
+                                    {pin.trade || 'Site'} · {pin.severity}
+                                  </p>
+                                </div>
+                              )}
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                     </div>
 
                     <div className="absolute bottom-0 inset-x-0 px-3 py-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between text-xs text-slate-200 pointer-events-none">
@@ -1740,206 +2253,518 @@ export const SiteVisitCameraModal: React.FC<SiteVisitCameraModalProps> = ({
                   </div>
                 </div>
 
-                {/* Right Column: Audit Metrics, Filtered Observations & Milestone Verification */}
+                {/* Right Column: Audit Metrics, Agent Verdict, Filtered Observations & Agent Co-Pilot */}
                 <div className="lg:col-span-7 space-y-4">
                   {auditResult ? (
                     <div className="space-y-4">
-                      {/* 3 KPI Summary Strip */}
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                          <span className="text-[11px] text-slate-400 block">Stage Progress</span>
-                          <span className="text-2xl font-bold font-mono text-amber-400 tabular-nums mt-1 block">
-                            {auditResult.completionPercentage}%
-                          </span>
-                          <div className="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
-                            <div
-                              className="h-full bg-amber-400 rounded-full"
-                              style={{ width: `${auditResult.completionPercentage}%` }}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                          <span className="text-[11px] text-slate-400 block">Quality Score</span>
-                          <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-                            <span className="text-2xl font-bold font-mono text-emerald-400">
-                              {auditResult.qualityScore}
-                            </span>
-                            <span className="text-xs text-slate-400">/ 10</span>
-                          </div>
-                          <span className="text-[11px] text-slate-400 block mt-1.5 tabular-nums">
-                            Safety PPE: {auditResult.safetyCompliance?.ppeComplianceScore ?? 92}%
-                          </span>
-                        </div>
-
-                        <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                          <span className="text-[11px] text-slate-400 block">Compliance Status</span>
-                          <p
-                            className={`text-sm font-semibold mt-1.5 ${
-                              auditResult.complianceGrade.includes('Grade A')
-                                ? 'text-emerald-400'
-                                : auditResult.complianceGrade.includes('Grade B')
-                                ? 'text-amber-400'
-                                : 'text-red-400'
+                      {/* Right Column Sub-Tab Switcher */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl p-1.5">
+                        <div className="flex items-center gap-1">
+                          <button
+                            id="btn-subtab-audit-report"
+                            type="button"
+                            onClick={() => setReviewSubTab('report')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+                              reviewSubTab === 'report'
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'text-slate-300 hover:text-white'
                             }`}
                           >
-                            {auditResult.complianceGrade}
-                          </p>
-                          <span className="text-[11px] text-slate-400 block mt-1 truncate">
-                            {auditResult.zoneFloor || zoneFloor}
-                          </span>
+                            <FileCheck className="w-3.5 h-3.5" />
+                            <span>Audit Report</span>
+                          </button>
+                          <button
+                            id="btn-subtab-agent-copilot"
+                            type="button"
+                            onClick={() => setReviewSubTab('agent_copilot')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+                              reviewSubTab === 'agent_copilot'
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <Bot className="w-3.5 h-3.5" />
+                            <span>Agent Co-Pilot ({agentMessages.length})</span>
+                          </button>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => triggerVisualAudit(capturedImage, capturedFilename, undefined, undefined, true)}
+                          disabled={isAuditing}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-emerald-300 flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                        >
+                          <Zap className="w-3 h-3" />
+                          <span>Run Full Agent Sync</span>
+                        </button>
                       </div>
 
-                      {/* Identified Stage & Summary */}
-                      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-                            <Layers className="w-4 h-4 text-amber-400 shrink-0" />
-                            <span>{auditResult.stageName}</span>
-                          </h4>
-                          <span className="text-[11px] text-slate-400 font-mono tabular-nums">
-                            {new Date(auditResult.timestamp).toLocaleDateString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-300 leading-relaxed">{auditResult.summary}</p>
-                        {(auditResult.inspectorName || auditResult.gpsCoordinates) && (
-                          <p className="text-[11px] text-slate-400 pt-1 tabular-nums">
-                            {[
-                              auditResult.inspectorName ? `Inspector: ${auditResult.inspectorName}` : null,
-                              auditResult.gpsCoordinates ? `GPS: ${auditResult.gpsCoordinates}` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        )}
-                      </div>
+                      {reviewSubTab === 'report' && (
+                        <div className="space-y-4">
+                          {/* Autonomous Agent Verdict & Execution Summary */}
+                          {(auditResult.agentVerdict || agentRunSummary) && (
+                            <div
+                              id="site-audit-agent-verdict-card"
+                              className={`p-3.5 rounded-xl border space-y-2 ${
+                                auditResult.agentVerdict?.releaseDecision === 'HOLD_WORK'
+                                  ? 'bg-red-950/30 border-red-500/40'
+                                  : auditResult.agentVerdict?.releaseDecision === 'CONDITIONAL_RELEASE'
+                                  ? 'bg-amber-950/25 border-amber-500/40'
+                                  : 'bg-emerald-950/25 border-emerald-500/40'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  {auditResult.agentVerdict?.releaseDecision === 'HOLD_WORK' ? (
+                                    <ShieldAlert className="w-4 h-4 text-red-400 shrink-0" />
+                                  ) : (
+                                    <Bot className="w-4 h-4 text-amber-400 shrink-0" />
+                                  )}
+                                  <span className="text-xs font-bold text-white uppercase tracking-wide">
+                                    Agent Verdict:{' '}
+                                    {auditResult.agentVerdict?.releaseDecision
+                                      ? auditResult.agentVerdict.releaseDecision.replace(/_/g, ' ')
+                                      : 'VERIFIED'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px] font-mono">
+                                  {auditResult.agentVerdict?.riskLevel && (
+                                    <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 uppercase">
+                                      Risk: {auditResult.agentVerdict.riskLevel}
+                                    </span>
+                                  )}
+                                  {auditResult.agentVerdict?.rectificationDeadlineHours && (
+                                    <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300 tabular-nums">
+                                      SLA: {auditResult.agentVerdict.rectificationDeadlineHours}h
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
 
-                      {/* Filterable Observations List */}
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-xs font-semibold text-slate-200 tabular-nums">
-                            Inspection Observations ({filteredObservations.length})
-                          </h4>
-                          <div className="flex items-center gap-1 p-0.5 bg-slate-950 border border-slate-800 rounded-lg">
-                            {(['all', 'passed', 'warning', 'critical'] as const).map((statusKey) => (
-                              <button
-                                key={statusKey}
-                                type="button"
-                                onClick={() => setObsFilter(statusKey)}
-                                className={`px-2.5 py-1 rounded text-[11px] font-medium capitalize transition-colors ${
-                                  obsFilter === statusKey
-                                    ? 'bg-slate-800 text-white'
-                                    : 'text-slate-400 hover:text-slate-200'
+                              {auditResult.agentVerdict?.contractorDirective && (
+                                <p className="text-xs text-slate-200 leading-relaxed">
+                                  <strong className="text-amber-300">Directive:</strong>{' '}
+                                  {auditResult.agentVerdict.contractorDirective}
+                                </p>
+                              )}
+
+                              {agentRunSummary && (
+                                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-300">
+                                  <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 tabular-nums">
+                                    {agentRunSummary.pinsAdded} Photo Pin(s) Mapped
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 tabular-nums">
+                                    {agentRunSummary.snagsAdded} Snag(s) Auto-Logged
+                                  </span>
+                                  {agentRunSummary.syncedToProject && (
+                                    <span className="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-emerald-300">
+                                      Synced to Project Timeline
+                                    </span>
+                                  )}
+                                  {agentRunSummary.rfiLogged && (
+                                    <span className="px-2 py-0.5 rounded bg-red-950/60 border border-red-700/40 text-red-300">
+                                      Critical Hold RFI Logged
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* 3 KPI Summary Strip */}
+                          <div className="grid grid-cols-3 gap-3">
+                            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                              <span className="text-[11px] text-slate-400 block">Stage Progress</span>
+                              <span className="text-2xl font-bold font-mono text-amber-400 tabular-nums mt-1 block">
+                                {auditResult.completionPercentage}%
+                              </span>
+                              <div className="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+                                <div
+                                  className="h-full bg-amber-400 rounded-full"
+                                  style={{ width: `${auditResult.completionPercentage}%` }}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                              <span className="text-[11px] text-slate-400 block">Quality Score</span>
+                              <div className="flex items-baseline gap-1 mt-1 tabular-nums">
+                                <span className="text-2xl font-bold font-mono text-emerald-400">
+                                  {auditResult.qualityScore}
+                                </span>
+                                <span className="text-xs text-slate-400">/ 10</span>
+                              </div>
+                              <span className="text-[11px] text-slate-400 block mt-1.5 tabular-nums">
+                                Safety PPE: {auditResult.safetyCompliance?.ppeComplianceScore ?? 92}%
+                              </span>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                              <span className="text-[11px] text-slate-400 block">Compliance Status</span>
+                              <p
+                                className={`text-sm font-semibold mt-1.5 ${
+                                  auditResult.complianceGrade.includes('Grade A')
+                                    ? 'text-emerald-400'
+                                    : auditResult.complianceGrade.includes('Grade B')
+                                    ? 'text-amber-400'
+                                    : 'text-red-400'
                                 }`}
                               >
-                                {statusKey}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950 max-h-64 overflow-y-auto">
-                          {filteredObservations.length === 0 ? (
-                            <div className="p-4 text-xs text-slate-400 text-center">
-                              No observations match the selected status filter.
-                            </div>
-                          ) : (
-                            filteredObservations.map((obs) => (
-                              <div key={obs.id} className="p-3.5 space-y-1.5">
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex items-start gap-2 min-w-0">
-                                    {obs.status === 'passed' ? (
-                                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    ) : obs.status === 'warning' ? (
-                                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                                    ) : (
-                                      <X className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                                    )}
-                                    <div className="min-w-0">
-                                      <h5 className="text-xs font-semibold text-slate-100">{obs.title}</h5>
-                                      <p className="text-[11px] text-slate-400 mt-0.5">
-                                        {obs.category.toUpperCase()}
-                                        {obs.isCodeStandard ? ` · ${obs.isCodeStandard}` : ''}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleAddObservationToSnags(obs)}
-                                    className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-amber-300 shrink-0 whitespace-nowrap"
-                                  >
-                                    + Punch List
-                                  </button>
-                                </div>
-
-                                <p className="text-xs text-slate-300 leading-relaxed pl-6">{obs.description}</p>
-                                {obs.recommendation && (
-                                  <p className="text-[11px] text-amber-300/90 pl-6">
-                                    Directive: {obs.recommendation}
-                                  </p>
-                                )}
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
-
-                      {/* BOQ Milestone Sign-off + Interactive Verification Checklist */}
-                      {auditResult.boqMilestoneRecommendations && (
-                        <div className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h4 className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
-                              <FileCheck className="w-4 h-4 text-emerald-400" />
-                              <span>BOQ Milestone Directive</span>
-                            </h4>
-                            {auditResult.boqMilestoneRecommendations.suggestedReleasePercentage !== undefined && (
-                              <span className="text-xs font-mono font-semibold text-emerald-300 tabular-nums">
-                                Suggested Release: {auditResult.boqMilestoneRecommendations.suggestedReleasePercentage}%
+                                {auditResult.complianceGrade}
+                              </p>
+                              <span className="text-[11px] text-slate-400 block mt-1 truncate">
+                                {auditResult.zoneFloor || zoneFloor}
                               </span>
+                            </div>
+                          </div>
+
+                          {/* Identified Stage & Summary */}
+                          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                                <Layers className="w-4 h-4 text-amber-400 shrink-0" />
+                                <span>{auditResult.stageName}</span>
+                              </h4>
+                              <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                                {new Date(auditResult.timestamp).toLocaleDateString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed">{auditResult.summary}</p>
+                            {(auditResult.inspectorName || auditResult.gpsCoordinates) && (
+                              <p className="text-[11px] text-slate-400 pt-1 tabular-nums">
+                                {[
+                                  auditResult.inspectorName ? `Inspector: ${auditResult.inspectorName}` : null,
+                                  auditResult.gpsCoordinates ? `GPS: ${auditResult.gpsCoordinates}` : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
                             )}
                           </div>
 
-                          <p className="text-xs font-medium text-white">
-                            {auditResult.boqMilestoneRecommendations.recommendedMilestone}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            {auditResult.boqMilestoneRecommendations.action}
-                          </p>
-
-                          {auditResult.boqMilestoneRecommendations.itemsToVerify?.length > 0 && (
-                            <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                              <span className="text-[11px] font-medium text-slate-400 block">
-                                Pre-Sign-Off Verification Checklist
-                              </span>
-                              {auditResult.boqMilestoneRecommendations.itemsToVerify.map((item, idx) => {
-                                const checked = Boolean(verifiedChecklist[idx]);
-                                return (
+                          {/* Filterable Observations List */}
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h4 className="text-xs font-semibold text-slate-200 tabular-nums">
+                                Inspection Observations ({filteredObservations.length})
+                              </h4>
+                              <div className="flex items-center gap-1 p-0.5 bg-slate-950 border border-slate-800 rounded-lg">
+                                {(['all', 'passed', 'warning', 'critical'] as const).map((statusKey) => (
                                   <button
-                                    key={idx}
+                                    key={statusKey}
                                     type="button"
-                                    onClick={() =>
-                                      setVerifiedChecklist((prev) => ({ ...prev, [idx]: !prev[idx] }))
-                                    }
-                                    className="w-full text-left flex items-start gap-2 text-xs text-slate-300 hover:text-white py-0.5"
+                                    onClick={() => setObsFilter(statusKey)}
+                                    className={`px-2.5 py-1 rounded text-[11px] font-medium capitalize transition-colors ${
+                                      obsFilter === statusKey
+                                        ? 'bg-slate-800 text-white'
+                                        : 'text-slate-400 hover:text-slate-200'
+                                    }`}
                                   >
-                                    {checked ? (
-                                      <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    ) : (
-                                      <Square className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                                    )}
-                                    <span className={checked ? 'line-through text-slate-500' : ''}>{item}</span>
+                                    {statusKey}
                                   </button>
-                                );
-                              })}
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950 max-h-64 overflow-y-auto">
+                              {filteredObservations.length === 0 ? (
+                                <div className="p-4 text-xs text-slate-400 text-center">
+                                  No observations match the selected status filter.
+                                </div>
+                              ) : (
+                                filteredObservations.map((obs) => (
+                                  <div key={obs.id} className="p-3.5 space-y-1.5">
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="flex items-start gap-2 min-w-0">
+                                        {obs.status === 'passed' ? (
+                                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                                        ) : obs.status === 'warning' ? (
+                                          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                        ) : (
+                                          <X className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                                        )}
+                                        <div className="min-w-0">
+                                          <h5 className="text-xs font-semibold text-slate-100">{obs.title}</h5>
+                                          <p className="text-[11px] text-slate-400 mt-0.5">
+                                            {obs.category.toUpperCase()}
+                                            {obs.isCodeStandard ? ` · ${obs.isCodeStandard}` : ''}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAddObservationToSnags(obs)}
+                                        className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-amber-300 shrink-0 whitespace-nowrap"
+                                      >
+                                        + Punch List
+                                      </button>
+                                    </div>
+
+                                    <p className="text-xs text-slate-300 leading-relaxed pl-6">{obs.description}</p>
+                                    {obs.recommendation && (
+                                      <p className="text-[11px] text-amber-300/90 pl-6">
+                                        Directive: {obs.recommendation}
+                                      </p>
+                                    )}
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </div>
+
+                          {/* BOQ Milestone Sign-off + Interactive Verification Checklist */}
+                          {auditResult.boqMilestoneRecommendations && (
+                            <div className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h4 className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                                  <FileCheck className="w-4 h-4 text-emerald-400" />
+                                  <span>BOQ Milestone Directive</span>
+                                </h4>
+                                {auditResult.boqMilestoneRecommendations.suggestedReleasePercentage !== undefined && (
+                                  <span className="text-xs font-mono font-semibold text-emerald-300 tabular-nums">
+                                    Suggested Release: {auditResult.boqMilestoneRecommendations.suggestedReleasePercentage}%
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-xs font-medium text-white">
+                                {auditResult.boqMilestoneRecommendations.recommendedMilestone}
+                              </p>
+                              <p className="text-xs text-slate-400">
+                                {auditResult.boqMilestoneRecommendations.action}
+                              </p>
+
+                              {auditResult.boqMilestoneRecommendations.itemsToVerify?.length > 0 && (
+                                <div className="pt-2 border-t border-slate-800 space-y-1.5">
+                                  <span className="text-[11px] font-medium text-slate-400 block">
+                                    Pre-Sign-Off Verification Checklist
+                                  </span>
+                                  {auditResult.boqMilestoneRecommendations.itemsToVerify.map((item, idx) => {
+                                    const checked = Boolean(verifiedChecklist[idx]);
+                                    return (
+                                      <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() =>
+                                          setVerifiedChecklist((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                                        }
+                                        className="w-full text-left flex items-start gap-2 text-xs text-slate-300 hover:text-white py-0.5"
+                                      >
+                                        {checked ? (
+                                          <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                                        ) : (
+                                          <Square className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                                        )}
+                                        <span className={checked ? 'line-through text-slate-500' : ''}>{item}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
                             </div>
                           )}
+                        </div>
+                      )}
+
+                      {reviewSubTab === 'agent_copilot' && (
+                        <div className="space-y-3 bg-slate-950 border border-slate-800 rounded-xl p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                            <div className="flex items-center gap-2">
+                              <Bot className="w-4 h-4 text-amber-400" />
+                              <h4 className="text-xs font-semibold text-white">
+                                Multimodal Site Audit Agent Co-Pilot
+                              </h4>
+                            </div>
+                            <span className="text-[11px] text-slate-400 font-mono">
+                              Gemini 4 Hydrogen Vision
+                            </span>
+                          </div>
+
+                          {/* One-Click Agent Action Chips */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              {
+                                label: 'Draft Contractor Notice',
+                                action: 'rectification_notice',
+                                prompt: 'Draft a formal WhatsApp-ready contractor rectification notice citing visible defects, IS code clauses, and deadline.',
+                              },
+                              {
+                                label: 'Verify IS 13920 / IS 456',
+                                action: 'qa',
+                                prompt: 'Check visible rebar detailing, cover depth, and formwork bracing strictly against IS 13920 and IS 456 tolerances.',
+                              },
+                              {
+                                label: 'BOQ Release Assessment',
+                                action: 'boq_release_memo',
+                                prompt: 'Evaluate whether this zone qualifies for BOQ milestone disbursement release or requires a hold.',
+                              },
+                              {
+                                label: 'Draft Field RFI',
+                                action: 'rfi_draft',
+                                prompt: 'Generate a formal Field Operation RFI for any open structural, MEP, or waterproofing risk seen in this photo.',
+                              },
+                            ].map((presetBtn) => (
+                              <button
+                                key={presetBtn.label}
+                                type="button"
+                                disabled={isAgentReplying}
+                                onClick={() => handleAskSiteAgent(presetBtn.prompt, presetBtn.action)}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-amber-300 transition-colors disabled:opacity-50"
+                              >
+                                {presetBtn.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Conversation Stream */}
+                          <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                            {agentMessages.map((msg) => (
+                              <div
+                                key={msg.id}
+                                className={`p-3 rounded-xl text-xs space-y-2 ${
+                                  msg.role === 'user'
+                                    ? 'bg-amber-500/15 border border-amber-500/30 text-amber-100 ml-6'
+                                    : 'bg-slate-900 border border-slate-800 text-slate-200 mr-4'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                                  <span>{msg.role === 'user' ? inspectorName || 'Site Engineer' : 'Site Audit Agent'}</span>
+                                  <span>
+                                    {new Date(msg.timestamp).toLocaleTimeString('en-IN', {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </span>
+                                </div>
+                                <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+
+                                {msg.contractorNoticeDraft && (
+                                  <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+                                    <span className="text-[10px] font-mono uppercase text-amber-400 block">
+                                      Contractor Directive Draft
+                                    </span>
+                                    <p className="text-[11px] text-slate-300 whitespace-pre-wrap">
+                                      {msg.contractorNoticeDraft}
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          try {
+                                            await navigator.clipboard.writeText(msg.contractorNoticeDraft || '');
+                                            setCopiedFeedback('Contractor notice copied');
+                                            setTimeout(() => setCopiedFeedback(null), 1800);
+                                          } catch {
+                                            // ignore clipboard error
+                                          }
+                                        }}
+                                        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 flex items-center gap-1"
+                                      >
+                                        <Copy className="w-3 h-3" />
+                                        <span>Copy Notice</span>
+                                      </button>
+                                      <a
+                                        href={`https://wa.me/?text=${encodeURIComponent(msg.contractorNoticeDraft)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="px-2 py-1 rounded bg-emerald-900/50 hover:bg-emerald-800/60 text-[11px] text-emerald-300 flex items-center gap-1"
+                                      >
+                                        <Share2 className="w-3 h-3" />
+                                        <span>Send WhatsApp</span>
+                                      </a>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Structured One-Click Agent Actions */}
+                                {(msg.suggestedPins?.length || msg.suggestedSnags?.length || msg.suggestedRfi) && (
+                                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    {msg.suggestedPins && msg.suggestedPins.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleApplyAgentPins(msg.suggestedPins!)}
+                                        className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-medium text-amber-200 flex items-center gap-1"
+                                      >
+                                        <Pin className="w-3 h-3" />
+                                        <span>Apply {msg.suggestedPins.length} Pin(s) to Photo</span>
+                                      </button>
+                                    )}
+                                    {msg.suggestedSnags && msg.suggestedSnags.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleApplyAgentSnags(msg.suggestedSnags!)}
+                                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-amber-300 flex items-center gap-1"
+                                      >
+                                        <ClipboardList className="w-3 h-3" />
+                                        <span>Add {msg.suggestedSnags.length} Snag(s) to Punch List</span>
+                                      </button>
+                                    )}
+                                    {msg.suggestedRfi && onSyncRfiToProject && (
+                                      <button
+                                        type="button"
+                                        disabled={Boolean(syncedRfiTitles[msg.suggestedRfi.title])}
+                                        onClick={() => handlePushSuggestedRfi(msg.suggestedRfi!)}
+                                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[11px] font-medium text-emerald-200 flex items-center gap-1 disabled:opacity-60"
+                                      >
+                                        <FileWarning className="w-3 h-3" />
+                                        <span>
+                                          {syncedRfiTitles[msg.suggestedRfi.title]
+                                            ? 'RFI Synced to Field Ops'
+                                            : `Push RFI: ${msg.suggestedRfi.title.slice(0, 26)}`}
+                                        </span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+
+                            {isAgentReplying && (
+                              <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 flex items-center gap-2">
+                                <RefreshCw className="w-3.5 h-3.5 text-amber-400 animate-spin" />
+                                <span>Inspecting site image &amp; checking IS codes...</span>
+                              </div>
+                            )}
+
+                            {agentError && (
+                              <div className="p-2.5 rounded-lg bg-red-950/40 border border-red-800 text-xs text-red-300">
+                                {agentError}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Agent Question Input */}
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleAskSiteAgent(agentInput, 'qa');
+                            }}
+                            className="flex items-center gap-2 pt-2 border-t border-slate-800"
+                          >
+                            <input
+                              id="input-site-audit-agent-chat"
+                              type="text"
+                              value={agentInput}
+                              onChange={(e) => setAgentInput(e.target.value)}
+                              placeholder="Ask Site Agent about rebar, cover, safety, or BOQ sign-off..."
+                              className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                            />
+                            <button
+                              id="btn-send-site-audit-agent"
+                              type="submit"
+                              disabled={!agentInput.trim() || isAgentReplying}
+                              className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                              <span>Ask Agent</span>
+                            </button>
+                          </form>
                         </div>
                       )}
                     </div>

@@ -1,6 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import express from 'express';
+import {
+  createApplicationIpRateLimitMiddleware,
+  createApplicationSecurityMiddleware,
+} from './server/applicationSecurity.ts';
+import { saqlainVerificationRouter } from './server/saqlainVerificationRoutes.ts';
+import { saqlainGatekeeperRouter } from './server/saqlainGatekeeperRoutes.ts';
+import { saqlainHeartbeatRouter } from './server/saqlainHeartbeatRoutes.ts';
+import { saqlainTaskQueueRouter } from './server/saqlainTaskQueueRoutes.ts';
+import { createSaqlainSecuritySummaryHandler } from './server/saqlainSecuritySummaryRoutes.ts';
+import { saqlainWebsiteDiagnosticsHandler } from './server/saqlainWebsiteDiagnosticsRoutes.ts';
+import { saqlainDefenseEngine, scrubOutboundPayload } from './server/saqlainAdvancedDefense.ts';
+import { saqlainDefenseRouter } from './server/saqlainDefenseRoutes.ts';
 import {
   generateChatResponse,
   generateProjectIntelligence,
@@ -20,11 +33,37 @@ import {
   processAudioWithGemini,
   processNaturalVoiceChat,
   analyzeConstructionSiteVisualAudit,
+  runSiteAuditAgentAssistant,
   generateProjectBriefWithAi,
   generateMediaPostDraft,
   generateMediaAdKit,
 } from './server/apiService';
 import { runSuperAgentOrchestration } from './server/superAgentService';
+
+function createSecurityDevSubApp() {
+  const securityApp = express();
+  securityApp.disable('x-powered-by');
+  securityApp.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  securityApp.use(createApplicationIpRateLimitMiddleware());
+  securityApp.use(express.json({ limit: '5mb' }));
+  securityApp.use(saqlainDefenseEngine.createExpressMiddleware());
+  securityApp.use('/api/security/defense', saqlainDefenseRouter);
+  securityApp.use('/api/security/gatekeeper', saqlainGatekeeperRouter);
+  securityApp.use('/api/security/task-queue', saqlainTaskQueueRouter);
+  securityApp.use('/api/security/heartbeats', saqlainHeartbeatRouter);
+  securityApp.use('/api/security/verification', saqlainVerificationRouter);
+  securityApp.post('/api/security/saqlain/summary', createSaqlainSecuritySummaryHandler());
+  securityApp.post(
+    '/api/website/diagnostics',
+    createApplicationSecurityMiddleware(),
+    saqlainWebsiteDiagnosticsHandler,
+  );
+  return securityApp;
+}
 
 function getRequestBody(req: any): Promise<any> {
   if (req.body && typeof req.body === 'object') {
@@ -50,12 +89,20 @@ function getRequestBody(req: any): Promise<any> {
 }
 
 function sendJson(res: any, data: any, status = 200) {
+  const { sanitized, redactions } = scrubOutboundPayload(data);
+  if (redactions > 0) {
+    saqlainDefenseEngine.recordDlpRedactions(redactions);
+  }
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify(data));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Saqlain-Defense', status >= 400 ? 'BLOCKED_OR_ERROR' : 'VERIFIED');
+  res.end(JSON.stringify(sanitized));
 }
 
 function apiMiddlewarePlugin() {
+  const securityApp = createSecurityDevSubApp();
   return {
     name: 'gouse-ai-api-middleware',
     configureServer(server: any) {
@@ -66,7 +113,42 @@ function apiMiddlewarePlugin() {
           return next();
         }
 
+        if (url.startsWith('/api/security/') || url === '/api/website/diagnostics') {
+          return (securityApp as unknown as (r: any, s: any, n: any) => void)(req, res, next);
+        }
+
         try {
+          if (url !== '/api/health' && url !== '/api/contact') {
+            const parsedUrl = new URL(req.url, 'http://localhost:3000');
+            const queryObj = Object.fromEntries(parsedUrl.searchParams.entries());
+            const body = req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH'
+              ? await getRequestBody(req)
+              : undefined;
+            if (body !== undefined) {
+              req.body = body;
+            }
+            const defenseCheck = saqlainDefenseEngine.inspectRequest({
+              method: req.method,
+              path: url,
+              ip: req.socket?.remoteAddress,
+              query: queryObj,
+              body,
+              headers: req.headers,
+            });
+            if (!defenseCheck.allowed) {
+              if (defenseCheck.retryAfterSeconds) {
+                res.setHeader('Retry-After', String(defenseCheck.retryAfterSeconds));
+              }
+              return sendJson(
+                res,
+                {
+                  error: defenseCheck.error || 'Blocked by Saqlain Cyber Defense.',
+                  code: defenseCheck.matches[0]?.code || 'SAQ_SECURITY_BLOCK',
+                },
+                defenseCheck.status,
+              );
+            }
+          }
           if (url === '/api/contact') {
             return sendJson(res, {
               name: 'Ar. S. Gouse',
@@ -350,12 +432,35 @@ function apiMiddlewarePlugin() {
               zoneFloor: body.zoneFloor,
               gpsCoordinates: body.gpsCoordinates,
               inspectorName: body.inspectorName,
+              engineerNotes: body.engineerNotes,
+              projectMilestones: Array.isArray(body.projectMilestones) ? body.projectMilestones : undefined,
             });
             return sendJson(res, {
               ...auditResult,
               analysis: auditResult.rawAnalysis || auditResult.summary,
               filename: auditResult.filename,
             });
+          }
+
+          if (url === '/api/architecture/site-audit-agent' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            if (!body?.userPrompt || typeof body.userPrompt !== 'string' || !body.userPrompt.trim()) {
+              return sendJson(res, { error: 'userPrompt is required for Site Audit Agent interaction.' }, 400);
+            }
+            const result = await runSiteAuditAgentAssistant({
+              image: body.image,
+              mimeType: body.mimeType,
+              userPrompt: body.userPrompt.trim(),
+              agentAction: body.agentAction,
+              projectName: body.projectName,
+              projectType: body.projectType,
+              location: body.location,
+              zoneFloor: body.zoneFloor,
+              auditResult: body.auditResult,
+              openSnags: body.openSnags,
+              history: body.history,
+            });
+            return sendJson(res, result);
           }
 
           if (url === '/api/search/professionals') {

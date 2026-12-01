@@ -149,7 +149,7 @@ Ar. S. Gouse | CoA Reg: CA/2012/55190 | Phone: +91 80739 47241
 ========================================================
 INVOICE NO   : INV-${subInfo.transactionId || 'BIM-2026-001'}
 DATE         : ${new Date().toLocaleDateString('en-IN')}
-SUBSCRIPTION : BIM & BOQ AGENT ANNUAL LICENSE (1 YEAR)
+SUBSCRIPTION : FULL PLATFORM & BOQ PRO ANNUAL LICENSE (1 YEAR)
 AMOUNT PAID  : ₹1,500 (Inclusive of all taxes)
 VALID UNTIL  : ${subInfo.expiryDate ? new Date(subInfo.expiryDate).toLocaleDateString('en-IN') : '1 Year from Activation'}
 SECURITY     : Saqlain Cyber Security Zero-Trust SHA-256 Verified
@@ -196,14 +196,14 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                  BIM &amp; BOQ AGENT ANNUAL LICENSE
+                  FULL PLATFORM &amp; BOQ PRO LICENSE
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
                   ₹1,500 / YEAR
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-mono">
-                Gouse AI Autonomous Agent • Structural IS 456 &amp; Dynamic BOQ Sub-Agent
+                Excluded from 3-Month Free Trial • Free Lifelong for Gouse AI (sgouse14@gmail.com)
               </p>
             </div>
           </div>
@@ -232,7 +232,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             </div>
 
             <p className="text-xs text-slate-300 font-sans">
-              Your annual license is active. You have full autonomous execution privileges across 3D BIM models, floor takeoff ledgers, CPWD rate lock, and structural clash detection under Ar. S. Gouse.
+              Your Full Platform annual license is active. You have unrestricted execution privileges across BOQ &amp; Estimation, Interior, Materials &amp; Rates, Super Agent, Realstate Media, Site Camera Audit Agent, CAD Workflow Engine, Studio Utilities, and Presentation Deck.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px] font-mono pt-1">
@@ -305,7 +305,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-mono text-amber-400 font-bold uppercase tracking-wider">
-                Full-Access Annual Subscription
+                Full Platform Pro Annual Subscription (Not Included in 3-Month Trial)
               </span>
               <h4 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-baseline gap-2">
                 <span>₹1,500</span>
@@ -314,39 +314,39 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             </div>
 
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-mono font-bold self-start sm:self-auto">
-              SAVE 80% OVER MONTHLY
+              GOUSE AI: LIFETIME FREE
             </span>
           </div>
 
           <p className="text-xs text-slate-300 leading-relaxed font-sans">
-            Full annual access for architects, civil contractors, structural engineers, and property developers. Lock structural blueprints, automate floor-wise quantity takeoffs, and eliminate contractor cost escalations.
+            Full Platform access is not included in the 3-Month Free Trial. Upgrade any Studio account for ₹1,500/yr to unlock every module, autonomous agent, and utility — while <strong className="text-emerald-400">Gouse AI (sgouse14@gmail.com)</strong> retains 100% Free Lifetime access.
           </p>
 
           {/* Feature Checklist */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 text-xs">
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Unlimited 3D BIM &amp; CAD (.dwg/.dxf) Structural Scans</span>
+              <span>BOQ &amp; Estimation + 3D BIM / CAD Structural Scans</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>IS 456 Column-Beam Clash Detection &amp; Offsets</span>
+              <span>Interior &amp; Fit-Out Costing + Materials &amp; Mandi Rates</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Dynamic Floor-by-Floor Takeoff with CPWD Rate Lock</span>
+              <span>Gouse AI Super Agent &amp; Natural Two-Way Voice Chat</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Excel (.xlsx), CSV &amp; Client PDF Export</span>
+              <span>Autonomous Site Camera Audit Agent &amp; Snag Auto-Logging</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Geotagged AI Site Camera Curing Verification</span>
+              <span>CAD Workflow Engine &amp; All Studio Feasibility Utilities</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Live Daily Material News Wire &amp; Spot Mandi Rate Lock</span>
+              <span>Realstate Media Hub &amp; PowerPoint (.pptx) Presentation Deck</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -465,7 +465,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 fill-slate-950" />
-                  <span>Accept Gouse AI Agent License (₹1,500 / Year)</span>
+                  <span>Unlock Full Platform Pro License (₹1,500 / Year)</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -478,7 +478,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
           <div className="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-mono font-bold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
             <span>
-              Payment Verified! BIM &amp; BOQ Agent Annual License (₹1,500/yr) activated successfully on Gouse AI Agent.
+              Payment Verified! Full Platform &amp; BOQ Pro Annual License (₹1,500/yr) activated successfully.
             </span>
           </div>
         )}

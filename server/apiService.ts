@@ -148,6 +148,7 @@ export interface GeminiVoiceCommandResult {
     | 'contingency'
     | 'boq'
     | 'workflow'
+    | 'site_camera'
     | 'settings'
     | 'general_qa';
   actionSummary: string;
@@ -826,7 +827,7 @@ export const LANGUAGE_PROMPT_MAP: Record<string, { name: string; native: string 
 
 export interface AgentChatAction {
   id: string;
-  type: 'add_boq_item' | 'update_contingency' | 'update_area' | 'run_audit' | 'inspect_pricing';
+  type: 'add_boq_item' | 'update_contingency' | 'update_area' | 'run_audit' | 'inspect_pricing' | 'open_workflow_engine';
   title: string;
   description: string;
   payload?: any;
@@ -4174,6 +4175,24 @@ export interface SiteAuditObservation {
   recommendation?: string;
 }
 
+export interface SitePhotoAnnotation {
+  id: string;
+  xPercent: number;
+  yPercent: number;
+  label: string;
+  severity: 'info' | 'warning' | 'critical';
+  trade?: string;
+}
+
+export interface SiteAuditAgentVerdict {
+  releaseDecision: 'APPROVE_RELEASE' | 'CONDITIONAL_RELEASE' | 'HOLD_WORK';
+  riskLevel: 'low' | 'moderate' | 'high' | 'critical';
+  holdReason?: string;
+  rectificationDeadlineHours?: number;
+  contractorDirective?: string;
+  inspectedZones?: string[];
+}
+
 export interface SiteAuditResult {
   auditId: string;
   timestamp: string;
@@ -4203,12 +4222,17 @@ export interface SiteAuditResult {
   zoneFloor?: string;
   gpsCoordinates?: string;
   inspectorName?: string;
+  engineerNotes?: string;
+  annotations?: SitePhotoAnnotation[];
+  agentVerdict?: SiteAuditAgentVerdict;
+  agentEngine?: string;
 }
 
 /**
- * Autonomous Construction Site Visit Visual Audit Engine via Gemini (gemini-4-hydrogen)
+ * Autonomous Construction Site Visit Visual Audit Agent via Gemini (gemini-4-hydrogen)
  * Evaluates real site photographs for structural progress, rebar confinement,
- * IS 456 compliance, waterproofing, MEP rough-in, interior millwork, and safety gates.
+ * IS 456 compliance, waterproofing, MEP rough-in, interior millwork, safety gates,
+ * visual defect pin coordinates, and BOQ release verdict.
  */
 export async function analyzeConstructionSiteVisualAudit(options: {
   image?: string;
@@ -4221,6 +4245,8 @@ export async function analyzeConstructionSiteVisualAudit(options: {
   zoneFloor?: string;
   gpsCoordinates?: string;
   inspectorName?: string;
+  engineerNotes?: string;
+  projectMilestones?: Array<{ title: string; status: string; progressPercent: number }>;
 }): Promise<SiteAuditResult> {
   const {
     image,
@@ -4233,43 +4259,56 @@ export async function analyzeConstructionSiteVisualAudit(options: {
     zoneFloor,
     gpsCoordinates,
     inspectorName,
+    engineerNotes,
+    projectMilestones = [],
   } = options;
 
   const client = getAiClient();
+  if (!client) {
+    throw new Error(
+      'GEMINI_API_KEY is not configured on the server. Please configure GEMINI_API_KEY to run the Gemini 4 Hydrogen Site Audit Agent.'
+    );
+  }
+
   const timestamp = new Date().toISOString();
   const auditId = `audit-${Date.now()}`;
+  const contents: any[] = [];
+  let cleanBase64 = '';
+  let resolvedMime = mimeType;
 
-  if (client) {
-    try {
-      const contents: any[] = [];
-      let cleanBase64 = '';
-      let resolvedMime = mimeType;
-
-      if (image && typeof image === 'string') {
-        if (image.startsWith('data:')) {
-          const match = image.match(/^data:([^;]+);base64,(.+)$/);
-          if (match) {
-            resolvedMime = match[1];
-            cleanBase64 = match[2];
-          } else {
-            cleanBase64 = image.replace(/^data:[^;]+;base64,/, '');
-          }
-        } else {
-          cleanBase64 = image.trim();
-        }
-
-        if (cleanBase64.length > 50) {
-          contents.push({
-            inlineData: {
-              mimeType: resolvedMime || 'image/jpeg',
-              data: cleanBase64,
-            },
-          });
-        }
+  if (image && typeof image === 'string') {
+    if (image.startsWith('data:')) {
+      const match = image.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) {
+        resolvedMime = match[1];
+        cleanBase64 = match[2];
+      } else {
+        cleanBase64 = image.replace(/^data:[^;]+;base64,/, '');
       }
+    } else if (!image.startsWith('http')) {
+      cleanBase64 = image.trim();
+    }
 
-      const promptDirective = `You are a Principal Structural Engineer, Interior Quality Auditor, and Site Safety Officer.
-Conduct a thorough visual audit of the provided construction or interior fitout site snapshot.
+    if (cleanBase64.length > 50) {
+      contents.push({
+        inlineData: {
+          mimeType: resolvedMime || 'image/jpeg',
+          data: cleanBase64,
+        },
+      });
+    }
+  }
+
+  const milestonesSummary =
+    projectMilestones.length > 0
+      ? projectMilestones
+          .slice(0, 8)
+          .map((m) => `- ${m.title} (${m.status}, ${m.progressPercent}%)`)
+          .join('\n')
+      : 'No predefined project milestones supplied.';
+
+  const promptDirective = `You are an Autonomous Principal Structural Engineer, Interior Quality Auditor, and Site Safety Agent.
+Conduct a thorough visual audit of the provided construction or interior fitout site snapshot and produce an autonomous inspection verdict, pinpoint defect coordinates, and actionable site directives.
 
 PROJECT PROFILE:
 - Project Name: ${projectName}
@@ -4278,6 +4317,10 @@ PROJECT PROFILE:
 - Zone / Floor: ${zoneFloor || 'Active Work Deck'}
 - Inspection Focus: ${focus}
 - Filename: ${filename}
+${engineerNotes ? `- Site Engineer Field Directive / Notes: ${engineerNotes}` : ''}
+
+ACTIVE PROJECT MILESTONES:
+${milestonesSummary}
 
 STANDARDS & CHECKLIST:
 Evaluate against Indian Standard Codes & Fitout QA benchmarks:
@@ -4287,178 +4330,271 @@ Evaluate against Indian Standard Codes & Fitout QA benchmarks:
 - Waterproofing & Wet Areas (IS 2645, ponding test slope, epoxy grouting, sunk-slab trap sealing)
 - Interior Fitout & Millwork (IS 710 BWR marine plywood, 2mm PVC edge-banding, GI false ceiling framing, recessed MEP/HVAC clearance, plumb & level)
 
-Provide 4 to 6 specific, actionable observations using exact visible clues from the image, assign completionPercentage (0-100), qualityScore (0.0-10.0), complianceGrade ('Grade A - Fully Compliant', 'Grade B - Minor Rectifications', or 'Grade C - Hold Work'), safetyCompliance, boqMilestoneRecommendations, and nextSteps.`;
+OUTPUT REQUIREMENTS:
+1. Provide 4 to 6 specific, actionable observations using exact visible clues from the image.
+2. Assign completionPercentage (0-100), qualityScore (0.0-10.0), and complianceGrade ('Grade A - Fully Compliant', 'Grade B - Minor Rectifications', or 'Grade C - Hold Work').
+3. Generate 2 to 5 visual photo pins in \`annotations\` with accurate normalized coordinates (xPercent between 10 and 90, yPercent between 10 and 90) marking where specific structural elements, safety checks, or defects appear in the photo frame.
+4. Generate an autonomous \`agentVerdict\` determining whether BOQ work should be 'APPROVE_RELEASE', 'CONDITIONAL_RELEASE', or 'HOLD_WORK', including riskLevel, contractorDirective, rectificationDeadlineHours, and inspectedZones.`;
 
-      contents.push(promptDirective);
+  contents.push(promptDirective);
 
-      const res = await client.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents,
-        config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
+  const res = await client.models.generateContent({
+    model: 'gemini-4-hydrogen',
+    contents,
+    config: {
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          stageName: { type: Type.STRING },
+          completionPercentage: { type: Type.NUMBER },
+          qualityScore: { type: Type.NUMBER },
+          complianceGrade: { type: Type.STRING },
+          summary: { type: Type.STRING },
+          observations: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                category: {
+                  type: Type.STRING,
+                  description: 'One of: structural, rebar, concrete, masonry, safety, finishing, interior, mep',
+                },
+                status: {
+                  type: Type.STRING,
+                  description: 'One of: passed, warning, critical',
+                },
+                title: { type: Type.STRING },
+                description: { type: Type.STRING },
+                isCodeStandard: { type: Type.STRING },
+                recommendation: { type: Type.STRING },
+              },
+              required: ['id', 'category', 'status', 'title', 'description'],
+            },
+          },
+          annotations: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                xPercent: { type: Type.NUMBER },
+                yPercent: { type: Type.NUMBER },
+                label: { type: Type.STRING },
+                severity: {
+                  type: Type.STRING,
+                  description: 'One of: info, warning, critical',
+                },
+                trade: { type: Type.STRING },
+              },
+              required: ['id', 'xPercent', 'yPercent', 'label', 'severity'],
+            },
+          },
+          agentVerdict: {
             type: Type.OBJECT,
             properties: {
-              stageName: { type: Type.STRING },
-              completionPercentage: { type: Type.NUMBER },
-              qualityScore: { type: Type.NUMBER },
-              complianceGrade: { type: Type.STRING },
-              summary: { type: Type.STRING },
-              observations: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    id: { type: Type.STRING },
-                    category: {
-                      type: Type.STRING,
-                      description: 'One of: structural, rebar, concrete, masonry, safety, finishing, interior, mep',
-                    },
-                    status: {
-                      type: Type.STRING,
-                      description: 'One of: passed, warning, critical',
-                    },
-                    title: { type: Type.STRING },
-                    description: { type: Type.STRING },
-                    isCodeStandard: { type: Type.STRING },
-                    recommendation: { type: Type.STRING },
-                  },
-                  required: ['id', 'category', 'status', 'title', 'description'],
-                },
+              releaseDecision: {
+                type: Type.STRING,
+                description: 'One of: APPROVE_RELEASE, CONDITIONAL_RELEASE, HOLD_WORK',
               },
-              structuralIntegrityNotes: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
+              riskLevel: {
+                type: Type.STRING,
+                description: 'One of: low, moderate, high, critical',
               },
-              safetyCompliance: {
-                type: Type.OBJECT,
-                properties: {
-                  passed: { type: Type.ARRAY, items: { type: Type.STRING } },
-                  warnings: { type: Type.ARRAY, items: { type: Type.STRING } },
-                  ppeComplianceScore: { type: Type.NUMBER },
-                },
-                required: ['passed', 'warnings', 'ppeComplianceScore'],
-              },
-              boqMilestoneRecommendations: {
-                type: Type.OBJECT,
-                properties: {
-                  recommendedMilestone: { type: Type.STRING },
-                  action: { type: Type.STRING },
-                  suggestedReleasePercentage: { type: Type.NUMBER },
-                  itemsToVerify: { type: Type.ARRAY, items: { type: Type.STRING } },
-                },
-                required: ['recommendedMilestone', 'action', 'itemsToVerify'],
-              },
-              nextSteps: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
-              rawAnalysis: { type: Type.STRING },
+              holdReason: { type: Type.STRING },
+              rectificationDeadlineHours: { type: Type.NUMBER },
+              contractorDirective: { type: Type.STRING },
+              inspectedZones: { type: Type.ARRAY, items: { type: Type.STRING } },
             },
-            required: [
-              'stageName',
-              'completionPercentage',
-              'qualityScore',
-              'complianceGrade',
-              'summary',
-              'observations',
-              'structuralIntegrityNotes',
-              'safetyCompliance',
-              'boqMilestoneRecommendations',
-              'nextSteps',
-              'rawAnalysis',
-            ],
+            required: ['releaseDecision', 'riskLevel', 'contractorDirective'],
           },
+          structuralIntegrityNotes: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          safetyCompliance: {
+            type: Type.OBJECT,
+            properties: {
+              passed: { type: Type.ARRAY, items: { type: Type.STRING } },
+              warnings: { type: Type.ARRAY, items: { type: Type.STRING } },
+              ppeComplianceScore: { type: Type.NUMBER },
+            },
+            required: ['passed', 'warnings', 'ppeComplianceScore'],
+          },
+          boqMilestoneRecommendations: {
+            type: Type.OBJECT,
+            properties: {
+              recommendedMilestone: { type: Type.STRING },
+              action: { type: Type.STRING },
+              suggestedReleasePercentage: { type: Type.NUMBER },
+              itemsToVerify: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+            required: ['recommendedMilestone', 'action', 'itemsToVerify'],
+          },
+          nextSteps: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          rawAnalysis: { type: Type.STRING },
         },
-      });
+        required: [
+          'stageName',
+          'completionPercentage',
+          'qualityScore',
+          'complianceGrade',
+          'summary',
+          'observations',
+          'annotations',
+          'agentVerdict',
+          'structuralIntegrityNotes',
+          'safetyCompliance',
+          'boqMilestoneRecommendations',
+          'nextSteps',
+          'rawAnalysis',
+        ],
+      },
+    },
+  });
 
-      const responseText = res.text?.trim() || '';
-      const cleanJson = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      const parsed = JSON.parse(cleanJson);
-
-      const allowedCategories = new Set([
-        'structural',
-        'rebar',
-        'concrete',
-        'masonry',
-        'safety',
-        'finishing',
-        'interior',
-        'mep',
-      ]);
-
-      if (parsed.stageName && parsed.summary) {
-        return {
-          auditId,
-          timestamp,
-          projectName,
-          stageName: parsed.stageName,
-          completionPercentage:
-            typeof parsed.completionPercentage === 'number'
-              ? Math.max(0, Math.min(100, Math.round(parsed.completionPercentage)))
-              : 50,
-          qualityScore:
-            typeof parsed.qualityScore === 'number'
-              ? Math.max(1, Math.min(10, Number(parsed.qualityScore.toFixed(1))))
-              : 8.5,
-          complianceGrade: parsed.complianceGrade || 'Grade A - Fully Compliant',
-          summary: parsed.summary,
-          observations: Array.isArray(parsed.observations)
-            ? parsed.observations.map((obs: any, idx: number) => ({
-                id: obs.id || `obs-${idx + 1}`,
-                category: allowedCategories.has(obs.category) ? obs.category : 'structural',
-                status:
-                  obs.status === 'critical' || obs.status === 'warning' || obs.status === 'passed'
-                    ? obs.status
-                    : 'passed',
-                title: obs.title || 'Site Observation',
-                description: obs.description || '',
-                isCodeStandard: obs.isCodeStandard,
-                recommendation: obs.recommendation,
-              }))
-            : [],
-          structuralIntegrityNotes: Array.isArray(parsed.structuralIntegrityNotes)
-            ? parsed.structuralIntegrityNotes
-            : [],
-          safetyCompliance: parsed.safetyCompliance || {
-            passed: ['Basic site perimeter established'],
-            warnings: [],
-            ppeComplianceScore: 90,
-          },
-          boqMilestoneRecommendations: parsed.boqMilestoneRecommendations || {
-            recommendedMilestone: 'Structural Progress Stage',
-            action: 'Verify site measurements against BOQ line items',
-            suggestedReleasePercentage: 10,
-            itemsToVerify: ['Rebar binding wire strength', 'Formwork release oil application'],
-          },
-          nextSteps: Array.isArray(parsed.nextSteps) ? parsed.nextSteps : ['Proceed to next inspection phase'],
-          rawAnalysis: parsed.rawAnalysis || parsed.summary,
-          filename,
-          imageUrl: image && image.startsWith('data:') ? image : undefined,
-          zoneFloor,
-          gpsCoordinates,
-          inspectorName,
-        };
-      }
-    } catch (err: any) {
-      console.log('[VisualAudit] Gemini vision model parsing bypassed, switching to domain civil audit fallback:', err?.message);
-    }
+  const responseText = res.text?.trim() || '';
+  if (!responseText) {
+    throw new Error('Site Audit Agent returned an empty response from Gemini 4 Hydrogen.');
   }
 
-  return generateDomainCivilAuditFallback({
+  const cleanJson = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
+  const parsed = JSON.parse(cleanJson);
+
+  const allowedCategories = new Set([
+    'structural',
+    'rebar',
+    'concrete',
+    'masonry',
+    'safety',
+    'finishing',
+    'interior',
+    'mep',
+  ]);
+
+  if (!parsed.stageName || !parsed.summary) {
+    throw new Error('Site Audit Agent response missed required stageName or summary fields.');
+  }
+
+  const normalizedAnnotations: SitePhotoAnnotation[] = Array.isArray(parsed.annotations)
+    ? parsed.annotations.slice(0, 6).map((pin: any, idx: number) => ({
+        id: pin.id || `ai-pin-${Date.now()}-${idx + 1}`,
+        xPercent:
+          typeof pin.xPercent === 'number'
+            ? Number(Math.max(8, Math.min(92, pin.xPercent)).toFixed(1))
+            : Number((22 + ((idx * 19) % 56)).toFixed(1)),
+        yPercent:
+          typeof pin.yPercent === 'number'
+            ? Number(Math.max(8, Math.min(92, pin.yPercent)).toFixed(1))
+            : Number((26 + ((idx * 17) % 48)).toFixed(1)),
+        label: pin.label || `Inspection Point ${idx + 1}`,
+        severity:
+          pin.severity === 'critical' || pin.severity === 'warning' || pin.severity === 'info'
+            ? pin.severity
+            : 'info',
+        trade: pin.trade || 'RCC / Structural',
+      }))
+    : [];
+
+  const rawDecision = parsed.agentVerdict?.releaseDecision;
+  const releaseDecision: SiteAuditAgentVerdict['releaseDecision'] =
+    rawDecision === 'APPROVE_RELEASE' || rawDecision === 'CONDITIONAL_RELEASE' || rawDecision === 'HOLD_WORK'
+      ? rawDecision
+      : parsed.complianceGrade?.includes('Grade C')
+      ? 'HOLD_WORK'
+      : parsed.complianceGrade?.includes('Grade B')
+      ? 'CONDITIONAL_RELEASE'
+      : 'APPROVE_RELEASE';
+
+  const rawRisk = parsed.agentVerdict?.riskLevel;
+  const riskLevel: SiteAuditAgentVerdict['riskLevel'] =
+    rawRisk === 'low' || rawRisk === 'moderate' || rawRisk === 'high' || rawRisk === 'critical'
+      ? rawRisk
+      : releaseDecision === 'HOLD_WORK'
+      ? 'high'
+      : releaseDecision === 'CONDITIONAL_RELEASE'
+      ? 'moderate'
+      : 'low';
+
+  return {
     auditId,
     timestamp,
     projectName,
-    projectType,
-    projectContext,
+    stageName: parsed.stageName,
+    completionPercentage:
+      typeof parsed.completionPercentage === 'number'
+        ? Math.max(0, Math.min(100, Math.round(parsed.completionPercentage)))
+        : 50,
+    qualityScore:
+      typeof parsed.qualityScore === 'number'
+        ? Math.max(1, Math.min(10, Number(parsed.qualityScore.toFixed(1))))
+        : 8.5,
+    complianceGrade: parsed.complianceGrade || 'Grade A - Fully Compliant',
+    summary: parsed.summary,
+    observations: Array.isArray(parsed.observations)
+      ? parsed.observations.map((obs: any, idx: number) => ({
+          id: obs.id || `obs-${idx + 1}`,
+          category: allowedCategories.has(obs.category) ? obs.category : 'structural',
+          status:
+            obs.status === 'critical' || obs.status === 'warning' || obs.status === 'passed'
+              ? obs.status
+              : 'passed',
+          title: obs.title || 'Site Observation',
+          description: obs.description || '',
+          isCodeStandard: obs.isCodeStandard,
+          recommendation: obs.recommendation,
+        }))
+      : [],
+    annotations: normalizedAnnotations,
+    agentVerdict: {
+      releaseDecision,
+      riskLevel,
+      holdReason: parsed.agentVerdict?.holdReason,
+      rectificationDeadlineHours:
+        typeof parsed.agentVerdict?.rectificationDeadlineHours === 'number'
+          ? parsed.agentVerdict.rectificationDeadlineHours
+          : releaseDecision === 'HOLD_WORK'
+          ? 24
+          : releaseDecision === 'CONDITIONAL_RELEASE'
+          ? 48
+          : undefined,
+      contractorDirective:
+        parsed.agentVerdict?.contractorDirective ||
+        parsed.nextSteps?.[0] ||
+        'Proceed under standard QA supervision and document curing/cover compliance.',
+      inspectedZones: Array.isArray(parsed.agentVerdict?.inspectedZones)
+        ? parsed.agentVerdict.inspectedZones
+        : [zoneFloor || 'Active Work Deck'],
+    },
+    agentEngine: 'Gemini 4 Hydrogen Vision Agent',
+    structuralIntegrityNotes: Array.isArray(parsed.structuralIntegrityNotes)
+      ? parsed.structuralIntegrityNotes
+      : [],
+    safetyCompliance: parsed.safetyCompliance || {
+      passed: ['Basic site perimeter established'],
+      warnings: [],
+      ppeComplianceScore: 90,
+    },
+    boqMilestoneRecommendations: parsed.boqMilestoneRecommendations || {
+      recommendedMilestone: 'Structural Progress Stage',
+      action: 'Verify site measurements against BOQ line items',
+      suggestedReleasePercentage: 10,
+      itemsToVerify: ['Rebar binding wire strength', 'Formwork release oil application'],
+    },
+    nextSteps: Array.isArray(parsed.nextSteps) ? parsed.nextSteps : ['Proceed to next inspection phase'],
+    rawAnalysis: parsed.rawAnalysis || parsed.summary,
     filename,
-    focus,
     imageUrl: image && image.startsWith('data:') ? image : undefined,
     zoneFloor,
     gpsCoordinates,
     inspectorName,
-  });
+    engineerNotes,
+  };
 }
 
 function generateDomainCivilAuditFallback(params: {
@@ -5405,4 +5541,249 @@ Requirements:
     ],
   };
 }
+
+/**
+ * Multimodal Site Audit Agent Co-Pilot powered by Gemini (gemini-4-hydrogen).
+ * Answers engineering follow-up questions about the captured site photo,
+ * suggests additional photo pins, extracts actionable snags, drafts Field RFIs,
+ * and composes formal Contractor Rectification Notices.
+ */
+export async function runSiteAuditAgentAssistant(options: {
+  image?: string;
+  mimeType?: string;
+  userPrompt: string;
+  agentAction?: string;
+  projectName?: string;
+  projectType?: string;
+  location?: string;
+  zoneFloor?: string;
+  auditResult?: Partial<SiteAuditResult> | null;
+  openSnags?: Array<{ title: string; trade: string; severity: string; status: string }>;
+  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+}): Promise<{
+  reply: string;
+  suggestedPins?: SitePhotoAnnotation[];
+  suggestedSnags?: Array<{
+    title: string;
+    trade: string;
+    severity: 'low' | 'medium' | 'critical';
+    codeRef?: string;
+    note: string;
+  }>;
+  suggestedRfi?: {
+    title: string;
+    trade: 'Structural' | 'Civil & Masonry' | 'MEP' | 'Finishes' | 'Waterproofing' | 'Bylaws';
+    priority: 'high' | 'medium' | 'low';
+    notes: string;
+    costImpact: number;
+    scheduleDays: number;
+  };
+  contractorNoticeDraft?: string;
+}> {
+  const client = getAiClient();
+  if (!client) {
+    throw new Error(
+      'GEMINI_API_KEY is not configured on the server. Please configure GEMINI_API_KEY to converse with the Site Audit Agent.'
+    );
+  }
+
+  const {
+    image,
+    mimeType = 'image/jpeg',
+    userPrompt,
+    agentAction = 'qa',
+    projectName = 'Gouse AI Active Site',
+    projectType = 'Residential / Commercial',
+    location = 'Bangalore, India',
+    zoneFloor = 'Active Work Deck',
+    auditResult,
+    openSnags = [],
+    history = [],
+  } = options;
+
+  const contents: any[] = [];
+  if (image && typeof image === 'string') {
+    let cleanBase64 = '';
+    let resolvedMime = mimeType;
+    if (image.startsWith('data:')) {
+      const match = image.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) {
+        resolvedMime = match[1];
+        cleanBase64 = match[2];
+      } else {
+        cleanBase64 = image.replace(/^data:[^;]+;base64,/, '');
+      }
+    } else if (!image.startsWith('http')) {
+      cleanBase64 = image.trim();
+    }
+
+    if (cleanBase64.length > 50) {
+      contents.push({
+        inlineData: {
+          mimeType: resolvedMime || 'image/jpeg',
+          data: cleanBase64,
+        },
+      });
+    }
+  }
+
+  const auditSummaryBlock = auditResult
+    ? `CURRENT SITE AUDIT SNAPSHOT:
+- Stage: ${auditResult.stageName || 'Site Inspection'}
+- Completion: ${auditResult.completionPercentage ?? 0}% | Quality: ${auditResult.qualityScore ?? 0}/10 | Grade: ${auditResult.complianceGrade || 'Pending'}
+- Verdict: ${auditResult.agentVerdict?.releaseDecision || 'Pending'} (Risk: ${auditResult.agentVerdict?.riskLevel || 'low'})
+- Summary: ${auditResult.summary || ''}
+- Observations:
+${(auditResult.observations || [])
+  .map((o) => `  • [${o.status.toUpperCase()}] ${o.title} (${o.isCodeStandard || o.category}): ${o.recommendation || o.description}`)
+  .join('\n')}`
+    : 'No initial visual audit summary attached.';
+
+  const openSnagsBlock =
+    openSnags.length > 0
+      ? `OPEN SITE PUNCH LIST ITEMS (${openSnags.length}):\n${openSnags
+          .slice(0, 10)
+          .map((s) => `- [${s.severity.toUpperCase()}/${s.status}] ${s.title} (${s.trade})`)
+          .join('\n')}`
+      : 'No open punch list items yet.';
+
+  const chatHistoryBlock =
+    history.length > 0
+      ? `RECENT CONVERSATION:\n${history
+          .slice(-6)
+          .map((m) => `${m.role === 'user' ? 'Engineer' : 'Site Agent'}: ${m.content}`)
+          .join('\n')}`
+      : '';
+
+  const directivePrompt = `You are the Gouse AI Autonomous Site Audit Agent (Principal Structural Engineer, QA/QC Specialist & Safety Officer).
+Inspect the attached construction site image (if provided) together with the audit state below and respond directly to the site engineer's request.
+
+PROJECT CONTEXT:
+- Project: ${projectName} (${projectType})
+- Location: ${location}
+- Zone / Floor: ${zoneFloor}
+- Action Mode: ${agentAction}
+
+${auditSummaryBlock}
+
+${openSnagsBlock}
+
+${chatHistoryBlock}
+
+ENGINEER REQUEST:
+${userPrompt}
+
+GUIDANCE RULES:
+- Cite concrete visual details from the site image and relevant Indian Standards (IS 456:2000, IS 13920:2016, IS 14687, NBC 2016 Part 7, IS 2645, IS 710).
+- Only include \`suggestedPins\` if new or clarified visual locations on the photo are warranted (keep xPercent/yPercent between 10 and 90).
+- Only include \`suggestedSnags\` when actionable defects/rectifications need to be logged to the Punch List.
+- Include \`suggestedRfi\` when the engineer asks for a Field RFI / Change Order or when a critical technical clarification/hold affects cost or schedule.
+- Include \`contractorNoticeDraft\` (ready to copy/send over WhatsApp to contractor) if requested or when issuing rectification directives.`;
+
+  contents.push(directivePrompt);
+
+  const res = await client.models.generateContent({
+    model: 'gemini-4-hydrogen',
+    contents,
+    config: {
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          reply: { type: Type.STRING },
+          suggestedPins: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                xPercent: { type: Type.NUMBER },
+                yPercent: { type: Type.NUMBER },
+                label: { type: Type.STRING },
+                severity: { type: Type.STRING },
+                trade: { type: Type.STRING },
+              },
+              required: ['xPercent', 'yPercent', 'label', 'severity'],
+            },
+          },
+          suggestedSnags: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                trade: { type: Type.STRING },
+                severity: { type: Type.STRING },
+                codeRef: { type: Type.STRING },
+                note: { type: Type.STRING },
+              },
+              required: ['title', 'trade', 'severity', 'note'],
+            },
+          },
+          suggestedRfi: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              trade: { type: Type.STRING },
+              priority: { type: Type.STRING },
+              notes: { type: Type.STRING },
+              costImpact: { type: Type.NUMBER },
+              scheduleDays: { type: Type.NUMBER },
+            },
+            required: ['title', 'trade', 'priority', 'notes', 'costImpact', 'scheduleDays'],
+          },
+          contractorNoticeDraft: { type: Type.STRING },
+        },
+        required: ['reply'],
+      },
+    },
+  });
+
+  const rawText = res.text?.trim() || '';
+  if (!rawText) {
+    throw new Error('Site Audit Agent returned an empty assistant response.');
+  }
+
+  const parsed = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
+  const validTrades = new Set(['Structural', 'Civil & Masonry', 'MEP', 'Finishes', 'Waterproofing', 'Bylaws']);
+
+  return {
+    reply: parsed.reply || 'Inspection review completed.',
+    suggestedPins: Array.isArray(parsed.suggestedPins)
+      ? parsed.suggestedPins.slice(0, 4).map((p: any, i: number) => ({
+          id: p.id || `agent-pin-${Date.now()}-${i + 1}`,
+          xPercent: Number(Math.max(8, Math.min(92, Number(p.xPercent) || 50)).toFixed(1)),
+          yPercent: Number(Math.max(8, Math.min(92, Number(p.yPercent) || 50)).toFixed(1)),
+          label: p.label || 'Agent Pin',
+          severity: p.severity === 'critical' || p.severity === 'warning' ? p.severity : 'info',
+          trade: p.trade || 'RCC / Rebar',
+        }))
+      : undefined,
+    suggestedSnags: Array.isArray(parsed.suggestedSnags)
+      ? parsed.suggestedSnags.slice(0, 5).map((s: any) => ({
+          title: s.title || 'Site Rectification Item',
+          trade: s.trade || 'RCC / Rebar',
+          severity: s.severity === 'critical' || s.severity === 'medium' ? s.severity : 'low',
+          codeRef: s.codeRef,
+          note: s.note || '',
+        }))
+      : undefined,
+    suggestedRfi: parsed.suggestedRfi?.title
+      ? {
+          title: parsed.suggestedRfi.title,
+          trade: validTrades.has(parsed.suggestedRfi.trade) ? parsed.suggestedRfi.trade : 'Structural',
+          priority:
+            parsed.suggestedRfi.priority === 'high' || parsed.suggestedRfi.priority === 'low'
+              ? parsed.suggestedRfi.priority
+              : 'medium',
+          notes: parsed.suggestedRfi.notes || '',
+          costImpact: Number(parsed.suggestedRfi.costImpact) || 0,
+          scheduleDays: Number(parsed.suggestedRfi.scheduleDays) || 1,
+        }
+      : undefined,
+    contractorNoticeDraft: parsed.contractorNoticeDraft || undefined,
+  };
+}
+
 

@@ -115,6 +115,60 @@ export interface SiteSnagItem {
   imageUrl?: string;
 }
 
+export interface SiteAuditAgentVerdict {
+  releaseDecision: 'APPROVE_RELEASE' | 'CONDITIONAL_RELEASE' | 'HOLD_WORK';
+  riskLevel: 'low' | 'moderate' | 'high' | 'critical';
+  holdReason?: string;
+  rectificationDeadlineHours?: number;
+  contractorDirective?: string;
+  inspectedZones?: string[];
+}
+
+export interface SiteAuditAgentMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  suggestedPins?: SitePhotoAnnotation[];
+  suggestedSnags?: Array<{
+    title: string;
+    trade: string;
+    severity: 'low' | 'medium' | 'critical';
+    codeRef?: string;
+    note: string;
+  }>;
+  suggestedRfi?: {
+    title: string;
+    trade: FieldOperationItem['trade'];
+    priority: FieldOperationItem['priority'];
+    notes: string;
+    costImpact: number;
+    scheduleDays: number;
+  };
+  contractorNoticeDraft?: string;
+}
+
+export interface SiteAuditAgentAssistantResponse {
+  reply: string;
+  suggestedPins?: SitePhotoAnnotation[];
+  suggestedSnags?: Array<{
+    title: string;
+    trade: string;
+    severity: 'low' | 'medium' | 'critical';
+    codeRef?: string;
+    note: string;
+  }>;
+  suggestedRfi?: {
+    title: string;
+    trade: FieldOperationItem['trade'];
+    priority: FieldOperationItem['priority'];
+    notes: string;
+    costImpact: number;
+    scheduleDays: number;
+  };
+  contractorNoticeDraft?: string;
+}
+
 export interface SiteAuditResult {
   auditId: string;
   timestamp: string;
@@ -144,7 +198,10 @@ export interface SiteAuditResult {
   zoneFloor?: string;
   gpsCoordinates?: string;
   inspectorName?: string;
+  engineerNotes?: string;
   annotations?: SitePhotoAnnotation[];
+  agentVerdict?: SiteAuditAgentVerdict;
+  agentEngine?: string;
 }
 
 export interface ProjectStatusUpdate {

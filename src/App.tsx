@@ -19,7 +19,8 @@ import { SocialMediaHubPage } from './components/SocialMediaHubPage';
 import { StudioToolkitModal, StudioToolkitTab } from './components/StudioToolkitModal';
 import { BimBoqSubscriptionModal } from './components/BimBoqSubscriptionModal';
 import { NaturalVoiceChatDrawer } from './components/NaturalVoiceChatDrawer';
-import { AudioWaveform, X, Lock, Crown, ShieldCheck, Calculator } from 'lucide-react';
+import { PlatformPresentationView } from './components/PlatformPresentationView';
+import { AudioWaveform, X, Lock, Crown, ShieldCheck, Layers } from 'lucide-react';
 import { useAuth, isZeroBrokerRole } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { AVATARS } from './utils/mediaAssets';
@@ -37,6 +38,7 @@ import {
   MarketplaceEnquiry,
   EnquiryStatus,
   SiteAuditResult,
+  FieldOperationItem,
 } from './types';
 import { CurrencyCode } from './utils/formatters';
 import { ensureItemFloorBreakdown, DEFAULT_BUILDING_FLOORS } from './utils/floorTakeoffEngine';
@@ -44,18 +46,20 @@ import { ensureItemFloorBreakdown, DEFAULT_BUILDING_FLOORS } from './utils/floor
 export function App() {
   const {
     user,
-    hasBoqAccess,
+    hasFullPlatformAccess,
     getTrialStatus,
     quickSignIn,
     isSubscriptionModalOpen,
     setIsSubscriptionModalOpen,
   } = useAuth();
+  const fullPlatformUnlocked = hasFullPlatformAccess(user);
   const { gridIntensity } = useTheme();
 
   // Optional overlay / sub-portal views
   const [clientActiveView, setClientActiveView] = useState<'dashboard' | 'portal' | 'workspace'>('dashboard');
   const [isShowingClientPortal, setIsShowingClientPortal] = useState<boolean>(false);
   const [isShowingSocialHub, setIsShowingSocialHub] = useState<boolean>(false);
+  const [isShowingPresentation, setIsShowingPresentation] = useState<boolean>(false);
 
   // Sidebar & Navigation state
   const [activeTab, setActiveTab] = useState<TabType>('projects');
@@ -435,9 +439,45 @@ export function App() {
     }
   }, [isFloatingVoiceLauncherEnabled]);
 
+  const handleOpenWorkflowEngine = () => {
+    if (!fullPlatformUnlocked) {
+      setIsSubscriptionModalOpen(true);
+      return;
+    }
+    setIsWorkflowEngineOpen(true);
+  };
+
+  const handleOpenSiteCamera = () => {
+    if (!fullPlatformUnlocked) {
+      setIsSubscriptionModalOpen(true);
+      return;
+    }
+    setIsSiteCameraOpen(true);
+  };
+
   const handleOpenStudioToolkit = (tab: StudioToolkitTab = 'feasibility') => {
+    if (!fullPlatformUnlocked) {
+      setIsSubscriptionModalOpen(true);
+      return;
+    }
     setStudioToolkitTab(tab);
     setIsStudioToolkitOpen(true);
+  };
+
+  const handleOpenPresentation = () => {
+    if (!fullPlatformUnlocked) {
+      setIsSubscriptionModalOpen(true);
+      return;
+    }
+    setIsShowingPresentation(true);
+  };
+
+  const handleOpenVoiceChat = () => {
+    if (!fullPlatformUnlocked) {
+      setIsSubscriptionModalOpen(true);
+      return;
+    }
+    setIsVoiceChatOpen(true);
   };
 
   const handleNavigateToMarketplace = (category?: string, query?: string) => {
@@ -449,22 +489,87 @@ export function App() {
   const handleSaveSiteAudit = (audit: SiteAuditResult) => {
     if (!activeProject) return;
     const currentAudits = activeProject.siteAudits || [];
-    const updatedAudits = [audit, ...currentAudits];
+    const exists = currentAudits.some((item) => item.auditId === audit.auditId);
+    const updatedAudits = exists
+      ? currentAudits.map((item) => (item.auditId === audit.auditId ? audit : item))
+      : [audit, ...currentAudits];
+
+    const verdictLabel = audit.agentVerdict?.releaseDecision
+      ? ` · Verdict: ${audit.agentVerdict.releaseDecision.replace(/_/g, ' ')}`
+      : '';
+
     const auditLogEntry = {
       id: `log-audit-${Date.now()}`,
       projectId: activeProject.id,
-      actor: 'Gouse AI Site Camera',
-      action: `Site Visit Visual Audit: ${audit.stageName}`,
-      details: `Progress: ${audit.completionPercentage}% · Score: ${audit.qualityScore}/10 (${audit.complianceGrade}) · Milestone: ${
+      actor: audit.agentEngine || 'Gouse AI Site Camera Agent',
+      action: `${exists ? 'Updated' : 'Site Visit Visual Audit'}: ${audit.stageName}`,
+      details: `Progress: ${audit.completionPercentage}% · Score: ${audit.qualityScore}/10 (${audit.complianceGrade})${verdictLabel} · Milestone: ${
         audit.boqMilestoneRecommendations?.recommendedMilestone || 'Inspection Complete'
       }`,
       timestamp: new Date().toISOString(),
     };
-    const updatedLogs = [auditLogEntry, ...(activeProject.auditLogs || [])];
+    const updatedLogs = exists
+      ? activeProject.auditLogs || []
+      : [auditLogEntry, ...(activeProject.auditLogs || [])];
+
+    // Synchronize matching milestone progress when the audit verdict is not HOLD_WORK
+    const updatedMilestones =
+      Array.isArray(activeProject.milestones) && activeProject.milestones.length > 0
+        ? activeProject.milestones.map((m) => {
+            const targetTitle = (
+              audit.boqMilestoneRecommendations?.recommendedMilestone ||
+              audit.stageName ||
+              ''
+            ).toLowerCase();
+            const titleMatch =
+              m.status === 'in_progress' ||
+              (targetTitle &&
+                (targetTitle.includes(m.title.toLowerCase().slice(0, 12)) ||
+                  m.title.toLowerCase().includes(targetTitle.slice(0, 12))));
+            if (!titleMatch || m.status === 'completed') return m;
+            if (audit.agentVerdict?.releaseDecision === 'HOLD_WORK') {
+              return { ...m, status: 'delayed' as const };
+            }
+            const nextPercent = Math.max(m.progressPercent || 0, Math.min(100, audit.completionPercentage));
+            return {
+              ...m,
+              progressPercent: nextPercent,
+              verifiedBy: audit.inspectorName || audit.agentEngine || m.verifiedBy,
+            };
+          })
+        : activeProject.milestones;
+
     handleUpdateProject({
       ...activeProject,
       siteAudits: updatedAudits,
       auditLogs: updatedLogs,
+      milestones: updatedMilestones,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleSyncAuditRfiToProject = (rfi: FieldOperationItem) => {
+    if (!activeProject) return;
+    const currentFieldItems = activeProject.fieldItems || [];
+    const alreadyExists = currentFieldItems.some(
+      (item) => item.title.toLowerCase() === rfi.title.toLowerCase()
+    );
+    if (alreadyExists) return;
+
+    const rfiLog = {
+      id: `log-rfi-${Date.now()}`,
+      projectId: activeProject.id,
+      actor: 'Gouse AI Site Audit Agent',
+      action: `Field ${rfi.type.toUpperCase()} Logged: ${rfi.code}`,
+      details: `${rfi.title} (${rfi.trade} · Priority: ${rfi.priority.toUpperCase()})`,
+      timestamp: new Date().toISOString(),
+    };
+
+    handleUpdateProject({
+      ...activeProject,
+      fieldItems: [rfi, ...currentFieldItems],
+      auditLogs: [rfiLog, ...(activeProject.auditLogs || [])],
+      updatedAt: new Date().toISOString(),
     });
   };
 
@@ -509,6 +614,22 @@ export function App() {
     }
   };
 
+  // Dedicated Standalone Platform PowerPoint Presentation Studio
+  if (isShowingPresentation) {
+    return (
+      <PlatformPresentationView
+        projects={projects}
+        activeProject={activeProject}
+        boqItems={boqItems}
+        professionals={professionals}
+        enquiries={enquiries}
+        currency={currency}
+        contingencyPercent={contingencyPercent}
+        onClose={() => setIsShowingPresentation(false)}
+      />
+    );
+  }
+
   // Dedicated Full-Page Social & Media Hub
   if (isShowingSocialHub) {
     return (
@@ -517,7 +638,7 @@ export function App() {
         projects={projects}
         onSelectProject={setActiveProjectId}
         onClose={() => setIsShowingSocialHub(false)}
-        onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
+        onOpenWorkflowEngine={handleOpenWorkflowEngine}
       />
     );
   }
@@ -624,16 +745,120 @@ export function App() {
   const getHeaderAction = () => {
     switch (activeTab) {
       case 'boq':
-        return { label: 'CAD Workflow', action: () => setIsWorkflowEngineOpen(true) };
+        return { label: 'CAD Workflow', action: handleOpenWorkflowEngine };
       case 'specialist':
         return { label: 'Open BOQ', action: () => setActiveTab('boq') };
       case 'projects':
-        return { label: 'Site Audit', action: () => setIsSiteCameraOpen(true) };
+        return { label: 'Site Audit', action: handleOpenSiteCamera };
       default:
-        return { label: 'CAD Engine', action: () => setIsWorkflowEngineOpen(true) };
+        return { label: 'CAD Engine', action: handleOpenWorkflowEngine };
     }
   };
   const headerAction = getHeaderAction();
+
+  const gatedModuleMeta: Record<string, { label: string; summary: string }> = {
+    boq: {
+      label: 'BOQ & Cost Estimation',
+      summary: 'Dynamic floor-by-floor BOQ takeoffs, CPWD rate locks, and PDF/Excel estimation exports.',
+    },
+    interior: {
+      label: 'Interior & Fit-Out Costing',
+      summary: 'Room-by-room bespoke interior budgets, finishes schedules, and joinery calculations.',
+    },
+    materials: {
+      label: 'Materials & Mandi Rates',
+      summary: 'Live spot mandi cement/steel pricing, supplier rate comparisons, and grade specifications.',
+    },
+    specialist: {
+      label: 'Gouse AI Super Agent',
+      summary: 'Multimodal architectural reasoning, IS 456 structural compliance checks, and autonomous workflows.',
+    },
+    social: {
+      label: 'Realstate Media Studio',
+      summary: 'Architectural marketing reels, listing campaigns, and project handover showcase studios.',
+    },
+  };
+
+  const renderFullPlatformGate = (moduleKey: keyof typeof gatedModuleMeta) => {
+    const meta = gatedModuleMeta[moduleKey] || {
+      label: 'Full Platform Suite',
+      summary: 'All studio design, costing, autonomous audit, and AI execution tools.',
+    };
+    return (
+      <div id="full-platform-pro-license-gate" className="max-w-3xl mx-auto px-4 lg:px-8 py-12">
+        <div className="rounded-2xl bg-slate-900 border border-amber-500/40 p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-mono font-semibold">
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>{meta.label.toUpperCase()} · FULL PLATFORM PRO REQUIRED</span>
+            </div>
+            <span className="text-xs font-mono text-slate-400">
+              {user ? `${user.name} · ${getTrialStatus(user).statusLabel}` : 'Guest Session'}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+              <Layers className="w-6 h-6 text-amber-400 shrink-0" />
+              <span>Full Platform Is Not Included in the 3-Month Free Trial</span>
+            </h2>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              The <strong>3-Month Free Trial</strong> covers <strong>Projects Overview &amp; Guided Marketplace</strong>.{' '}
+              <strong className="text-white">{meta.label}</strong> ({meta.summary}) is part of the{' '}
+              <strong className="text-white">Full Platform Pro License (₹1,500/yr)</strong> — while{' '}
+              <strong className="text-emerald-400">Gouse AI (sgouse14@gmail.com)</strong> has{' '}
+              <strong>Free Lifetime</strong> access across the entire platform.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1">
+              <div className="font-semibold text-emerald-400">Gouse AI (sgouse14@gmail.com)</div>
+              <p className="text-slate-400">
+                Free Lifelong (₹0 forever) across the Full Platform: BOQ, Interior, Materials, Super Agent, Site Camera Audit, CAD Engine &amp; Presentation Deck.
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+              <div className="font-semibold text-sky-400">Other Studio Accounts (3-Mo Trial)</div>
+              <p className="text-slate-400">
+                3-Month Free Trial on Projects &amp; Marketplace only. Full Platform tools require ₹1,500/yr Pro License.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              id="btn-full-platform-gate-unlock"
+              type="button"
+              onClick={() => setIsSubscriptionModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap"
+            >
+              <Crown className="w-4 h-4 shrink-0" />
+              <span>Unlock Full Platform (₹1,500/yr)</span>
+            </button>
+
+            <button
+              id="btn-full-platform-gate-gouse-login"
+              type="button"
+              onClick={() => quickSignIn('user-gouse-01')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors whitespace-nowrap"
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Sign in as Gouse AI (Lifetime Free)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('projects')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition-colors whitespace-nowrap"
+            >
+              <span>Back to Projects</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // Main Enterprise Sidebar Workspace (accessible to both guests and signed-in professionals)
   return (
@@ -660,8 +885,8 @@ export function App() {
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
-        onOpenSiteCamera={() => setIsSiteCameraOpen(true)}
+        onOpenWorkflowEngine={handleOpenWorkflowEngine}
+        onOpenSiteCamera={handleOpenSiteCamera}
         onOpenClientWorkspace={() => {
           setIsShowingClientPortal(true);
           setClientActiveView(user?.role === 'client' ? 'dashboard' : 'portal');
@@ -671,7 +896,8 @@ export function App() {
           setClientActiveView('portal');
         }}
         onOpenStudioToolkit={handleOpenStudioToolkit}
-        onOpenNaturalVoiceChat={() => setIsVoiceChatOpen(true)}
+        onOpenNaturalVoiceChat={handleOpenVoiceChat}
+        onOpenPresentation={handleOpenPresentation}
       />
 
       {/* Right Main Column: Contextual Top Bar + Viewport + Clean Footer */}
@@ -695,21 +921,24 @@ export function App() {
               onUpdateProject={handleUpdateProject}
               onCreateProject={handleCreateProject}
               onDeleteProject={handleDeleteProject}
-              onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
-              onOpenSiteCamera={() => setIsSiteCameraOpen(true)}
+              onOpenWorkflowEngine={handleOpenWorkflowEngine}
+              onOpenSiteCamera={handleOpenSiteCamera}
               onOpenStudioToolkit={handleOpenStudioToolkit}
               currency={currency}
             />
           )}
 
-          {activeTab === 'social' && (
-            <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6">
-              <SocialMediaStudio
-                activeProject={activeProject}
-                onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
-              />
-            </div>
-          )}
+          {activeTab === 'social' &&
+            (fullPlatformUnlocked ? (
+              <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6">
+                <SocialMediaStudio
+                  activeProject={activeProject}
+                  onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                />
+              </div>
+            ) : (
+              renderFullPlatformGate('social')
+            ))}
 
           {(activeTab === 'broker' || activeTab === 'pg_coliving' || activeTab === 'rent_house') && (
             <GouseAiAgentBrokerView
@@ -724,7 +953,7 @@ export function App() {
           )}
 
           {activeTab === 'boq' &&
-            (hasBoqAccess(user) ? (
+            (fullPlatformUnlocked ? (
               <BOQView
                 items={boqItems}
                 contingencyPercent={contingencyPercent}
@@ -734,91 +963,26 @@ export function App() {
                 onChangeContingency={handleChangeContingency}
                 onUpdateProject={handleUpdateProject}
                 onAddEnquiry={handleAddEnquiry}
-                onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
+                onOpenWorkflowEngine={handleOpenWorkflowEngine}
               />
             ) : (
-              <div id="boq-pro-license-gate" className="max-w-3xl mx-auto px-4 lg:px-8 py-12">
-                <div className="rounded-2xl bg-slate-900 border border-amber-500/40 p-6 sm:p-8 space-y-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-mono font-semibold">
-                      <Lock className="w-3.5 h-3.5 shrink-0" />
-                      <span>BOQ &amp; ESTIMATION · PRO LICENSE REQUIRED</span>
-                    </div>
-                    <span className="text-xs font-mono text-slate-400">
-                      {user ? `${user.name} · ${getTrialStatus(user).statusLabel}` : 'Guest Session'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-                      <Calculator className="w-6 h-6 text-amber-400 shrink-0" />
-                      <span>BOQ &amp; Cost Estimation Is Not Included in the 6-Month Free Trial</span>
-                    </h2>
-                    <p className="text-sm text-slate-300 leading-relaxed">
-                      Other studio accounts receive a <strong>6-Month Free Trial</strong> across Projects, Interior, Materials &amp; Rates, Marketplace, Realstate Media, and Super Agent.{' '}
-                      <strong className="text-white">BOQ &amp; Estimation</strong> requires an active Pro License (₹1,500/yr) — while <strong className="text-emerald-400">Gouse AI (sgouse14@gmail.com)</strong> retains <strong>Lifetime Free</strong> access.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                      <div className="font-semibold text-emerald-400">Gouse AI (sgouse14@gmail.com)</div>
-                      <p className="text-slate-400">
-                        Lifetime Free (₹0 forever) across BOQ &amp; Estimation, BIM takeoffs, and all workspace tools.
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                      <div className="font-semibold text-sky-400">Other Studio Roles</div>
-                      <p className="text-slate-400">
-                        6 Months Free on general workspace modules. Unlock BOQ &amp; Estimation anytime for ₹1,500/yr.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      id="btn-boq-gate-unlock"
-                      type="button"
-                      onClick={() => setIsSubscriptionModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap"
-                    >
-                      <Crown className="w-4 h-4 shrink-0" />
-                      <span>Unlock BOQ &amp; Estimation (₹1,500/yr)</span>
-                    </button>
-
-                    <button
-                      id="btn-boq-gate-gouse-login"
-                      type="button"
-                      onClick={() => quickSignIn('user-gouse-01')}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors whitespace-nowrap"
-                    >
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>Sign in as Gouse AI (Lifetime Free)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('projects')}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition-colors whitespace-nowrap"
-                    >
-                      <span>Back to Projects</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+              renderFullPlatformGate('boq')
             ))}
 
-          {activeTab === 'interior' && (
-            <InteriorView
-              activeProject={activeProject}
-              currency={currency}
-              boqItems={boqItems}
-              onUpdateBOQItems={setBoqItems}
-              onUpdateProject={handleUpdateProject}
-              onNavigateToBOQ={() => setActiveTab('boq')}
-              onNavigateToMarketplace={handleNavigateToMarketplace}
-            />
-          )}
+          {activeTab === 'interior' &&
+            (fullPlatformUnlocked ? (
+              <InteriorView
+                activeProject={activeProject}
+                currency={currency}
+                boqItems={boqItems}
+                onUpdateBOQItems={setBoqItems}
+                onUpdateProject={handleUpdateProject}
+                onNavigateToBOQ={() => setActiveTab('boq')}
+                onNavigateToMarketplace={handleNavigateToMarketplace}
+              />
+            ) : (
+              renderFullPlatformGate('interior')
+            ))}
 
           {activeTab === 'marketplace' && (
             <MarketplaceView
@@ -838,34 +1002,41 @@ export function App() {
               boqItems={boqItems}
               onUpdateBOQItems={setBoqItems}
               onNavigateToBOQ={() => setActiveTab('boq')}
+              onNavigateToGouseAI={() => setActiveTab('specialist')}
             />
           )}
 
-          {activeTab === 'materials' && (
-            <MaterialsView
-              activeProject={activeProject}
-              currency={currency}
-              onNavigateToMarketplace={handleNavigateToMarketplace}
-              boqItems={boqItems}
-              onUpdateBOQItems={setBoqItems}
-              onUpdateProject={handleUpdateProject}
-              onNavigateToBOQ={() => setActiveTab('boq')}
-              onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
-            />
-          )}
+          {activeTab === 'materials' &&
+            (fullPlatformUnlocked ? (
+              <MaterialsView
+                activeProject={activeProject}
+                currency={currency}
+                onNavigateToMarketplace={handleNavigateToMarketplace}
+                boqItems={boqItems}
+                onUpdateBOQItems={setBoqItems}
+                onUpdateProject={handleUpdateProject}
+                onNavigateToBOQ={() => setActiveTab('boq')}
+                onOpenWorkflowEngine={handleOpenWorkflowEngine}
+              />
+            ) : (
+              renderFullPlatformGate('materials')
+            ))}
 
-          {activeTab === 'specialist' && (
-            <SpecialistChatView
-              activeProject={activeProject}
-              boqItems={boqItems}
-              currency={currency}
-              onUpdateBOQItems={setBoqItems}
-              onUpdateProject={handleUpdateProject}
-              onNavigateToBOQ={() => setActiveTab('boq')}
-              onOpenWorkflowEngine={() => setIsWorkflowEngineOpen(true)}
-              onOpenNaturalVoiceChat={() => setIsVoiceChatOpen(true)}
-            />
-          )}
+          {activeTab === 'specialist' &&
+            (fullPlatformUnlocked ? (
+              <SpecialistChatView
+                activeProject={activeProject}
+                boqItems={boqItems}
+                currency={currency}
+                onUpdateBOQItems={setBoqItems}
+                onUpdateProject={handleUpdateProject}
+                onNavigateToBOQ={() => setActiveTab('boq')}
+                onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                onOpenNaturalVoiceChat={handleOpenVoiceChat}
+              />
+            ) : (
+              renderFullPlatformGate('specialist')
+            ))}
         </main>
 
         <footer className="border-t border-slate-800/80 bg-slate-950/90 px-4 lg:px-8 py-4 text-xs text-slate-500 print:hidden">
@@ -882,6 +1053,7 @@ export function App() {
         onClose={() => setIsSiteCameraOpen(false)}
         activeProject={activeProject}
         onSaveAuditToProject={handleSaveSiteAudit}
+        onSyncRfiToProject={handleSyncAuditRfiToProject}
       />
 
       {/* Sequential Workflow Engine Modal */}
@@ -946,7 +1118,7 @@ export function App() {
             <button
               id="btn-global-voice-chat"
               type="button"
-              onClick={() => setIsVoiceChatOpen(true)}
+              onClick={handleOpenVoiceChat}
               className="inline-flex items-center gap-2 pl-3.5 pr-2.5 py-2.5 text-slate-950 hover:bg-amber-400 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
               title="Open Natural Two-Way Voice Chat"
             >

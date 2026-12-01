@@ -39,8 +39,7 @@ import {
   Eye,
   Clock,
   RotateCcw,
-  Lock,
-  UserCheck,
+  Sparkles,
 } from 'lucide-react';
 import {
   ProfessionalProfile,
@@ -57,14 +56,7 @@ import {
   detectSouthIndiaRegion,
   SOUTH_INDIA_REGION_LABELS,
 } from '../data/southIndiaDirectory';
-import { useAuth, isFreeProfile } from '../context/AuthContext';
-
-const GOUSE_COORDINATOR = {
-  name: 'Ar. S. Gouse (Gouse AI Desk)',
-  email: 'sgouse14@gmail.com',
-  phone: '+91 8073947241',
-  whatsapp: '918073947241',
-} as const;
+import { useAuth } from '../context/AuthContext';
 
 interface MarketplaceViewProps {
   professionals: ProfessionalProfile[];
@@ -84,9 +76,27 @@ interface MarketplaceViewProps {
   boqItems?: BOQItem[];
   onUpdateBOQItems?: (items: BOQItem[]) => void;
   onNavigateToBOQ?: () => void;
+  onNavigateToGouseAI?: () => void;
 }
 
 type SortOption = 'rating' | 'experience' | 'projects' | 'leadTime';
+type ContactChannel = 'rfq' | 'whatsapp' | 'call' | 'email';
+
+interface PendingContactGate {
+  mode: 'single' | 'broadcast';
+  prof?: ProfessionalProfile;
+  channel: ContactChannel;
+  customScope?: string;
+  vendors?: ProfessionalProfile[];
+}
+
+const GOUSE_AI_GUIDANCE = {
+  name: 'Gouse AI',
+  role: 'Principal Architectural & Procurement Guidance Desk',
+  phone: '+91 8073947241',
+  whatsappDigits: '918073947241',
+  email: 'sgouse14@gmail.com',
+};
 
 function getSafeHostname(url?: string): string {
   if (!url) return 'Website';
@@ -192,9 +202,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   boqItems = [],
   onUpdateBOQItems,
   onNavigateToBOQ,
+  onNavigateToGouseAI,
 }) => {
-  const { user, quickSignIn } = useAuth();
-  const isOwnerCoordinator = isFreeProfile(user);
+  const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'browse' | 'google-search' | 'enquiries' | 'profile'>(
     'browse'
@@ -255,7 +265,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [manualQuoteDelivery, setManualQuoteDelivery] = useState<string>('');
   const [manualQuoteNotes, setManualQuoteNotes] = useState<string>('');
 
-  // Send Single RFQ Modal State (First Connect to Gouse AI -> Then Pass to Partner)
+  // Send Single RFQ / Message Interface & Gouse AI Verification Gate State
+  const [confirmedContactProfIds, setConfirmedContactProfIds] = useState<string[]>([]);
+  const [pendingContactGate, setPendingContactGate] = useState<PendingContactGate | null>(null);
+  const [gateGouseConnected, setGateGouseConnected] = useState<boolean>(false);
+  const [activeContactChannel, setActiveContactChannel] = useState<ContactChannel>('rfq');
   const [selectedProfessional, setSelectedProfessional] = useState<ProfessionalProfile | null>(null);
   const [enquiryProjectTitle, setEnquiryProjectTitle] = useState('');
   const [enquiryMessage, setEnquiryMessage] = useState('');
@@ -264,7 +278,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [enquiryClientEmail, setEnquiryClientEmail] = useState(user?.email || 'sgouse14@gmail.com');
   const [enquiryClientPhone, setEnquiryClientPhone] = useState(user?.phone || '+91 8073947241');
   const [enquirySentSuccess, setEnquirySentSuccess] = useState(false);
-  const [submittedStep1Enquiry, setSubmittedStep1Enquiry] = useState<MarketplaceEnquiry | null>(null);
   const [sendViaWhatsApp, setSendViaWhatsApp] = useState<boolean>(false);
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState<boolean>(false);
 
@@ -323,14 +336,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (selectedProfessional) setSelectedProfessional(null);
+      if (pendingContactGate) {
+        setPendingContactGate(null);
+        setGateGouseConnected(false);
+      } else if (selectedProfessional) setSelectedProfessional(null);
       else if (inspectedVendor) setInspectedVendor(null);
       else if (isBroadcastModalOpen) setIsBroadcastModalOpen(false);
       else if (isCompareModalOpen) setIsCompareModalOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedProfessional, inspectedVendor, isBroadcastModalOpen, isCompareModalOpen]);
+  }, [pendingContactGate, selectedProfessional, inspectedVendor, isBroadcastModalOpen, isCompareModalOpen]);
 
   // Summary Metrics
   const counts = useMemo(() => {
@@ -632,70 +648,30 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     });
   };
 
-  const passedPartnerIds = useMemo(() => {
-    const set = new Set<string>();
-    enquiries.forEach((e) => {
-      if (e.routingStage === 'passed_to_partner') {
-        set.add(e.professionalId);
-      }
-    });
-    return set;
-  }, [enquiries]);
-
-  const pendingCoordinatorPassCount = useMemo(
-    () => enquiries.filter((e) => e.routingStage === 'connected_to_gouse').length,
-    [enquiries]
-  );
-
-  const isEnquiryPassedToPartner = (enq: MarketplaceEnquiry): boolean =>
-    enq.routingStage !== 'connected_to_gouse';
-
-  const canDirectContactPartner = (profId: string): boolean =>
-    isOwnerCoordinator || passedPartnerIds.has(profId);
-
-  const handlePassEnquiryToPartner = async (enq: MarketplaceEnquiry) => {
-    if (!isOwnerCoordinator) {
-      showToast(
-        `Connect to Gouse AI first (${GOUSE_COORDINATOR.phone} · ${GOUSE_COORDINATOR.email}). Only Gouse AI can pass requests to ${enq.company || enq.professionalName}.`
-      );
-      return;
-    }
-
-    const passedEnquiry: MarketplaceEnquiry = {
-      ...enq,
-      routingStage: 'passed_to_partner',
-      status: enq.status === 'open' ? 'in_progress' : enq.status,
-      passedToPartnerAt: new Date().toISOString(),
-    };
-
-    if (onUpdateEnquiry) {
-      onUpdateEnquiry(passedEnquiry);
-    } else {
-      onUpdateEnquiryStatus(enq.id, passedEnquiry.status);
-    }
-
-    if (submittedStep1Enquiry?.id === enq.id) {
-      setSubmittedStep1Enquiry(passedEnquiry);
-    }
-
-    showToast(
-      `Connected & Passed to Partner: ${enq.company || enq.professionalName} has now received "${enq.projectTitle}".`
-    );
-  };
-
-  const openSingleRfqModal = (prof: ProfessionalProfile) => {
+  const openSingleRfqModal = (
+    prof: ProfessionalProfile,
+    channel: ContactChannel = 'rfq',
+    customScope?: string
+  ) => {
     setSelectedProfessional(prof);
     setEnquirySentSuccess(false);
-    setSubmittedStep1Enquiry(null);
+    setActiveContactChannel(channel);
+    setSendViaWhatsApp(channel === 'whatsapp');
+
     if (activeBoqStagePreset && boqItems.length > 0) {
       const payload = buildBoqPackagePayload(activeBoqStagePreset, boqItems, activeProject, currency);
       setEnquiryProjectTitle(payload.title);
       setEnquiryBudget(payload.budget);
       setEnquiryMessage(payload.message);
+    } else if (customScope) {
+      setEnquiryProjectTitle(
+        activeProject ? `${activeProject.name} — Partner Enquiry` : 'Project Enquiry'
+      );
+      setEnquiryMessage(customScope);
     }
   };
 
-  const openBroadcastRfqModal = () => {
+  const openBroadcastRfqModalDirect = () => {
     if (selectedCompareVendors.length === 0) return;
     setBroadcastSuccessCount(null);
     if (boqItems.length > 0) {
@@ -722,6 +698,81 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       );
     }
     setIsBroadcastModalOpen(true);
+  };
+
+  const initiateContact = (
+    prof: ProfessionalProfile,
+    channel: ContactChannel = 'rfq',
+    customScope?: string
+  ) => {
+    if (confirmedContactProfIds.includes(prof.id)) {
+      if (inspectedVendor?.id === prof.id) {
+        setInspectedVendor(null);
+      }
+      openSingleRfqModal(prof, channel, customScope);
+      return;
+    }
+    setGateGouseConnected(false);
+    setPendingContactGate({
+      mode: 'single',
+      prof,
+      channel,
+      customScope,
+    });
+  };
+
+  const openBroadcastRfqModal = () => {
+    if (selectedCompareVendors.length === 0) return;
+    const hasUnconfirmed = selectedCompareVendors.some(
+      (v) => !confirmedContactProfIds.includes(v.id)
+    );
+    if (hasUnconfirmed) {
+      setGateGouseConnected(false);
+      setPendingContactGate({
+        mode: 'broadcast',
+        channel: 'rfq',
+        vendors: selectedCompareVendors,
+      });
+      return;
+    }
+    openBroadcastRfqModalDirect();
+  };
+
+  const handleConfirmVerificationGate = () => {
+    if (!pendingContactGate) return;
+    const gate = pendingContactGate;
+
+    const idsToConfirm =
+      gate.mode === 'broadcast'
+        ? (gate.vendors || []).map((v) => v.id)
+        : gate.prof
+        ? [gate.prof.id]
+        : [];
+
+    if (idsToConfirm.length > 0) {
+      setConfirmedContactProfIds((prev) => Array.from(new Set([...prev, ...idsToConfirm])));
+    }
+
+    setPendingContactGate(null);
+    setGateGouseConnected(false);
+
+    if (gate.mode === 'broadcast') {
+      setIsCompareModalOpen(false);
+      openBroadcastRfqModalDirect();
+      showToast('Gouse AI guidance confirmed. Original partner details unlocked for broadcast.');
+      return;
+    }
+
+    if (gate.prof) {
+      if (inspectedVendor?.id === gate.prof.id) {
+        setInspectedVendor(null);
+      }
+      setIsCompareModalOpen(false);
+      openSingleRfqModal(gate.prof, gate.channel, gate.customScope);
+      showToast(
+        `Gouse AI guidance confirmed. ${gate.prof.company || gate.prof.name}'s original details are accessible in the message interface.`
+      );
+    }
   };
 
   const handleApplyBoqStageShortcut = (stage: string) => {
@@ -777,31 +828,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     );
   };
 
-  const handleOpenCoordinatorWhatsApp = (prof: ProfessionalProfile, customScope?: string) => {
-    const text = encodeURIComponent(
-      `Hello ${GOUSE_COORDINATOR.name},\n\nI would like to connect with you first regarding Marketplace Partner: ${prof.name} (${prof.company}) in ${prof.location || projectCity}.\n\n${
-        customScope ? `Project / Scope: ${customScope}\n\n` : ''
-      }Please review and pass this request to the partner.`
-    );
-    const a = document.createElement('a');
-    a.href = `https://wa.me/${GOUSE_COORDINATOR.whatsapp}?text=${text}`;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.click();
-  };
-
   const handleOpenWhatsAppRFQ = (prof: ProfessionalProfile, customScope?: string) => {
-    if (!canDirectContactPartner(prof.id)) {
-      openSingleRfqModal(prof);
-      showToast(
-        `Connect to Gouse AI first (${GOUSE_COORDINATOR.phone}) before contacting ${prof.company || prof.name}.`
-      );
-      return;
-    }
     const cleanNum = (prof.whatsapp || prof.phone || '').replace(/[^0-9]/g, '');
     if (!cleanNum) return;
     const text = encodeURIComponent(
-      `Hello ${prof.name} (${prof.company}),\n\nI am reaching out via Gouse AI Coordinator Desk regarding ${
+      `Hello ${prof.name} (${prof.company}),\n\nI am reaching out regarding ${
         activeProject?.name || 'an architectural/construction project'
       } in ${prof.location || projectCity}.\n\n${
         customScope ? `Scope: ${customScope}\n\n` : ''
@@ -1040,30 +1071,25 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       message: `${enquiryMessage.trim()}\n\nContact Phone: ${enquiryClientPhone}`,
       budget: enquiryBudget.trim(),
       status: 'open',
-      routingStage: 'connected_to_gouse',
-      coordinatorName: GOUSE_COORDINATOR.name,
-      coordinatorEmail: GOUSE_COORDINATOR.email,
-      coordinatorPhone: GOUSE_COORDINATOR.phone,
       createdAt: new Date().toISOString(),
     };
 
     onAddEnquiry(newEnquiry);
-    setSubmittedStep1Enquiry(newEnquiry);
     setIsSubmittingEnquiry(false);
     setEnquirySentSuccess(true);
     showToast(
-      `Step 1 Complete: Connected to Gouse AI (${GOUSE_COORDINATOR.phone}) first before passing to ${selectedProfessional.company || selectedProfessional.name}.`
+      `Project RFQ sent to ${selectedProfessional.company || selectedProfessional.name}.`
     );
 
     if (sendViaWhatsApp && selectedProfessional) {
-      handleOpenCoordinatorWhatsApp(
+      handleOpenWhatsAppRFQ(
         selectedProfessional,
         `${enquiryProjectTitle}\n${enquiryMessage}`
       );
     }
   };
 
-  // Multi-Vendor Broadcast RFQ Submit (Connects to Gouse AI First -> Passed to Partners)
+  // Multi-Vendor Broadcast RFQ Submit
   const handleSendBroadcastSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedCompareVendors.length === 0 || !broadcastTitle.trim() || !broadcastMessage.trim()) {
@@ -1086,10 +1112,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       message: `${broadcastMessage.trim()}\n\nContact Phone: ${enquiryClientPhone}`,
       budget: broadcastBudget.trim(),
       status: 'open',
-      routingStage: 'connected_to_gouse',
-      coordinatorName: GOUSE_COORDINATOR.name,
-      coordinatorEmail: GOUSE_COORDINATOR.email,
-      coordinatorPhone: GOUSE_COORDINATOR.phone,
       createdAt: new Date().toISOString(),
     }));
 
@@ -1097,9 +1119,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     setIsSubmittingBroadcast(false);
     setBroadcastSuccessCount(createdEnquiries.length);
     setSelectedCompareIds([]);
-    showToast(
-      `Connected ${createdEnquiries.length} partner enquiries to Gouse AI first for review and partner handoff.`
-    );
+    showToast(`Broadcast RFQ sent to ${createdEnquiries.length} vendors.`);
   };
 
   const handleStartNewPractice = () => {
@@ -1354,108 +1374,69 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             {prof.services}
           </div>
 
-          {/* Contact Routing: First Connect to Gouse AI -> Then Pass to Partner */}
+          {/* Direct Contact */}
           <div className="pt-2.5 border-t border-slate-800/80 space-y-1.5 text-xs">
-            {canDirectContactPartner(prof.id) ? (
-              <>
-                <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-400 font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 shrink-0" />
-                    <span>
-                      {isOwnerCoordinator
-                        ? 'Owner Direct Access · Ready to Pass'
-                        : 'Passed via Gouse AI · Direct Contact Unlocked'}
-                    </span>
-                  </span>
-                </div>
-                {prof.phone && (
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <a
-                        href={`tel:${cleanPhone}`}
-                        className="inline-flex items-center gap-1.5 text-slate-200 hover:text-amber-300 tabular-nums transition-colors"
-                      >
-                        <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>{prof.phone}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyText(prof.phone, `phone-${prof.id}`, 'phone number')}
-                        title="Copy phone number"
-                        className="p-1 rounded text-slate-500 hover:text-white transition-colors"
-                      >
-                        {copiedField === `phone-${prof.id}` ? (
-                          <Check className="w-3 h-3 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3 h-3" />
-                        )}
-                      </button>
-                    </div>
-                    {cleanWhatsapp && (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenWhatsAppRFQ(prof)}
-                        className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 font-medium whitespace-nowrap shrink-0"
-                      >
-                        <MessageCircle className="w-3 h-3" />
-                        <span>WhatsApp</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {prof.email && (
-                  <div className="flex items-center justify-between gap-2 text-slate-400">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      <a
-                        href={`mailto:${prof.email}?subject=Project%20Enquiry`}
-                        className="hover:text-amber-300 truncate transition-colors"
-                      >
-                        {prof.email}
-                      </a>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyText(prof.email, `email-${prof.id}`, 'email address')}
-                      title="Copy email address"
-                      className="p-1 rounded text-slate-500 hover:text-white transition-colors shrink-0"
-                    >
-                      {copiedField === `email-${prof.id}` ? (
-                        <Check className="w-3 h-3 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-amber-500/25 space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-amber-300">
-                  <span className="inline-flex items-center gap-1">
-                    <Lock className="w-3 h-3 shrink-0" />
-                    <span>Connect to Gouse AI First</span>
-                  </span>
-                  <span className="text-slate-400 font-normal">Then Pass to Partner</span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-                  <a
-                    href={`tel:${GOUSE_COORDINATOR.phone.replace(/[^0-9+]/g, '')}`}
-                    className="inline-flex items-center gap-1 hover:text-amber-300 tabular-nums"
-                  >
-                    <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
-                    <span>{GOUSE_COORDINATOR.phone}</span>
-                  </a>
+            {prof.phone && (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <button
                     type="button"
-                    onClick={() => handleOpenCoordinatorWhatsApp(prof)}
-                    className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
+                    onClick={() => initiateContact(prof, 'call')}
+                    className="inline-flex items-center gap-1.5 text-slate-200 hover:text-amber-300 tabular-nums transition-colors text-left"
                   >
-                    <MessageCircle className="w-3 h-3" />
-                    <span>WhatsApp Gouse AI</span>
+                    <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>{prof.phone}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(prof.phone, `phone-${prof.id}`, 'phone number')}
+                    title="Copy phone number"
+                    className="p-1 rounded text-slate-500 hover:text-white transition-colors"
+                  >
+                    {copiedField === `phone-${prof.id}` ? (
+                      <Check className="w-3 h-3 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
                   </button>
                 </div>
+                {cleanWhatsapp && (
+                  <button
+                    type="button"
+                    onClick={() => initiateContact(prof, 'whatsapp')}
+                    className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 font-medium whitespace-nowrap shrink-0"
+                  >
+                    <MessageCircle className="w-3 h-3" />
+                    <span>WhatsApp</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {prof.email && (
+              <div className="flex items-center justify-between gap-2 text-slate-400">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <button
+                    type="button"
+                    onClick={() => initiateContact(prof, 'email')}
+                    className="hover:text-amber-300 truncate transition-colors text-left"
+                  >
+                    {prof.email}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyText(prof.email, `email-${prof.id}`, 'email address')}
+                  title="Copy email address"
+                  className="p-1 rounded text-slate-500 hover:text-white transition-colors shrink-0"
+                >
+                  {copiedField === `email-${prof.id}` ? (
+                    <Check className="w-3 h-3 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
+                </button>
               </div>
             )}
 
@@ -1488,11 +1469,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="pt-3 border-t border-slate-800 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => openSingleRfqModal(prof)}
+            onClick={() => initiateContact(prof, 'rfq')}
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{canDirectContactPartner(prof.id) ? 'Send RFQ' : 'Connect & Pass'}</span>
+            <span>Send RFQ</span>
           </button>
 
           <button
@@ -1726,39 +1707,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           <div className="text-xl font-bold text-amber-400 tabular-nums">{myPractices.length}</div>
           <div className="text-xs text-slate-400">Preferred firms &amp; own listings</div>
         </button>
-      </div>
-
-      {/* Partner Contact Routing Notice (Connect to Gouse AI First -> Then Pass to Partner) */}
-      <div
-        id="marketplace-coordinator-routing-banner"
-        className="rounded-xl bg-slate-900 border border-amber-500/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
-      >
-        <div className="flex items-start sm:items-center gap-2.5">
-          <UserCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-          <div className="text-slate-200">
-            <strong className="text-amber-300">Step 1: Connect to Gouse AI First</strong> ({GOUSE_COORDINATOR.phone} ·{' '}
-            <span className="font-mono text-emerald-300">{GOUSE_COORDINATOR.email}</span>) →{' '}
-            <strong className="text-white">Step 2: Passed to Partner</strong>. All Marketplace partner contacts route through Gouse AI before forwarding to the selected firm.
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {pendingCoordinatorPassCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('enquiries')}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 font-semibold hover:bg-amber-500/25 transition-colors whitespace-nowrap"
-            >
-              {pendingCoordinatorPassCount} Awaiting Gouse AI Pass →
-            </button>
-          )}
-          <a
-            href={`tel:${GOUSE_COORDINATOR.phone.replace(/[^0-9+]/g, '')}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors whitespace-nowrap"
-          >
-            <Phone className="w-3 h-3" />
-            <span>Call Gouse AI</span>
-          </a>
-        </div>
       </div>
 
       {/* ===================================================================== */}
@@ -2204,36 +2152,20 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                             </span>
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap">
-                            {canDirectContactPartner(prof.id) ? (
-                              <>
-                                <div className="text-slate-200 tabular-nums">{prof.phone}</div>
-                                <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
-                                  {prof.email}
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <div className="text-amber-300 font-medium text-[11px] inline-flex items-center gap-1">
-                                  <Lock className="w-3 h-3" />
-                                  <span>Connect to Gouse AI First</span>
-                                </div>
-                                <div className="text-[11px] text-slate-400 tabular-nums">
-                                  {GOUSE_COORDINATOR.phone}
-                                </div>
-                              </>
-                            )}
+                            <div className="text-slate-200 tabular-nums">{prof.phone}</div>
+                            <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                              {prof.email}
+                            </div>
                           </td>
                           <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => openSingleRfqModal(prof)}
+                                onClick={() => initiateContact(prof, 'rfq')}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors"
                               >
                                 <Send className="w-3 h-3" />
-                                <span>
-                                  {canDirectContactPartner(prof.id) ? 'Send RFQ' : 'Connect & Pass'}
-                                </span>
+                                <span>Send RFQ</span>
                               </button>
                               <button
                                 type="button"
@@ -2242,20 +2174,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                               >
                                 Profile
                               </button>
-                              {canDirectContactPartner(prof.id) && cleanPhone ? (
-                                <a
-                                  href={`tel:${cleanPhone}`}
+                              {cleanPhone && (
+                                <button
+                                  type="button"
+                                  onClick={() => initiateContact(prof, 'call')}
                                   className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors"
                                 >
                                   Call
-                                </a>
-                              ) : (
-                                <a
-                                  href={`tel:${GOUSE_COORDINATOR.phone.replace(/[^0-9+]/g, '')}`}
-                                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-medium transition-colors"
-                                >
-                                  Call Gouse AI
-                                </a>
+                                </button>
                               )}
                             </div>
                           </td>
@@ -2835,22 +2761,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                               </span>
                             </td>
                             <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
-                              {!isEnquiryPassedToPartner(enq) ? (
-                                isOwnerCoordinator ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handlePassEnquiryToPartner(enq)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
-                                  >
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                    <span>Pass to Partner</span>
-                                  </button>
-                                ) : (
-                                  <span className="text-[11px] font-mono text-amber-300">
-                                    With Gouse AI First
-                                  </span>
-                                )
-                              ) : hasQuote ? (
+                              {hasQuote ? (
                                 <button
                                   type="button"
                                   onClick={() => handleAcceptAndSyncQuoteToBOQ(enq)}
@@ -3041,152 +2952,86 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       </div>
                     )}
 
-                    {/* 2-Step Routing Status Strip */}
-                    {!isEnquiryPassedToPartner(enq) ? (
-                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2 text-amber-200">
-                          <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-                          <span>
-                            <strong>Step 1: Connected to Gouse AI First</strong> ({GOUSE_COORDINATOR.phone}) · Awaiting pass to{' '}
-                            <strong>{enq.company || enq.professionalName}</strong>
-                          </span>
-                        </div>
-                        {isOwnerCoordinator ? (
-                          <button
-                            id={`btn-pass-to-partner-${enq.id}`}
-                            type="button"
-                            onClick={() => handlePassEnquiryToPartner(enq)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors whitespace-nowrap"
-                          >
-                            <ArrowRight className="w-3.5 h-3.5" />
-                            <span>Pass to Partner Now</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => quickSignIn('user-gouse-01')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-medium transition-colors whitespace-nowrap"
-                          >
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Gouse AI Sign In to Pass</span>
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="px-3 py-2 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-[11px] text-emerald-300 flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          <strong>Step 2 Complete:</strong> Connected via Gouse AI and passed to{' '}
-                          <strong>{enq.company || enq.professionalName}</strong>
-                          {enq.passedToPartnerAt
-                            ? ` on ${new Date(enq.passedToPartnerAt).toLocaleDateString()}`
-                            : ''}
-                          .
-                        </span>
-                      </div>
-                    )}
-
                     <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        {isEnquiryPassedToPartner(enq) ? (
-                          <>
-                            {hasQuote && (
-                              <button
-                                type="button"
-                                onClick={() => handleAcceptAndSyncQuoteToBOQ(enq)}
-                                disabled={isSynced}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                                  isSynced
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                                }`}
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>
-                                  {isSynced ? 'Accepted & Synced to BOQ' : 'Accept Quote & Sync to BOQ'}
-                                </span>
-                              </button>
-                            )}
+                        {hasQuote && (
+                          <button
+                            type="button"
+                            onClick={() => handleAcceptAndSyncQuoteToBOQ(enq)}
+                            disabled={isSynced}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                              isSynced
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                            }`}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>
+                              {isSynced ? 'Accepted & Synced to BOQ' : 'Accept Quote & Sync to BOQ'}
+                            </span>
+                          </button>
+                        )}
 
-                            <button
-                              type="button"
-                              onClick={() => handleRequestLiveQuote(enq)}
-                              disabled={isRequestingThis}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
-                            >
-                              {isRequestingThis ? (
-                                <>
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  <span>Generating Quote...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Zap className="w-3.5 h-3.5" />
-                                  <span>{hasQuote ? 'Refresh Quote' : 'Request Vendor Quote'}</span>
-                                </>
-                              )}
-                            </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRequestLiveQuote(enq)}
+                          disabled={isRequestingThis}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+                        >
+                          {isRequestingThis ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Generating Quote...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Zap className="w-3.5 h-3.5" />
+                              <span>{hasQuote ? 'Refresh Quote' : 'Request Vendor Quote'}</span>
+                            </>
+                          )}
+                        </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleOpenManualQuoteEditor(enq)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors whitespace-nowrap shrink-0"
-                            >
-                              <Edit3 className="w-3.5 h-3.5 text-amber-400" />
-                              <span>{hasQuote ? 'Edit Quote' : 'Log Quote'}</span>
-                            </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenManualQuoteEditor(enq)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-amber-400" />
+                          <span>{hasQuote ? 'Edit Quote' : 'Log Quote'}</span>
+                        </button>
 
-                            {targetProf && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenWhatsAppRFQ(
-                                    targetProf,
-                                    `Regarding RFQ: ${enq.projectTitle}\nBudget: ${enq.budget || 'Negotiable'}`
-                                  )
-                                }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium transition-colors whitespace-nowrap shrink-0"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                                <span>WhatsApp Partner</span>
-                              </button>
-                            )}
+                        {targetProf && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              initiateContact(
+                                targetProf,
+                                'whatsapp',
+                                `Regarding RFQ: ${enq.projectTitle}\nBudget: ${enq.budget || 'Negotiable'}`
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>WhatsApp Partner</span>
+                          </button>
+                        )}
 
-                            {targetProf?.phone && (
-                              <a
-                                href={`tel:${targetProf.phone.replace(/[^0-9+]/g, '')}`}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors whitespace-nowrap shrink-0"
-                              >
-                                <Phone className="w-3.5 h-3.5 text-amber-400" />
-                                <span>{targetProf.phone}</span>
-                              </a>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <a
-                              href={`tel:${GOUSE_COORDINATOR.phone.replace(/[^0-9+]/g, '')}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors whitespace-nowrap shrink-0"
-                            >
-                              <Phone className="w-3.5 h-3.5" />
-                              <span>Call Gouse AI ({GOUSE_COORDINATOR.phone})</span>
-                            </a>
-                            {targetProf && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenCoordinatorWhatsApp(
-                                    targetProf,
-                                    `Regarding RFQ: ${enq.projectTitle}`
-                                  )
-                                }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium transition-colors whitespace-nowrap shrink-0"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                                <span>WhatsApp Gouse AI</span>
-                              </button>
-                            )}
-                          </>
+                        {targetProf?.phone && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              initiateContact(
+                                targetProf,
+                                'call',
+                                `Regarding RFQ: ${enq.projectTitle}`
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Phone className="w-3.5 h-3.5 text-amber-400" />
+                            <span>{targetProf.phone}</span>
+                          </button>
                         )}
                       </div>
 
@@ -3301,7 +3146,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => openSingleRfqModal(prof)}
+                        onClick={() => initiateContact(prof, 'rfq')}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
@@ -3616,21 +3461,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     <td className="py-3 pr-4 text-slate-400 font-medium">Direct Contact</td>
                     {selectedCompareVendors.map((v) => (
                       <td key={v.id} className="py-3 px-4 text-slate-300 tabular-nums">
-                        {canDirectContactPartner(v.id) ? (
-                          <>
-                            <div>{v.phone}</div>
-                            <div className="text-[11px] text-slate-400">{v.email}</div>
-                          </>
-                        ) : (
-                          <>
-                            <div className="text-amber-300 font-medium text-[11px]">
-                              Connect to Gouse AI First
-                            </div>
-                            <div className="text-[11px] text-slate-400">
-                              {GOUSE_COORDINATOR.phone}
-                            </div>
-                          </>
-                        )}
+                        <div>{v.phone}</div>
+                        <div className="text-[11px] text-slate-400">{v.email}</div>
                       </td>
                     ))}
                   </tr>
@@ -3640,18 +3472,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <td key={v.id} className="py-3 px-4">
                         <button
                           type="button"
-                          onClick={() => {
-                            setIsCompareModalOpen(false);
-                            openSingleRfqModal(v);
-                          }}
+                          onClick={() => initiateContact(v, 'rfq')}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium transition-colors"
                         >
                           <Send className="w-3 h-3" />
-                          <span>
-                            {canDirectContactPartner(v.id)
-                              ? 'Send Individual RFQ'
-                              : 'Connect to Gouse AI & Pass'}
-                          </span>
+                          <span>Send Individual RFQ</span>
                         </button>
                       </td>
                     ))}
@@ -3691,11 +3516,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               <div className="py-6 text-center space-y-3">
                 <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto" />
                 <h4 className="text-sm font-bold text-white">
-                  Step 1 Complete: Connected to Gouse AI First ({broadcastSuccessCount} Partners Queued)
+                  Broadcast RFQ Sent to {broadcastSuccessCount} Vendors
                 </h4>
                 <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
-                  All {broadcastSuccessCount} partner requests have been sent to{' '}
-                  <strong>{GOUSE_COORDINATOR.name}</strong> ({GOUSE_COORDINATOR.phone} · {GOUSE_COORDINATOR.email}) first and will be passed to each partner from RFQs &amp; Quotations.
+                  Your standardized tender scope has been sent directly to all {broadcastSuccessCount} selected firms. Track responses in RFQs &amp; Quotations.
                 </p>
                 <div className="pt-2 flex items-center justify-center gap-2">
                   <button
@@ -3714,26 +3538,40 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold"
                   >
-                    <span>Open RFQs &amp; Pass to Partners</span>
+                    <span>Open RFQs &amp; Quotations</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleSendBroadcastSubmit} className="space-y-3 text-xs">
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 space-y-1">
-                  <div className="font-semibold text-amber-300">
-                    1. Connect to Gouse AI First → 2. Pass to Shortlisted Partners
+                <div className="p-3 rounded-lg bg-slate-950 border border-emerald-500/30 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-emerald-400 inline-flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Original Partner Contact Info (Gouse AI Guidance Confirmed)</span>
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {selectedCompareVendors.length} partners
+                    </span>
                   </div>
-                  <p className="text-[11px] text-slate-300">
-                    Broadcast requests connect first to <strong>{GOUSE_COORDINATOR.name}</strong> ({GOUSE_COORDINATOR.phone}) before forwarding to the selected firms.
-                  </p>
-                </div>
-
-                <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-                  <div className="text-[11px] text-slate-400">Target Partners (After Gouse AI Review):</div>
-                  <div className="text-slate-200 font-medium">
-                    {selectedCompareVendors.map((v) => v.company || v.name).join(' · ')}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {selectedCompareVendors.map((v) => (
+                      <div
+                        key={v.id}
+                        className="p-2 rounded-lg bg-slate-900 border border-slate-800 space-y-0.5 text-[11px]"
+                      >
+                        <div className="font-semibold text-white truncate">
+                          {v.company || v.name}
+                        </div>
+                        <div className="text-slate-400 truncate">
+                          {v.name} · {v.location}
+                        </div>
+                        <div className="text-slate-300 tabular-nums truncate">
+                          {v.phone} {v.email ? `· ${v.email}` : ''}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -3822,7 +3660,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     ) : (
                       <>
                         <Send className="w-3.5 h-3.5" />
-                        <span>Connect via Gouse AI ({selectedCompareVendors.length})</span>
+                        <span>Send Broadcast RFQ ({selectedCompareVendors.length})</span>
                       </>
                     )}
                   </button>
@@ -3834,7 +3672,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* SEND SINGLE RFQ MODAL (CONNECT TO GOUSE AI FIRST -> PASS TO PARTNER)  */}
+      {/* SEND SINGLE RFQ MODAL                                                 */}
       {/* ===================================================================== */}
       {selectedProfessional && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
@@ -3842,10 +3680,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <div className="flex items-start justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-white">
-                  Contact {selectedProfessional.company || selectedProfessional.name}
+                  Send RFQ to {selectedProfessional.company || selectedProfessional.name}
                 </h3>
-                <p className="text-xs text-amber-300 font-medium mt-0.5">
-                  Step 1: Connect to Gouse AI First → Step 2: Passed to Partner
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {selectedProfessional.name} · {selectedProfessional.location}
                 </p>
               </div>
               <button
@@ -3857,76 +3695,175 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               </button>
             </div>
 
-            {enquirySentSuccess && submittedStep1Enquiry ? (
-              <div className="py-5 space-y-4 text-xs">
-                <div className="text-center space-y-2">
-                  <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto" />
-                  <h4 className="text-sm font-bold text-white">
-                    {isEnquiryPassedToPartner(submittedStep1Enquiry)
-                      ? `Passed to Partner: ${selectedProfessional.company || selectedProfessional.name}`
-                      : 'Step 1 Complete: Connected to Gouse AI First'}
-                  </h4>
-                  <p className="text-slate-300 max-w-md mx-auto leading-relaxed">
-                    {isEnquiryPassedToPartner(submittedStep1Enquiry)
-                      ? `Your request has been reviewed by Gouse AI and passed directly to ${selectedProfessional.name} (${selectedProfessional.company}).`
-                      : `First connect with ${GOUSE_COORDINATOR.name} (${GOUSE_COORDINATOR.phone} · ${GOUSE_COORDINATOR.email}). Once aligned with Gouse AI, your enquiry is passed to ${selectedProfessional.company || selectedProfessional.name}.`}
-                  </p>
+            {/* Professional's Original Information Panel (Unlocked inside Message Interface) */}
+            <div
+              id="message-interface-original-info"
+              className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/35 space-y-2.5 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Professional&apos;s Original Information</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-300 font-medium">
+                  Gouse AI Guidance Confirmed
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="space-y-0.5">
+                  <div className="text-white font-semibold">
+                    {selectedProfessional.company || selectedProfessional.name}
+                  </div>
+                  <div className="text-slate-400">
+                    {selectedProfessional.name} ·{' '}
+                    {getDisciplineLabel(selectedProfessional.professionalType)}
+                  </div>
+                  <div className="text-slate-400 tabular-nums">
+                    <span className="text-amber-400 font-medium">
+                      {selectedProfessional.rating} ★
+                    </span>{' '}
+                    · {selectedProfessional.experienceYears}y exp ·{' '}
+                    {selectedProfessional.completedProjects} projects
+                  </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                  <div className="text-[11px] font-semibold text-amber-300 uppercase">
-                    Direct Connection to Gouse AI
+                <div className="space-y-0.5">
+                  <div className="text-slate-300 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
+                    <span className="truncate">{selectedProfessional.location}</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  {selectedProfessional.address && (
+                    <div className="text-slate-400 pl-4 line-clamp-2">
+                      {selectedProfessional.address}
+                    </div>
+                  )}
+                  {selectedProfessional.website && (
                     <a
-                      href={`tel:${GOUSE_COORDINATOR.phone.replace(/[^0-9+]/g, '')}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
+                      href={getSafeUrl(selectedProfessional.website)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 pl-4 text-amber-300 hover:underline truncate max-w-full"
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Call {GOUSE_COORDINATOR.phone}</span>
+                      <Globe className="w-3 h-3 shrink-0" />
+                      <span>{getSafeHostname(selectedProfessional.website)}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+                {selectedProfessional.phone && (
+                  <div className="inline-flex items-center gap-1 rounded-lg bg-slate-900 border border-slate-800 px-2.5 py-1.5">
+                    <a
+                      href={`tel:${selectedProfessional.phone.replace(/[^0-9+]/g, '')}`}
+                      className={`inline-flex items-center gap-1.5 font-medium tabular-nums transition-colors ${
+                        activeContactChannel === 'call'
+                          ? 'text-amber-300'
+                          : 'text-slate-200 hover:text-amber-300'
+                      }`}
+                    >
+                      <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
+                      <span>{selectedProfessional.phone}</span>
                     </a>
                     <button
                       type="button"
                       onClick={() =>
-                        handleOpenCoordinatorWhatsApp(
-                          selectedProfessional,
-                          submittedStep1Enquiry.projectTitle
+                        handleCopyText(
+                          selectedProfessional.phone,
+                          `msg-phone-${selectedProfessional.id}`,
+                          'phone number'
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-medium transition-colors"
+                      title="Copy phone number"
+                      className="text-slate-400 hover:text-white ml-1"
                     >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp Gouse AI</span>
+                      {copiedField === `msg-phone-${selectedProfessional.id}` ? (
+                        <Check className="w-3 h-3 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
                     </button>
-                    <a
-                      href={`mailto:${GOUSE_COORDINATOR.email}?subject=${encodeURIComponent(
-                        `Marketplace Partner Enquiry: ${selectedProfessional.company || selectedProfessional.name}`
-                      )}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors"
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      <span>{GOUSE_COORDINATOR.email}</span>
-                    </a>
                   </div>
+                )}
+
+                {(selectedProfessional.whatsapp || selectedProfessional.phone) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleOpenWhatsAppRFQ(
+                        selectedProfessional,
+                        enquiryMessage
+                          ? `${enquiryProjectTitle ? `${enquiryProjectTitle}\n` : ''}${enquiryMessage}`
+                          : undefined
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium border transition-colors ${
+                      activeContactChannel === 'whatsapp'
+                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30'
+                        : 'bg-slate-900 border-slate-800 text-emerald-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    <MessageCircle className="w-3 h-3" />
+                    <span>Open WhatsApp</span>
+                  </button>
+                )}
+
+                {selectedProfessional.email && (
+                  <div className="inline-flex items-center gap-1 rounded-lg bg-slate-900 border border-slate-800 px-2.5 py-1.5 max-w-full">
+                    <a
+                      href={`mailto:${selectedProfessional.email}?subject=${encodeURIComponent(
+                        enquiryProjectTitle || 'Project Enquiry'
+                      )}`}
+                      className={`inline-flex items-center gap-1.5 truncate transition-colors ${
+                        activeContactChannel === 'email'
+                          ? 'text-amber-300 font-medium'
+                          : 'text-slate-200 hover:text-amber-300'
+                      }`}
+                    >
+                      <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{selectedProfessional.email}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          selectedProfessional.email,
+                          `msg-email-${selectedProfessional.id}`,
+                          'email address'
+                        )
+                      }
+                      title="Copy email address"
+                      className="text-slate-400 hover:text-white ml-1 shrink-0"
+                    >
+                      {copiedField === `msg-email-${selectedProfessional.id}` ? (
+                        <Check className="w-3 h-3 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {enquirySentSuccess ? (
+              <div className="py-5 space-y-4 text-xs">
+                <div className="text-center space-y-2">
+                  <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto" />
+                  <h4 className="text-sm font-bold text-white">
+                    RFQ Sent to {selectedProfessional.company || selectedProfessional.name}
+                  </h4>
+                  <p className="text-slate-300 max-w-md mx-auto leading-relaxed">
+                    Your commercial enquiry has been sent directly to {selectedProfessional.name}. Their original contact details remain accessible above, and you can track responses in RFQs &amp; Quotations.
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
-                  {!isEnquiryPassedToPartner(submittedStep1Enquiry) && isOwnerCoordinator && (
-                    <button
-                      id="btn-modal-pass-to-partner"
-                      type="button"
-                      onClick={() => handlePassEnquiryToPartner(submittedStep1Enquiry)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
-                    >
-                      <ArrowRight className="w-3.5 h-3.5" />
-                      <span>Pass to {selectedProfessional.name} Now</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => {
                       setEnquirySentSuccess(false);
-                      setSubmittedStep1Enquiry(null);
                       setSelectedProfessional(null);
                       setEnquiryProjectTitle('');
                       setEnquiryMessage('');
@@ -3941,7 +3878,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     type="button"
                     onClick={() => {
                       setEnquirySentSuccess(false);
-                      setSubmittedStep1Enquiry(null);
                       setSelectedProfessional(null);
                       setEnquiryProjectTitle('');
                       setEnquiryMessage('');
@@ -3955,38 +3891,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               </div>
             ) : (
               <form onSubmit={handleSendEnquirySubmit} className="space-y-3 text-xs">
-                {/* Step 1 Banner: First Tell / Connect to Gouse AI -> Then Pass to Partner */}
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-amber-300">
-                      1. First Connect to Gouse AI · 2. Then Pass to Partner
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Before passing to <strong>{selectedProfessional.name} ({selectedProfessional.company})</strong>, connect with{' '}
-                    <strong>{GOUSE_COORDINATOR.name}</strong> first or submit your scope below for Gouse AI review and partner handoff.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <a
-                      href={`tel:${GOUSE_COORDINATOR.phone.replace(/[^0-9+]/g, '')}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
-                    >
-                      <Phone className="w-3 h-3" />
-                      <span>Call {GOUSE_COORDINATOR.phone}</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenCoordinatorWhatsApp(selectedProfessional)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 text-emerald-300 font-medium transition-colors"
-                    >
-                      <MessageCircle className="w-3 h-3" />
-                      <span>WhatsApp Gouse AI</span>
-                    </button>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      {GOUSE_COORDINATOR.email}
-                    </span>
-                  </div>
-                </div>
 
                 {/* Project BOQ Quick Fill */}
                 {boqItems.length > 0 && (
@@ -4234,7 +4138,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       onChange={(e) => setSendViaWhatsApp(e.target.checked)}
                       className="rounded bg-slate-950 border-slate-700 text-emerald-500"
                     />
-                    <span>Also open pre-filled request on Gouse AI WhatsApp ({GOUSE_COORDINATOR.phone})</span>
+                    <span>Also send pre-filled RFQ via WhatsApp to {selectedProfessional.company || selectedProfessional.name}</span>
                   </label>
                 </div>
 
@@ -4248,7 +4152,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     Cancel
                   </button>
                   <button
-                    id="btn-submit-connect-gouse-first"
+                    id="btn-submit-send-rfq"
                     type="submit"
                     disabled={isSubmittingEnquiry}
                     className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold disabled:opacity-50"
@@ -4256,12 +4160,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     {isSubmittingEnquiry ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Connecting...</span>
+                        <span>Sending...</span>
                       </>
                     ) : (
                       <>
                         <Send className="w-3.5 h-3.5" />
-                        <span>Connect to Gouse AI First</span>
+                        <span>Send Project RFQ</span>
                       </>
                     )}
                   </button>
@@ -4386,103 +4290,82 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 )}
               </div>
 
-              {canDirectContactPartner(inspectedVendor.id) ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                  {inspectedVendor.phone && (
-                    <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-                      <a
-                        href={`tel:${inspectedVendor.phone.replace(/[^0-9+]/g, '')}`}
-                        className="inline-flex items-center gap-1.5 text-slate-200 hover:text-amber-300 tabular-nums truncate"
-                      >
-                        <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>{inspectedVendor.phone}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopyText(
-                            inspectedVendor.phone,
-                            `modal-phone-${inspectedVendor.id}`,
-                            'phone number'
-                          )
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white shrink-0"
-                      >
-                        {copiedField === `modal-phone-${inspectedVendor.id}` ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        <span>Copy</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {inspectedVendor.email && (
-                    <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-                      <a
-                        href={`mailto:${inspectedVendor.email}?subject=Project%20Enquiry`}
-                        className="inline-flex items-center gap-1.5 text-slate-200 hover:text-amber-300 truncate min-w-0"
-                      >
-                        <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{inspectedVendor.email}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopyText(
-                            inspectedVendor.email,
-                            `modal-email-${inspectedVendor.id}`,
-                            'email address'
-                          )
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white shrink-0"
-                      >
-                        {copiedField === `modal-email-${inspectedVendor.id}` ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        <span>Copy</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2">
-                  <div className="font-semibold text-amber-300 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
-                    <span>Connect to Gouse AI First — Then Pass to Partner</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                {inspectedVendor.phone && (
+                  <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => initiateContact(inspectedVendor, 'call')}
+                      className="inline-flex items-center gap-1.5 text-slate-200 hover:text-amber-300 tabular-nums truncate text-left"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>{inspectedVendor.phone}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          inspectedVendor.phone,
+                          `modal-phone-${inspectedVendor.id}`,
+                          'phone number'
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white shrink-0"
+                    >
+                      {copiedField === `modal-phone-${inspectedVendor.id}` ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>Copy</span>
+                    </button>
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Direct partner contact for <strong>{inspectedVendor.company || inspectedVendor.name}</strong> unlocks after you connect with <strong>{GOUSE_COORDINATOR.name}</strong> ({GOUSE_COORDINATOR.phone} · {GOUSE_COORDINATOR.email}) and we pass your request forward.
-                  </p>
-                </div>
-              )}
+                )}
+
+                {inspectedVendor.email && (
+                  <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => initiateContact(inspectedVendor, 'email')}
+                      className="inline-flex items-center gap-1.5 text-slate-200 hover:text-amber-300 truncate min-w-0 text-left"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">{inspectedVendor.email}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          inspectedVendor.email,
+                          `modal-email-${inspectedVendor.id}`,
+                          'email address'
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white shrink-0"
+                    >
+                      {copiedField === `modal-email-${inspectedVendor.id}` ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Footer Actions */}
             <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                {canDirectContactPartner(inspectedVendor.id) ? (
-                  (inspectedVendor.whatsapp || inspectedVendor.phone) && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenWhatsAppRFQ(inspectedVendor)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp Partner</span>
-                    </button>
-                  )
-                ) : (
+                {(inspectedVendor.whatsapp || inspectedVendor.phone) && (
                   <button
                     type="button"
-                    onClick={() => handleOpenCoordinatorWhatsApp(inspectedVendor)}
+                    onClick={() => initiateContact(inspectedVendor, 'whatsapp')}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium whitespace-nowrap"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp Gouse AI First</span>
+                    <span>WhatsApp</span>
                   </button>
                 )}
 
@@ -4517,19 +4400,169 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  const target = inspectedVendor;
-                  setInspectedVendor(null);
-                  openSingleRfqModal(target);
-                }}
+                onClick={() => initiateContact(inspectedVendor, 'rfq')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>
-                  {canDirectContactPartner(inspectedVendor.id)
-                    ? 'Send Project RFQ'
-                    : 'Connect to Gouse AI & Pass'}
-                </span>
+                <span>Send Project RFQ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* GOUSE AI GUIDANCE VERIFICATION GATE MODAL                             */}
+      {/* ===================================================================== */}
+      {pendingContactGate && (
+        <div
+          id="marketplace-gouse-verification-gate"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-amber-500/40 p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400 shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">
+                    Gouse AI Verification Gate
+                  </div>
+                  <h3 className="text-base font-bold text-white mt-0.5">
+                    Connect with &apos;Gouse AI&apos; for Guidance First
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {pendingContactGate.mode === 'broadcast'
+                      ? `Before broadcasting your tender to ${pendingContactGate.vendors?.length || 0} selected partners`
+                      : `Before initiating ${
+                          pendingContactGate.channel === 'whatsapp'
+                            ? 'WhatsApp contact'
+                            : pendingContactGate.channel === 'call'
+                            ? 'a phone call'
+                            : pendingContactGate.channel === 'email'
+                            ? 'an email'
+                            : 'a Project RFQ'
+                        } with ${
+                          pendingContactGate.prof?.company ||
+                          pendingContactGate.prof?.name ||
+                          'this professional'
+                        }`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingContactGate(null);
+                  setGateGouseConnected(false);
+                }}
+                aria-label="Close verification gate"
+                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
+              <p className="text-slate-200 leading-relaxed">
+                Connect with <strong className="text-amber-300">Gouse AI</strong> first for project guidance — validating BOQ scope alignment, regional market rates, payment milestones, and quality benchmarks before engaging external partners.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <a
+                  href={`https://wa.me/${GOUSE_AI_GUIDANCE.whatsappDigits}?text=${encodeURIComponent(
+                    `Hello Gouse AI, I need guidance before contacting ${
+                      pendingContactGate.mode === 'broadcast'
+                        ? `${pendingContactGate.vendors?.length || 0} marketplace partners`
+                        : `${pendingContactGate.prof?.company || pendingContactGate.prof?.name}`
+                    } regarding ${activeProject?.name || 'my project'}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setGateGouseConnected(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp Gouse AI</span>
+                </a>
+
+                <a
+                  href={`tel:${GOUSE_AI_GUIDANCE.phone.replace(/[^0-9+]/g, '')}`}
+                  onClick={() => setGateGouseConnected(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-100 font-medium transition-colors tabular-nums"
+                >
+                  <Phone className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Call {GOUSE_AI_GUIDANCE.phone}</span>
+                </a>
+
+                <a
+                  href={`mailto:${GOUSE_AI_GUIDANCE.email}?subject=${encodeURIComponent(
+                    `Gouse AI Guidance Request — ${
+                      pendingContactGate.prof?.company ||
+                      pendingContactGate.prof?.name ||
+                      'Marketplace Partner'
+                    }`
+                  )}`}
+                  onClick={() => setGateGouseConnected(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Email Gouse AI</span>
+                </a>
+
+                {onNavigateToGouseAI && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingContactGate(null);
+                      setGateGouseConnected(false);
+                      onNavigateToGouseAI();
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-medium transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Ask Gouse AI Agent</span>
+                  </button>
+                )}
+              </div>
+
+              {gateGouseConnected && (
+                <div className="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    Gouse AI connection initiated. Click confirm below to proceed to the message interface.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs text-slate-300 flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                Once confirmed, the professional&apos;s original phone, WhatsApp, email, and firm details will stay accessible directly inside the message interface.
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingContactGate(null);
+                  setGateGouseConnected(false);
+                }}
+                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                id="btn-confirm-gouse-gate"
+                type="button"
+                onClick={handleConfirmVerificationGate}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Confirm &amp; Open Message Interface</span>
               </button>
             </div>
           </div>

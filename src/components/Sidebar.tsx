@@ -28,6 +28,7 @@ import {
   ClipboardList,
   Sofa,
   Lock,
+  Presentation,
 } from 'lucide-react';
 import { TabType } from './Navigation';
 import { StudioToolkitTab } from './StudioToolkitModal';
@@ -56,6 +57,7 @@ interface SidebarProps {
   onOpenClientPortal: () => void;
   onOpenStudioToolkit?: (tab?: StudioToolkitTab) => void;
   onOpenNaturalVoiceChat?: () => void;
+  onOpenPresentation?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -74,13 +76,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenClientPortal,
   onOpenStudioToolkit,
   onOpenNaturalVoiceChat,
+  onOpenPresentation,
 }) => {
   const { currentTheme, setIsSettingsOpen } = useTheme();
   const {
     user,
     users,
     canAccessProfile,
-    hasBoqAccess,
+    hasFullPlatformAccess,
     getTrialStatus,
     switchUser,
     logout,
@@ -236,7 +239,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
-            const isBoqLocked = item.id === 'boq' && !hasBoqAccess(user);
+            const isFullPlatformTab = item.id !== 'projects' && item.id !== 'marketplace';
+            const isLocked = isFullPlatformTab && !hasFullPlatformAccess(user);
             return (
               <button
                 key={item.id}
@@ -257,8 +261,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   style={isActive ? { color: currentTheme.colors['400'] } : undefined}
                 />
                 {!isCollapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
-                {!isCollapsed && isBoqLocked && (
-                  <span title="BOQ Pro License Required (Gouse AI Lifetime Free)" className="shrink-0">
+                {!isCollapsed && isLocked && (
+                  <span title="Full Platform Pro Required (Not in 3-Month Trial · Gouse AI Lifetime Free)" className="shrink-0">
                     <Lock className="w-3 h-3 text-amber-400" />
                   </span>
                 )}
@@ -282,6 +286,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : activeTab === item.id;
             const isBrokerLocked =
               item.id === 'broker' && !isFreeProfile(user) && !isZeroBrokerRole(user?.role);
+            const isSocialLocked = item.id === 'social' && !hasFullPlatformAccess(user);
             return (
               <button
                 key={item.id}
@@ -304,9 +309,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {!isCollapsed && (
                   <span className="truncate flex-1 text-left">{item.label}</span>
                 )}
-                {!isCollapsed && isBrokerLocked && (
+                {!isCollapsed && (isBrokerLocked || isSocialLocked) && (
                   <span
-                    title="Separate Zero-Broker Login required (Gouse AI enters without login)"
+                    title={
+                      isBrokerLocked
+                        ? 'Separate Zero-Broker Login required (Gouse AI enters without login)'
+                        : 'Full Platform Pro Required (Not in 3-Month Trial · Gouse AI Lifetime Free)'
+                    }
                     className="shrink-0"
                   >
                     <Lock className="w-3 h-3 text-amber-400" />
@@ -315,6 +324,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             );
           })}
+          {onOpenPresentation && (
+            <button
+              id="btn-sidebar-presentation"
+              type="button"
+              onClick={() => {
+                onOpenPresentation();
+                onCloseMobile();
+              }}
+              title={isCollapsed ? 'Platform Presentation (PPT)' : undefined}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 border border-transparent transition-colors whitespace-nowrap ${
+                isCollapsed ? 'justify-center' : ''
+              }`}
+            >
+              <Presentation className="w-4 h-4 shrink-0 text-amber-400" />
+              {!isCollapsed && (
+                <span className="truncate flex-1 text-left">Platform Deck (PPT)</span>
+              )}
+              {!isCollapsed && !hasFullPlatformAccess(user) && (
+                <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+              )}
+            </button>
+          )}
         </div>
 
         {/* Studio Tools */}
@@ -340,7 +371,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <Compass className="w-4 h-4 shrink-0 text-amber-400" />
-                {!isCollapsed && <span className="truncate">Site Feasibility &amp; Yield</span>}
+                {!isCollapsed && <span className="truncate flex-1 text-left">Site Feasibility &amp; Yield</span>}
+                {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
               </button>
 
               <button
@@ -356,7 +388,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <ClipboardList className="w-4 h-4 shrink-0 text-cyan-400" />
-                {!isCollapsed && <span className="truncate">RFIs &amp; Change Orders</span>}
+                {!isCollapsed && <span className="truncate flex-1 text-left">RFIs &amp; Change Orders</span>}
+                {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
               </button>
 
               <button
@@ -372,7 +405,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <Calculator className="w-4 h-4 shrink-0 text-emerald-400" />
-                {!isCollapsed && <span className="truncate">Engineering &amp; Carbon</span>}
+                {!isCollapsed && <span className="truncate flex-1 text-left">Engineering &amp; Carbon</span>}
+                {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
               </button>
 
               <button
@@ -388,7 +422,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <Wand2 className="w-4 h-4 shrink-0 text-amber-400" />
-                {!isCollapsed && <span className="truncate">Render, Translate &amp; Dossier</span>}
+                {!isCollapsed && <span className="truncate flex-1 text-left">Render, Translate &amp; Dossier</span>}
+                {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
               </button>
 
               <button
@@ -404,7 +439,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <Cpu className="w-4 h-4 shrink-0 text-cyan-400" />
-                {!isCollapsed && <span className="truncate">Smart Building (SKA IoT)</span>}
+                {!isCollapsed && <span className="truncate flex-1 text-left">Smart Building (SKA IoT)</span>}
+                {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
               </button>
             </>
           )}
@@ -423,7 +459,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <AudioWaveform className="w-4 h-4 shrink-0 text-emerald-400" />
-              {!isCollapsed && <span className="truncate">Natural Voice Chat</span>}
+              {!isCollapsed && <span className="truncate flex-1 text-left">Natural Voice Chat</span>}
+              {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
             </button>
           )}
 
@@ -440,7 +477,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <Workflow className="w-4 h-4 shrink-0 text-slate-400" />
-            {!isCollapsed && <span className="truncate">CAD Workflow Engine</span>}
+            {!isCollapsed && <span className="truncate flex-1 text-left">CAD Workflow Engine</span>}
+            {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
           </button>
 
           <button
@@ -456,7 +494,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <Camera className="w-4 h-4 shrink-0 text-slate-400" />
-            {!isCollapsed && <span className="truncate">Site Camera Audit</span>}
+            {!isCollapsed && <span className="truncate flex-1 text-left">Site Camera Audit</span>}
+            {!isCollapsed && !hasFullPlatformAccess(user) && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
           </button>
         </div>
 
@@ -555,7 +594,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         const isCurrent = u.id === user.id;
                         const free = isFreeProfile(u);
                         const unlocked = canAccessProfile(u);
-                        const boqOk = hasBoqAccess(u);
+                        const fullOk = hasFullPlatformAccess(u);
                         return (
                           <button
                             key={u.id}
@@ -590,10 +629,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                             ) : free ? (
                               <span className="text-[10px] font-mono text-emerald-400 shrink-0">Free</span>
-                            ) : boqOk ? (
+                            ) : fullOk ? (
                               <span className="text-[10px] font-mono text-amber-300 shrink-0">Pro</span>
                             ) : unlocked ? (
-                              <span className="text-[10px] font-mono text-sky-400 shrink-0">6-Mo</span>
+                              <span className="text-[10px] font-mono text-sky-400 shrink-0">3-Mo</span>
                             ) : (
                               <Lock className="w-3 h-3 text-amber-400 shrink-0" />
                             )}

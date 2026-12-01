@@ -57,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { currentTheme, isSettingsOpen, setIsSettingsOpen } = useTheme();
   const {
     user,
-    hasBoqAccess,
+    hasFullPlatformAccess,
     getTrialStatus,
     openLoginModal,
     openSubscriptionModal,
@@ -86,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const userIsFree = isFreeProfile(user);
-  const userHasBoq = hasBoqAccess(user);
+  const userHasFullPlatform = hasFullPlatformAccess(user);
   const trialStatus = getTrialStatus(user);
 
   return (
@@ -170,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </span>
                   <span
                     className={`text-[10px] font-mono ${
-                      userIsFree ? 'text-emerald-400' : userHasBoq ? 'text-amber-400' : 'text-sky-400'
+                      userIsFree ? 'text-emerald-400' : userHasFullPlatform ? 'text-amber-400' : 'text-sky-400'
                     }`}
                   >
                     {trialStatus.statusLabel}
@@ -215,17 +215,17 @@ export const Header: React.FC<HeaderProps> = ({
                       {userIsFree ? (
                         <span className="text-emerald-400 font-semibold flex items-center gap-1">
                           <ShieldCheck className="w-3 h-3" />
-                          <span>Gouse AI · Lifetime Free (Full Access)</span>
+                          <span>Gouse AI · Lifetime Free (Full Platform)</span>
                         </span>
-                      ) : userHasBoq ? (
+                      ) : userHasFullPlatform ? (
                         <span className="text-amber-400 font-semibold flex items-center gap-1">
                           <Crown className="w-3 h-3" />
-                          <span>BOQ &amp; Pro License Active</span>
+                          <span>Full Platform Pro Active</span>
                         </span>
                       ) : (
                         <span className="text-sky-400 font-semibold flex items-center gap-1">
                           <ShieldCheck className="w-3 h-3" />
-                          <span>{trialStatus.statusLabel} · BOQ Paid</span>
+                          <span>{trialStatus.statusLabel} · Full Platform Paid</span>
                         </span>
                       )}
                     </div>
@@ -274,7 +274,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <span>Switch Account &amp; Access</span>
                   </button>
 
-                  {!userHasBoq && (
+                  {!userHasFullPlatform && (
                     <button
                       type="button"
                       onClick={() => {
@@ -284,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors"
                     >
                       <Crown className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Unlock BOQ &amp; Estimate (₹1,500/yr)</span>
+                      <span>Unlock Full Platform (₹1,500/yr)</span>
                     </button>
                   )}
 

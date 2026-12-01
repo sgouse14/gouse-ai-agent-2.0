@@ -175,7 +175,7 @@ function saveCredentialHash(email: string, hash: string): void {
 }
 
 export const FREE_PROFILE_ID = 'user-gouse-01';
-export const TRIAL_DAYS = 180; // 6-month free trial for non-Gouse studio members (BOQ excluded)
+export const TRIAL_DAYS = 90; // 3-month free trial for non-Gouse studio members (Full Platform excluded)
 export const TRIAL_STORAGE_KEY = 'gouse_ai_trial_starts_v1';
 export const ZERO_BROKER_ROLES: UserRole[] = ['property_owner', 'tenant', 'broker_agent'];
 
@@ -256,6 +256,7 @@ interface AuthContextType {
   hasPaidLicense: boolean;
   users: UserProfile[];
   canAccessProfile: (profile: Pick<UserProfile, 'id' | 'email'> & { role?: UserRole }) => boolean;
+  hasFullPlatformAccess: (profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null) => boolean;
   hasBoqAccess: (profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null) => boolean;
   getTrialStatus: (profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null) => TrialStatusInfo;
   login: (email: string, password?: string) => Promise<AuthActionResult>;
@@ -334,7 +335,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const [hasPaidLicense, setHasPaidLicense] = useState<boolean>(() => readPaidLicenseStatus());
 
-  // Seed 6-month trial start dates for existing studio users if not yet recorded
+  // Seed 3-month trial start dates for existing studio users if not yet recorded
   useEffect(() => {
     users.forEach((u) => {
       if (!isFreeProfile(u) && !isZeroBrokerRole(u.role) && !isClientRole(u.role)) {
@@ -405,7 +406,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isExpired: false,
         daysRemaining: daysRemaining || 365,
         endsAt: new Date(endMs).toISOString(),
-        statusLabel: 'Pro & BOQ Active',
+        statusLabel: 'Full Platform Pro',
       };
     }
 
@@ -415,14 +416,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       isExpired: !isTrialActive,
       daysRemaining,
       endsAt: new Date(endMs).toISOString(),
-      statusLabel: isTrialActive ? `6-Mo Trial (${daysRemaining}d left)` : 'Trial Ended',
+      statusLabel: isTrialActive ? `3-Mo Trial (${daysRemaining}d left)` : 'Trial Ended',
     };
   };
 
-  // BOQ & Estimation is NEVER free for non-Gouse accounts unless Pro License is purchased
-  const hasBoqAccess = (profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null): boolean => {
+  // Full Platform access is NOT included in the 3-Month Free Trial for non-Gouse accounts unless Pro License is purchased.
+  // Gouse AI (sgouse14@gmail.com) retains Lifetime Free access across the entire platform.
+  const hasFullPlatformAccess = (
+    profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null
+  ): boolean => {
     if (!profile) return false;
     return isFreeProfile(profile) || hasPaidLicense;
+  };
+
+  // BOQ & Estimation shares the Full Platform Pro / Gouse AI Lifetime Free entitlement
+  const hasBoqAccess = (profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null): boolean => {
+    return hasFullPlatformAccess(profile);
   };
 
   // Current active user - defaults to null until explicitly signed in
@@ -554,7 +563,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return {
         success: false,
         requiresUpgrade: true,
-        error: `Your 6-month free trial for ${matched.name} has ended. Activate Pro License (₹1,500/yr) or sign in as Gouse AI (Lifetime Free).`,
+        error: `Your 3-month free trial for ${matched.name} has ended. Full Platform requires a Pro License (₹1,500/yr) — or sign in as Gouse AI (Lifetime Free).`,
       };
     }
 
@@ -994,7 +1003,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return {
         success: false,
         requiresUpgrade: true,
-        error: `${target.name}'s 6-month trial ended. Activate Pro License (₹1,500/yr) or use Gouse AI (Lifetime Free).`,
+        error: `${target.name}'s 3-month trial ended. Activate Full Platform Pro License (₹1,500/yr) or use Gouse AI (Lifetime Free).`,
       };
     }
     if (!isFreeProfile(target)) {
@@ -1036,7 +1045,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return {
         success: false,
         requiresUpgrade: true,
-        error: `${target.name}'s 6-month free trial ended. Activate Pro License (₹1,500/yr) or sign in as Gouse AI (Lifetime Free).`,
+        error: `${target.name}'s 3-month free trial ended. Activate Full Platform Pro License (₹1,500/yr) or sign in as Gouse AI (Lifetime Free).`,
       };
     }
     if (!isFreeProfile(target)) {
@@ -1063,6 +1072,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         hasPaidLicense,
         users,
         canAccessProfile,
+        hasFullPlatformAccess,
         hasBoqAccess,
         getTrialStatus,
         login,
