@@ -6,6 +6,8 @@ import { empFullProtectionEngine } from './empFullProtectionEngine.ts';
 import { gousiyaFullProtectionEngine } from './gousiyaFullProtectionEngine.ts';
 import { communicationFullProtectionEngine } from './communicationFullProtectionEngine.ts';
 import { secureBackupFullEngine } from './secureBackupFullEngine.ts';
+import { recoveryFullProtectionEngine } from './recoveryFullProtectionEngine.ts';
+import { cyberSentinelMasterEngine } from './cyberSentinelMasterEngine.ts';
 import { createApplicationSecurityMiddleware } from './applicationSecurity.ts';
 
 function isOperatorSecretAuthorized(headerValue: string | undefined): boolean {
@@ -53,6 +55,7 @@ export function createSaqlainDefenseRouter(options: {
   gousiyaEngine?: typeof gousiyaFullProtectionEngine;
   communicationEngine?: typeof communicationFullProtectionEngine;
   backupEngine?: typeof secureBackupFullEngine;
+  recoveryEngine?: typeof recoveryFullProtectionEngine;
   firebaseGuard?: RequestHandler;
 } = {}) {
   const router = express.Router();
@@ -61,6 +64,7 @@ export function createSaqlainDefenseRouter(options: {
   const gousiyaEngine = options.gousiyaEngine ?? gousiyaFullProtectionEngine;
   const communicationEngine = options.communicationEngine ?? communicationFullProtectionEngine;
   const backupEngine = options.backupEngine ?? secureBackupFullEngine;
+  const recoveryEngine = options.recoveryEngine ?? recoveryFullProtectionEngine;
   const firebaseGuard = options.firebaseGuard ?? createApplicationSecurityMiddleware();
 
   const authorizeOperator: RequestHandler = (req, res, next) => {
@@ -73,6 +77,24 @@ export function createSaqlainDefenseRouter(options: {
 
   router.get('/posture', authorizeOperator, (_req, res) => {
     res.json(engine.getPosture());
+  });
+
+  router.get('/master-posture', authorizeOperator, async (_req, res) => {
+    const masterPosture = await cyberSentinelMasterEngine.evaluateMasterPostureAsync();
+    const wafPosture = engine.getPosture();
+    res.json({
+      ...masterPosture,
+      wafMetrics: wafPosture.metrics,
+      quarantinedIpsCount: wafPosture.quarantinedIps.length,
+    });
+  });
+
+  router.get('/protected-surfaces', authorizeOperator, (_req, res) => {
+    res.json({
+      surfaces: cyberSentinelMasterEngine.getProtectedSurfaces(),
+      futureRoutesAutoProtected: true,
+      checkedAt: new Date().toISOString(),
+    });
   });
 
   router.post('/scan-payload', authorizeOperator, (req, res) => {
@@ -322,6 +344,55 @@ export function createSaqlainDefenseRouter(options: {
     backupEngine.clearTamperHold(actorId);
     const posture = await backupEngine.evaluatePostureAsync();
     engine.setCachedBackupStatus(posture.status, posture.checkedAt, posture.cycleAgeMinutes);
+    res.json(posture);
+  });
+
+  // ── Full Advanced Recovery Agent Endpoints ────────────────────────────────
+
+  router.get('/recovery-posture', authorizeOperator, async (_req, res) => {
+    const posture = await recoveryEngine.evaluatePostureAsync();
+    engine.setCachedRecoveryStatus(posture.status, posture.checkedAt);
+    res.json(posture);
+  });
+
+  router.post('/recovery-rehearse', authorizeOperator, async (req, res) => {
+    try {
+      const sourceRaw = typeof req.body?.sourceSnapshotDirectory === 'string' ? req.body.sourceSnapshotDirectory : '';
+      const stagingRaw = typeof req.body?.stagingRoot === 'string' ? req.body.stagingRoot : '';
+      const projectId = typeof req.body?.projectId === 'string' ? req.body.projectId.trim() : 'gouse-ai';
+      const safeSource = validateAllowedVaultPath(sourceRaw);
+      const safeStaging = stagingRaw.trim() ? validateAllowedVaultPath(stagingRaw) : undefined;
+
+      const entry = await recoveryEngine.runProtectedRecoveryRehearsal({
+        sourceSnapshotDirectory: safeSource,
+        stagingRoot: safeStaging,
+        recoveryAgentId: 'saq-recovery-primary',
+        projectId,
+      });
+      const posture = await recoveryEngine.evaluatePostureAsync();
+      engine.setCachedRecoveryStatus(posture.status, posture.checkedAt);
+      res.status(entry.decision === 'VERIFIED' ? 200 : 422).json(entry);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Unable to execute protected recovery rehearsal.' });
+    }
+  });
+
+  router.post('/recovery-sweep-staging', authorizeOperator, async (req, res) => {
+    try {
+      const rawRoot = typeof req.body?.stagingRoot === 'string' ? req.body.stagingRoot : '';
+      const safeRoot = rawRoot.trim() ? validateAllowedVaultPath(rawRoot) : undefined;
+      const report = await recoveryEngine.sweepStagingVaultIntegrity(safeRoot);
+      res.status(report.tamperDetected ? 422 : 200).json(report);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Unable to sweep recovery staging vault.' });
+    }
+  });
+
+  router.post('/recovery-clear-hold', authorizeOperator, async (req, res) => {
+    const actorId = req.saqlainIdentity?.uid || 'operator';
+    recoveryEngine.clearTamperHold(actorId);
+    const posture = await recoveryEngine.evaluatePostureAsync();
+    engine.setCachedRecoveryStatus(posture.status, posture.checkedAt);
     res.json(posture);
   });
 

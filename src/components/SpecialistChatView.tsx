@@ -72,9 +72,13 @@ import {
   DollarSign,
   Clock,
   Atom,
+  Briefcase,
+  Lock,
 } from 'lucide-react';
 import { SpecialistType, ChatMessage, Project, BOQItem, AgentAction } from '../types';
-import { SuperAgentCommandCenter } from './SuperAgentCommandCenter';
+import { SuperAgentCommandCenter, SuperAgentRole } from './SuperAgentCommandCenter';
+import { AgentOfficeWorkstation } from './AgentOfficeWorkstation';
+import { ProblemSolverWorkspace } from './ProblemSolverWorkspace';
 
 export interface ArchitecturalProblem {
   id: string;
@@ -1390,43 +1394,17 @@ interface LanguageConfig {
 }
 
 const VOICE_LANGUAGES: LanguageConfig[] = [
-  // System Auto
-  { code: 'auto', name: 'Auto-Detect', native: '🌐 Auto-Detect', region: 'System' },
-
-  // Indian Regional & National
+  { code: 'auto', name: 'Auto (Hindi · English · Kannada)', native: 'Auto (Hindi · English · Kannada)', region: 'System' },
   { code: 'en-IN', name: 'English (India)', native: 'English (India)', region: 'India' },
-  { code: 'hi-IN', name: 'Hindi', native: 'हिन्दी', region: 'India' },
-  { code: 'te-IN', name: 'Telugu', native: 'తెలుగు', region: 'India' },
-  { code: 'ta-IN', name: 'Tamil', native: 'தமிழ்', region: 'India' },
-  { code: 'kn-IN', name: 'Kannada', native: 'ಕನ್ನಡ', region: 'India' },
-  { code: 'ml-IN', name: 'Malayalam', native: 'മലയാളം', region: 'India' },
-  { code: 'mr-IN', name: 'Marathi', native: 'मराठी', region: 'India' },
-  { code: 'gu-IN', name: 'Gujarati', native: 'ગુજરાતી', region: 'India' },
-  { code: 'bn-IN', name: 'Bengali', native: 'বাংলা', region: 'India' },
-  { code: 'pa-IN', name: 'Punjabi', native: 'ਪੰਜਾਬੀ', region: 'India' },
-  { code: 'ur-IN', name: 'Urdu', native: 'اردو', region: 'India' },
-  { code: 'or-IN', name: 'Odia', native: 'ଓଡ଼ିଆ', region: 'India' },
-
-  // Global International
-  { code: 'en-US', name: 'English (US)', native: 'English (US)', region: 'International' },
-  { code: 'ar-SA', name: 'Arabic', native: 'العربية', region: 'International' },
-  { code: 'es-ES', name: 'Spanish', native: 'Español', region: 'International' },
-  { code: 'fr-FR', name: 'French', native: 'Français', region: 'International' },
-  { code: 'de-DE', name: 'German', native: 'Deutsch', region: 'International' },
-  { code: 'it-IT', name: 'Italian', native: 'Italiano', region: 'International' },
-  { code: 'pt-BR', name: 'Portuguese', native: 'Português', region: 'International' },
-  { code: 'ru-RU', name: 'Russian', native: 'Русский', region: 'International' },
-  { code: 'ja-JP', name: 'Japanese', native: '日本語', region: 'International' },
-  { code: 'ko-KR', name: 'Korean', native: '한국어', region: 'International' },
-  { code: 'zh-CN', name: 'Chinese (Simplified)', native: '简体中文', region: 'International' },
-  { code: 'tr-TR', name: 'Turkish', native: 'Türkçe', region: 'International' },
-  { code: 'id-ID', name: 'Indonesian', native: 'Bahasa Indonesia', region: 'International' },
+  { code: 'hi-IN', name: 'Hindi', native: 'हिन्दी (Hindi)', region: 'India' },
+  { code: 'kn-IN', name: 'Kannada', native: 'ಕನ್ನಡ (Kannada)', region: 'India' },
+  { code: 'trilingual', name: 'Hindi + English + Kannada', native: 'हिन्दी · English · ಕನ್ನಡ', region: 'India' },
 ];
 
 const QUICK_PROMPTS = [
   'Gouse AI Specialist give power operation himself: work transel, alert price, and do everything automatic like an agent.',
   '🚨 Trigger live wholesale material price alert watchdog (JSW Cement ₹375, Bharati Cement ₹370, Steel ₹67,800/MT).',
-  '🌐 Work Transel: Translate project specifications, BOQ rates, and site work orders into Telugu, Hindi, Urdu, Tamil, and English.',
+  '🌐 Work Transel: Translate project specifications, BOQ rates, and site work orders into Hindi, English, and Kannada.',
   'ADD JSW CEMENT: Add JSW Cement Concreel HD (Green PSC) to BOQ schedule',
   'Audit structural specifications for JSW Cement (Concreel HD) and Bharati Cement vs market benchmarks.',
   'How do Google Gemini and OpenAI ChatGPT integrate in Gouse AI Specialist to audit our CAD drawings and structural steel?',
@@ -1457,8 +1435,8 @@ const AGENT_WORKFLOWS = [
   {
     title: 'Work Transel Multilingual',
     icon: '🌐',
-    tag: 'Civil Translator',
-    prompt: 'Gouse AI Specialist, activate Work Transel engine: translate our project structural specifications, BOQ, and site notes into Telugu, Hindi, Urdu, and English.',
+    tag: 'Hindi · English · Kannada',
+    prompt: 'Gouse AI Specialist, activate Work Transel engine: translate our project structural specifications, BOQ, and site notes into Hindi, English, and Kannada.',
   },
   {
     title: 'JSW Cement & Green PSC',
@@ -1539,7 +1517,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
   onOpenNaturalVoiceChat,
 }) => {
   const [selectedSpecialist, setSelectedSpecialist] = useState<SpecialistType>('general');
-  const [selectedLanguage, setSelectedLanguage] = useState('en-IN');
+  const [selectedLanguage, setSelectedLanguage] = useState('auto');
   const [selectedEngine, setSelectedEngine] = useState<'gemini' | 'hydrogen' | 'chatgpt' | 'hybrid'>('gemini');
   const [inputMessage, setInputMessage] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -1675,12 +1653,14 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
   }, [inputMessage]);
 
   // Architecture GUI Problem Solver & Visual Canvas State
-  const [studioTab, setStudioTab] = useState<'super_agent' | 'gui_solver' | 'cad_canvas' | 'agent_mesh' | 'chat_voice'>('super_agent');
+  const [studioTab, setStudioTab] = useState<'super_agent' | 'office_workstation' | 'gui_solver'>('super_agent');
+  const [officeLaunchContext, setOfficeLaunchContext] = useState<{
+    deskId?: Exclude<SuperAgentRole, 'auto_orchestrate'>;
+    prompt: string;
+    nonce: number;
+  } | null>(null);
   const [problems, setProblems] = useState<ArchitecturalProblem[]>(INITIAL_ARCHITECTURAL_PROBLEMS);
   const [selectedProblemId, setSelectedProblemId] = useState<string>(INITIAL_ARCHITECTURAL_PROBLEMS[0].id);
-  const [problemCategoryFilter, setProblemCategoryFilter] = useState<string>('all');
-  const [problemSeverityFilter, setProblemSeverityFilter] = useState<string>('all');
-  const [comparisonMode, setComparisonMode] = useState<'before' | 'after' | 'split'>('after');
   const [cadZoom, setCadZoom] = useState<number>(1.0);
   const [isScanningAgents, setIsScanningAgents] = useState(false);
   const [canvasLayers, setCanvasLayers] = useState({
@@ -2100,9 +2080,6 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
   ]);
 
   const unresolvedCount = problems.filter((p) => !p.isResolved).length;
-  const criticalCount = problems.filter((p) => !p.isResolved && p.severity === 'critical').length;
-  const warningCount = problems.filter((p) => !p.isResolved && p.severity === 'warning').length;
-  const optimizationCount = problems.filter((p) => !p.isResolved && p.severity === 'optimization').length;
 
   const handleResolveProblem = (problemId: string) => {
     const prob = problems.find((p) => p.id === problemId);
@@ -2223,15 +2200,68 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
     });
   };
 
-  const handleConsultGouseAiOnProblem = (prob: ArchitecturalProblem) => {
-    setStudioTab('chat_voice');
-    setInputMessage(`Gouse AI, detail the engineering methodology and IS/NBC code calculations required to solve: "${prob.title}" at ${prob.location}.`);
+  const handleReopenProblem = (problemId: string) => {
+    const prob = problems.find((p) => p.id === problemId);
+    if (!prob || !prob.isResolved) return;
+    setProblems((prev) =>
+      prev.map((p) => (p.id === problemId ? { ...p, isResolved: false } : p))
+    );
+    setToastNotification({
+      message: `Reopened "${prob.title}" for re-engineering review.`,
+      type: 'info',
+    });
   };
 
-  const handleInspectOnCad = (prob: ArchitecturalProblem) => {
-    setSelectedProblemId(prob.id);
-    setCanvasSelectedZone(prob.id);
-    setStudioTab('cad_canvas');
+  const handleResetProblems = () => {
+    setProblems(INITIAL_ARCHITECTURAL_PROBLEMS);
+    setSelectedProblemId(INITIAL_ARCHITECTURAL_PROBLEMS[0].id);
+    setToastNotification({
+      message: 'Problem Solver workspace reset to baseline project issues.',
+      type: 'info',
+    });
+  };
+
+  const handleAddProblem = (newProb: ArchitecturalProblem) => {
+    setProblems((prev) => {
+      const exists = prev.some((p) => p.id === newProb.id);
+      if (exists) return prev.map((p) => (p.id === newProb.id ? newProb : p));
+      return [newProb, ...prev];
+    });
+    setSelectedProblemId(newProb.id);
+  };
+
+  const mapProblemCategoryToDesk = (
+    category: ArchitecturalProblem['category']
+  ): Exclude<SuperAgentRole, 'auto_orchestrate'> => {
+    switch (category) {
+      case 'bylaws':
+      case 'fire_egress':
+        return 'compliance';
+      case 'structural':
+      case 'seismic':
+      case 'vastu':
+        return 'architect';
+      case 'bioclimatic':
+      case 'rainwater':
+        return 'mep_solar';
+      case 'boq':
+      default:
+        return 'boq_qs';
+    }
+  };
+
+  const openAgentOfficeWithContext = (
+    deskId?: Exclude<SuperAgentRole, 'auto_orchestrate'>,
+    prompt?: string
+  ) => {
+    if (deskId || prompt) {
+      setOfficeLaunchContext({
+        deskId,
+        prompt: prompt || '',
+        nonce: Date.now(),
+      });
+    }
+    setStudioTab('office_workstation');
   };
 
   const handleRunAgentDeepScan = () => {
@@ -2272,7 +2302,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
 - ⚡ **4-Stage Platform Engine**: CAD ingestion & net area extraction, gatekeeper compliance, BOQ population, and IS material consumption takeoffs (System Rating: 9.8/10)
 - 🧠 **Transparent Chain-of-Thought Reasoning**: Live architectural tools (IS 456 Structural Rules, NBC 2016 Code Engine, IS 1200 SMM Auditor, Market Pricing Benchmark)
 - 📋 **Concrete 1-Click Action Proposals**: Execute BOQ adjustments or launch the Nambike Nakshe 2.0 engine directly
-- 🎙️ **Multi-lingual Voice Dialogue**: 25+ regional & global languages supported.`,
+- 🎙️ **Trilingual Voice & Chat**: Talk naturally with all Gouse AI agents in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).`,
       timestamp: new Date().toISOString(),
       specialist: 'general',
       language: 'en-IN',
@@ -2865,7 +2895,10 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
     if (SpeechRecognition) {
       try {
         const recognition = new SpeechRecognition();
-        recognition.lang = selectedLanguage === 'auto' ? navigator.language || 'en-IN' : selectedLanguage;
+        recognition.lang =
+          selectedLanguage === 'auto' || selectedLanguage === 'trilingual'
+            ? 'en-IN'
+            : selectedLanguage;
         recognition.interimResults = true;
         recognition.continuous = false;
 
@@ -3082,9 +3115,9 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
       qLower.includes('agent team');
 
     if (isAgentWorkfaceRequest) {
-      setStudioTab('agent_mesh');
+      setStudioTab('office_workstation');
       setToastNotification({
-        message: '🤖 Loaded Gouse AI Autonomous Agent Workface & Multi-Agent Mesh!',
+        message: 'Loaded Gouse AI Agent Office Workstation!',
         type: 'success',
       });
     }
@@ -3198,7 +3231,7 @@ Gouse AI Specialist is now empowered with **Full Autonomous Self-Operating Autho
 - **Automated Contingency Locking**: Autonomously reserves and locks a **7.5% contingency buffer** to mitigate statutory deviations and wholesale price shocks.
 
 #### 2. 🌐 Multilingual Translation & Site Work Transfer Engine ("Work Transel")
-- **Full Regional & Technical Translation**: Translates complex structural notes, CAD room dimensions, BOQ rate cards, and site execution checklists into **Telugu (తెలుగు)**, **Hindi (हिंदी)**, **Urdu (اردو)**, **Tamil (தமிழ்)**, **Kannada (ಕನ್ನಡ)**, and **English**.
+- **Hindi, English & Kannada Translation**: Translates structural notes, CAD room dimensions, BOQ rate cards, and site execution checklists across **Hindi (हिन्दी)**, **English**, and **Kannada (ಕನ್ನಡ)**.
 - **Domain-Specific Preservation**: Preserves IS engineering terminology (M25 mix, Fe550D rebar, slump test, curing periods, clear cover) while translating explanations for masons, bar-benders, contractors, and clients.
 - **Work Transfer Slips**: Auto-generates bilingual material delivery notes, vendor purchase requisitions, and site transfer vouchers with zero manual effort.
 
@@ -3378,199 +3411,97 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
         </div>
       )}
 
-      {/* Executive Header */}
+      {/* Clean Atelier Command Header */}
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400">
-            <span className="text-amber-400 font-medium">Gouse AI Specialist</span>
+            <span className="text-amber-400 font-semibold">Gouse AI Super Agent</span>
             <span aria-hidden="true">·</span>
-            <span>Gemini 4 Hydrogen &amp; 3.8 Flash</span>
+            <span>{activeProject.name}</span>
             <span aria-hidden="true">·</span>
-            <span>25+ Languages</span>
+            <span className="tabular-nums">
+              {(activeProject.builtUpAreaSqFt || 3500).toLocaleString('en-IN')} sq.ft
+            </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-            Autonomous Architectural Specialist
+            Gouse AI Architectural Studio
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Consult across structural, bylaw, bioclimatic, and QS disciplines with transparent tool execution and direct BOQ sync.
+          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
+            Ask once to optimize BOQ costs, open your private Agent Office briefing, or resolve architectural and IS/NBC issues.
           </p>
         </div>
 
-        {/* Global Voice & Audio Controls & CAD Workflow Quick Launch */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        {/* Focused Primary Actions */}
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
           {onOpenWorkflowEngine && (
             <button
               id="btn-agent-open-gouse-ai-agent"
               type="button"
               onClick={onOpenWorkflowEngine}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition bg-slate-950 border-slate-800 text-amber-300 hover:border-amber-500/40 hover:text-white whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-medium transition bg-slate-950 border-slate-800 text-slate-200 hover:border-amber-500/40 hover:text-white whitespace-nowrap shrink-0"
               title="Open 4-Stage CAD & BOQ Workflow Engine"
             >
               <Zap className="w-3.5 h-3.5 text-amber-400" />
-              <span>CAD Workflow Engine</span>
+              <span>CAD Workflow</span>
             </button>
           )}
 
-          {/* Hands-Free Auto-Speak Toggle */}
           <button
-            id="toggle-auto-speak"
+            id="btn-header-open-agent-office"
             type="button"
-            onClick={() => setAutoSpeakEnabled(!autoSpeakEnabled)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono transition ${
-              autoSpeakEnabled
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-semibold shadow-sm'
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-            }`}
-            title="Automatically read aloud replies when generated"
+            onClick={() => openAgentOfficeWithContext()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition bg-amber-500 hover:bg-amber-400 text-slate-950 whitespace-nowrap shrink-0"
+            title="Open Gouse AI Private Agent Office Workstation"
           >
-            <Headphones className="w-3.5 h-3.5" />
-            <span>Auto-Speak {autoSpeakEnabled ? 'ON' : 'OFF'}</span>
-          </button>
-
-          {onOpenNaturalVoiceChat && (
-            <button
-              id="btn-specialist-open-voice-call"
-              type="button"
-              onClick={onOpenNaturalVoiceChat}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 whitespace-nowrap"
-              title="Open hands-free two-way natural voice conversation"
-            >
-              <Radio className="w-3.5 h-3.5" />
-              <span>Live Voice Call</span>
-            </button>
-          )}
-
-          {/* Walkie-Talkie Continuous Voice Mode */}
-          <button
-            id="toggle-walkie-talkie"
-            type="button"
-            onClick={() => setWalkieTalkieActive(!walkieTalkieActive)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono transition ${
-              walkieTalkieActive
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold shadow-sm'
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-            }`}
-            title="Continuous hands-free voice dialogue with the specialist"
-          >
-            <Radio className="w-3.5 h-3.5" />
-            <span>Voice Dialogue {walkieTalkieActive ? 'ACTIVE' : 'READY'}</span>
-          </button>
-
-          {/* Speed Selector */}
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-[11px] font-mono">
-            {[0.8, 1.0, 1.25, 1.5].map((speed) => (
-              <button
-                key={speed}
-                onClick={() => {
-                  setPlaybackSpeed(speed);
-                  if (currentAudioRef.current) {
-                    currentAudioRef.current.playbackRate = speed;
-                  }
-                }}
-                className={`px-2 py-1 rounded transition ${
-                  playbackSpeed === speed
-                    ? 'bg-amber-500 text-slate-950 font-bold'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {speed}x
-              </button>
-            ))}
-          </div>
-
-          {/* Clear Chat */}
-          <button
-            id="btn-clear-chat"
-            onClick={() => {
-              stopAudio();
-              setMessages([
-                {
-                  id: `msg-${Date.now()}`,
-                  role: 'assistant',
-                  content: `Conversation reset. I am ready to consult on **${activeProject.name}** in ${currentLangObj.native}.`,
-                  timestamp: new Date().toISOString(),
-                  specialist: selectedSpecialist,
-                },
-              ]);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs text-slate-400 hover:text-white transition"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Clear</span>
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Agent Office</span>
           </button>
         </div>
       </div>
 
-      {/* Gouse AI Specialist Studio Mode Selector */}
+      {/* Studio Mode Switcher */}
       <div className="flex items-center gap-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto scrollbar-none">
         <button
           id="tab-super-agent"
           type="button"
           onClick={() => setStudioTab('super_agent')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
             studioTab === 'super_agent'
               ? 'bg-amber-500 text-slate-950 font-bold'
               : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Super Agent Command (8 Agents)</span>
+          <span>Command Desk</span>
         </button>
 
         <button
-          id="tab-chat-voice"
+          id="tab-office-workstation"
           type="button"
-          onClick={() => setStudioTab('chat_voice')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-            studioTab === 'chat_voice'
+          onClick={() => setStudioTab('office_workstation')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            studioTab === 'office_workstation'
               ? 'bg-amber-500 text-slate-950 font-bold'
               : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
         >
-          <Mic className="w-3.5 h-3.5" />
-          <span>Voice &amp; Specialist Chat</span>
+          <Briefcase className="w-3.5 h-3.5" />
+          <span>Agent Office</span>
+          <Lock className="w-3 h-3 opacity-75" />
         </button>
 
         <button
           id="tab-gui-solver"
           type="button"
           onClick={() => setStudioTab('gui_solver')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
             studioTab === 'gui_solver'
               ? 'bg-amber-500 text-slate-950 font-bold'
               : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
         >
           <Sliders className="w-3.5 h-3.5" />
-          <span>Architecture GUI Solver ({unresolvedCount > 0 ? `${unresolvedCount} Open` : 'Solved'})</span>
-        </button>
-
-        <button
-          id="tab-cad-canvas"
-          type="button"
-          onClick={() => setStudioTab('cad_canvas')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-            studioTab === 'cad_canvas'
-              ? 'bg-amber-500 text-slate-950 font-bold'
-              : 'text-slate-300 hover:text-white hover:bg-slate-800'
-          }`}
-        >
-          <Grid className="w-3.5 h-3.5" />
-          <span>2D CAD Blueprint Canvas</span>
-        </button>
-
-        <button
-          id="tab-agent-mesh"
-          type="button"
-          onClick={() => setStudioTab('agent_mesh')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-            studioTab === 'agent_mesh'
-              ? 'bg-amber-500 text-slate-950 font-bold'
-              : 'text-slate-300 hover:text-white hover:bg-slate-800'
-          }`}
-        >
-          <Network className="w-3.5 h-3.5" />
-          <span>Agent Mesh (7 Active)</span>
+          <span>Problem Solver ({unresolvedCount > 0 ? `${unresolvedCount}` : 'Solved'})</span>
         </button>
       </div>
 
@@ -3586,10 +3517,25 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
           onUpdateProject={onUpdateProject}
           onNavigateToBOQ={onNavigateToBOQ}
           onOpenWorkflowEngine={onOpenWorkflowEngine}
-          onSendToSpecialistChat={(prompt) => {
-            setStudioTab('chat_voice');
-            setInputMessage(prompt);
-          }}
+          onOpenOfficeWorkstation={(ctx) =>
+            openAgentOfficeWithContext(ctx?.deskId, ctx?.prompt)
+          }
+          onNotify={(message, type = 'success') => setToastNotification({ message, type })}
+        />
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 0B: OWNER-ONLY AGENT OFFICE WORKSTATION & DAILY BRIEFINGS             */}
+      {/* ========================================================================= */}
+      {studioTab === 'office_workstation' && (
+        <AgentOfficeWorkstation
+          activeProject={activeProject}
+          boqItems={boqItems || []}
+          currency={currency}
+          onUpdateBOQItems={onUpdateBOQItems}
+          onUpdateProject={onUpdateProject}
+          onNavigateToBOQ={onNavigateToBOQ}
+          initialDeskPrompt={officeLaunchContext}
           onNotify={(message, type = 'success') => setToastNotification({ message, type })}
         />
       )}
@@ -3598,544 +3544,30 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
       {/* TAB 1: ARCHITECTURE GUI PROBLEM SOLVER (THROUGH & THROUGH SOLVER)        */}
       {/* ========================================================================= */}
       {studioTab === 'gui_solver' && (
-        <div className="space-y-5 animate-in fade-in duration-200">
-          {/* Top Compliance & Action Metric Dashboard */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            {/* Progress / Score Card */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span className="font-mono uppercase tracking-wider">Architecture Compliance</span>
-                <span className="font-mono font-bold text-amber-400">
-                  {Math.round(((problems.length - unresolvedCount) / problems.length) * 100)}%
-                </span>
-              </div>
-              <div className="w-full bg-slate-950 rounded-full h-2.5 border border-slate-800 overflow-hidden mb-2">
-                <div
-                  className={`h-full transition-all duration-500 rounded-full ${
-                    unresolvedCount === 0
-                      ? 'bg-emerald-500'
-                      : unresolvedCount <= 2
-                      ? 'bg-amber-500'
-                      : 'bg-gradient-to-r from-red-500 to-amber-500'
-                  }`}
-                  style={{ width: `${((problems.length - unresolvedCount) / problems.length) * 100}%` }}
-                />
-              </div>
-              <div className="text-[11px] text-slate-400 flex items-center justify-between font-mono">
-                <span>{problems.length - unresolvedCount} of {problems.length} Constraints Cleared</span>
-                <span className={unresolvedCount === 0 ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
-                  {unresolvedCount === 0 ? '✓ NOC Approved' : `${unresolvedCount} Pending`}
-                </span>
-              </div>
-            </div>
-
-            {/* Critical Deficits */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono uppercase tracking-wider text-slate-400">Critical Red Flags</span>
-                <span className="p-1 rounded bg-red-500/10 text-red-400 border border-red-500/20">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                </span>
-              </div>
-              <div className="my-1">
-                <div className="text-2xl font-bold text-red-400 font-mono">{criticalCount}</div>
-                <div className="text-[11px] text-slate-400">Structural & Municipal Encroachments</div>
-              </div>
-              <div className="text-[10px] text-slate-500 font-mono">IS 456 & Nambike Nakshe Rules</div>
-            </div>
-
-            {/* Warnings & Optimizations */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono uppercase tracking-wider text-slate-400">Warnings & Optimizations</span>
-                <span className="p-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                  <Sliders className="w-3.5 h-3.5" />
-                </span>
-              </div>
-              <div className="my-1">
-                <div className="text-2xl font-bold text-amber-300 font-mono">
-                  {warningCount + optimizationCount}
-                </div>
-                <div className="text-[11px] text-slate-400">Thermal, Fire Egress & Rebar BBS</div>
-              </div>
-              <div className="text-[10px] text-slate-500 font-mono">ECBC, NBC 2016, IS 1200 SMM</div>
-            </div>
-
-            {/* Master Action: Auto Solve All Through & Through */}
-            <div className="bg-gradient-to-br from-amber-500/15 via-slate-900 to-slate-950 border border-amber-500/30 rounded-xl p-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Platform AI Autonomous Solver</span>
-                </div>
-                <p className="text-[11px] text-slate-300 mt-1 leading-snug">
-                  Execute full multi-agent architectural resolution: update CAD blueprints, inject BOQ lines, and stamp compliance.
-                </p>
-              </div>
-              <div className="mt-2.5">
-                <button
-                  id="btn-auto-solve-all"
-                  type="button"
-                  onClick={handleAutoSolveAll}
-                  disabled={unresolvedCount === 0}
-                  className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-bold text-xs transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
-                >
-                  <Zap className="w-3.5 h-3.5 fill-slate-950" />
-                  <span>{unresolvedCount === 0 ? '✓ All Problems Solved' : `Auto-Solve All (${unresolvedCount})`}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Filter Pills Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
-            {/* Category Filter */}
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs">
-              <span className="text-[11px] font-mono uppercase text-slate-500 shrink-0 mr-1">Discipline:</span>
-              {[
-                { id: 'all', label: 'All (8)' },
-                { id: 'bylaws', label: 'Bylaws & Setbacks' },
-                { id: 'structural', label: 'IS Structural' },
-                { id: 'bioclimatic', label: 'Bioclimatic Solar' },
-                { id: 'fire_egress', label: 'NBC Fire Egress' },
-                { id: 'boq', label: 'BOQ & SMM Takeoff' },
-                { id: 'vastu', label: 'Vastu Brahmasthan' },
-                { id: 'rainwater', label: 'Rainwater RWH' },
-                { id: 'seismic', label: 'Seismic IS 13920' },
-              ].map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setProblemCategoryFilter(cat.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono transition shrink-0 ${
-                    problemCategoryFilter === cat.id
-                      ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Severity Filter */}
-            <div className="flex items-center gap-1 text-xs shrink-0 font-mono">
-              <span className="text-[11px] text-slate-500 mr-1">Status:</span>
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'critical', label: 'Critical' },
-                { id: 'warning', label: 'Warnings' },
-                { id: 'optimization', label: 'Optimizations' },
-                { id: 'resolved', label: 'Resolved' },
-              ].map((sev) => (
-                <button
-                  key={sev.id}
-                  onClick={() => setProblemSeverityFilter(sev.id)}
-                  className={`px-2 py-0.5 rounded text-[11px] transition ${
-                    problemSeverityFilter === sev.id
-                      ? 'bg-slate-800 text-white font-semibold border border-slate-700'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {sev.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Main 2-Column Problem Workspace */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left Column: Problem Deck Cards (5 cols) */}
-            <div className="lg:col-span-5 space-y-2.5 max-h-[760px] overflow-y-auto pr-1">
-              {problems
-                .filter((p) => {
-                  if (problemCategoryFilter !== 'all' && p.category !== problemCategoryFilter) return false;
-                  if (problemSeverityFilter === 'critical') return p.severity === 'critical' && !p.isResolved;
-                  if (problemSeverityFilter === 'warning') return p.severity === 'warning' && !p.isResolved;
-                  if (problemSeverityFilter === 'optimization') return p.severity === 'optimization' && !p.isResolved;
-                  if (problemSeverityFilter === 'resolved') return p.isResolved;
-                  return true;
-                })
-                .map((prob) => {
-                  const isSelected = selectedProblemId === prob.id;
-                  return (
-                    <div
-                      key={prob.id}
-                      onClick={() => setSelectedProblemId(prob.id)}
-                      className={`p-3.5 rounded-xl border text-left cursor-pointer transition relative group ${
-                        isSelected
-                          ? 'bg-slate-900 border-amber-500/70 shadow-md ring-1 ring-amber-500/40'
-                          : prob.isResolved
-                          ? 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700 opacity-80'
-                          : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
-                      }`}
-                    >
-                      {/* Top Badges */}
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
-                              prob.severity === 'critical'
-                                ? 'bg-red-500/15 text-red-400 border border-red-500/30'
-                                : prob.severity === 'warning'
-                                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                                : 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
-                            }`}
-                          >
-                            {prob.severity}
-                          </span>
-                          <span className="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                            {prob.category.toUpperCase()}
-                          </span>
-                        </div>
-
-                        {/* Status Checkmark */}
-                        {prob.isResolved ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                            <Check className="w-3 h-3" />
-                            <span>SOLVED</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono text-amber-400">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                            <span>ACTION REQUIRED</span>
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Title & Location */}
-                      <h4 className={`text-xs font-bold leading-snug ${isSelected ? 'text-amber-300' : 'text-white'}`}>
-                        {prob.title}
-                      </h4>
-                      <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-1 font-mono">
-                        <Ruler className="w-3 h-3 text-slate-500" />
-                        <span>{prob.location}</span>
-                      </div>
-
-                      {/* Code Reference & Cost Impact */}
-                      <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                        <span className="truncate max-w-[200px] text-slate-400">{prob.codeReference}</span>
-                        <span className={prob.costImpact.includes('-') ? 'text-emerald-400 font-bold' : 'text-slate-300'}>
-                          {prob.costImpact}
-                        </span>
-                      </div>
-
-                      {/* Quick 1-Click Action Button */}
-                      {!prob.isResolved && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-800/60 flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleInspectOnCad(prob);
-                            }}
-                            className="text-[10px] font-mono text-slate-400 hover:text-amber-300 flex items-center gap-1"
-                          >
-                            <Eye className="w-3 h-3" />
-                            <span>Show on CAD</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleResolveProblem(prob.id);
-                            }}
-                            className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] transition flex items-center gap-1"
-                          >
-                            <Zap className="w-2.5 h-2.5 fill-slate-950" />
-                            <span>Solve Through & Through</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-
-            {/* Right Column: Deep-Dive Problem Inspector & Interactive GUI (7 cols) */}
-            <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-xl">
-              {(() => {
-                const activeProb = problems.find((p) => p.id === selectedProblemId) || problems[0];
-                return (
-                  <>
-                    {/* Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-800 pb-3.5">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                              activeProb.severity === 'critical'
-                                ? 'bg-red-500/20 text-red-300 border border-red-500/30'
-                                : activeProb.severity === 'warning'
-                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                            }`}
-                          >
-                            {activeProb.severity} Defect
-                          </span>
-                          <span className="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                            {activeProb.category.toUpperCase()}
-                          </span>
-                          <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                            CAD ({activeProb.cadCoordinates.x}, {activeProb.cadCoordinates.y})
-                          </span>
-                        </div>
-                        <h3 className="text-base font-bold text-white leading-snug">{activeProb.title}</h3>
-                        <p className="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
-                          <Ruler className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Location: {activeProb.location}</span>
-                        </p>
-                      </div>
-
-                      {/* Status pill */}
-                      <div className="shrink-0">
-                        {activeProb.isResolved ? (
-                          <div className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-xs flex items-center gap-1.5 shadow-sm">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                            <span className="font-bold">ENGINEERED & COMPLIANT</span>
-                          </div>
-                        ) : (
-                          <div className="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs flex items-center gap-1.5">
-                            <AlertTriangle className="w-4 h-4 text-amber-400" />
-                            <span>Awaiting Resolution</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Before vs After Visual Architecture Graphic & Blueprint Comparison */}
-                    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-xs font-mono text-amber-400">
-                          <Eye className="w-3.5 h-3.5" />
-                          <span className="font-bold">Visual Architecture GUI Comparison</span>
-                        </div>
-                        <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-[11px] font-mono">
-                          <button
-                            type="button"
-                            onClick={() => setComparisonMode('before')}
-                            className={`px-2.5 py-1 rounded transition ${
-                              comparisonMode === 'before'
-                                ? 'bg-red-500/30 text-red-300 font-semibold border border-red-500/40'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            Defective (Before)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setComparisonMode('after')}
-                            className={`px-2.5 py-1 rounded transition ${
-                              comparisonMode === 'after'
-                                ? 'bg-emerald-500/30 text-emerald-300 font-semibold border border-emerald-500/40'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            Compliant (After)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setComparisonMode('split')}
-                            className={`px-2.5 py-1 rounded transition ${
-                              comparisonMode === 'split'
-                                ? 'bg-amber-500 text-slate-950 font-bold'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            Side-by-Side Split
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Graphic Container */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                        {(comparisonMode === 'before' || comparisonMode === 'split') && (
-                          <div
-                            className={`p-3.5 rounded-lg border text-xs space-y-2 ${
-                              comparisonMode === 'before' ? 'md:col-span-2' : ''
-                            } bg-red-950/20 border-red-500/30 text-red-200`}
-                          >
-                            <div className="flex items-center justify-between text-[11px] font-mono text-red-400 font-bold">
-                              <span className="flex items-center gap-1.5">
-                                <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
-                                Defective Architectural Condition
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px]">
-                                NON-COMPLIANT
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                              {activeProb.currentCondition}
-                            </p>
-                            {activeProb.beforeDiagram && (
-                              <div className="p-2 rounded bg-slate-900/90 border border-red-500/20 text-[11px] font-mono text-red-300/90">
-                                <strong>CAD Defect:</strong> {activeProb.beforeDiagram}
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {(comparisonMode === 'after' || comparisonMode === 'split') && (
-                          <div
-                            className={`p-3.5 rounded-lg border text-xs space-y-2 ${
-                              comparisonMode === 'after' ? 'md:col-span-2' : ''
-                            } bg-emerald-950/20 border-emerald-500/30 text-emerald-200`}
-                          >
-                            <div className="flex items-center justify-between text-[11px] font-mono text-emerald-400 font-bold">
-                              <span className="flex items-center gap-1.5">
-                                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                                Gouse AI Engineered Resolution
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">
-                                IS/NBC CERTIFIED
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-200 leading-relaxed font-sans">
-                              {activeProb.proposedFix}
-                            </p>
-                            {activeProb.afterDiagram && (
-                              <div className="p-2 rounded bg-slate-900/90 border border-emerald-500/20 text-[11px] font-mono text-emerald-300/90">
-                                <strong>CAD Engineered Solution:</strong> {activeProb.afterDiagram}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Technical Bylaw Code Reference & Mathematical Engineering Formula */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-                        <div className="text-[10px] font-mono uppercase text-slate-500 flex items-center gap-1">
-                          <Scale className="w-3 h-3 text-amber-400" />
-                          Statutory & IS Code Reference:
-                        </div>
-                        <div className="text-xs font-mono font-semibold text-amber-300">
-                          {activeProb.codeReference}
-                        </div>
-                      </div>
-
-                      <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-                        <div className="text-[10px] font-mono uppercase text-slate-500 flex items-center gap-1">
-                          <Calculator className="w-3 h-3 text-emerald-400" />
-                          Financial & Schedule Impact:
-                        </div>
-                        <div className="text-xs font-mono font-semibold text-emerald-300">
-                          {activeProb.costImpact} ({activeProb.timeToResolve})
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Formula Calculation Proof */}
-                    {activeProb.engineeringFormula && (
-                      <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800 space-y-1 font-mono text-xs">
-                        <div className="text-[10px] text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                          <Terminal className="w-3 h-3 text-amber-400" />
-                          Mathematical & Structural Calculation Proof:
-                        </div>
-                        <div className="text-amber-200/90 bg-slate-900 p-2 rounded border border-slate-800 text-[11px] overflow-x-auto">
-                          {activeProb.engineeringFormula}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Autonomous Agent 4-Step Execution Plan */}
-                    {activeProb.stepByStepFix && (
-                      <div className="rounded-lg bg-slate-950 border border-slate-800 p-3 space-y-2">
-                        <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-bold">
-                          <Workflow className="w-3.5 h-3.5 text-amber-400" />
-                          Autonomous Resolution Pipeline (4 Execution Steps)
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                          {activeProb.stepByStepFix.map((step, idx) => (
-                            <div
-                              key={idx}
-                              className="p-2 rounded bg-slate-900/80 border border-slate-800/80 flex items-start gap-2 text-slate-300"
-                            >
-                              <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold flex items-center justify-center shrink-0 border border-amber-500/30">
-                                {idx + 1}
-                              </span>
-                              <span className="text-[11px] leading-snug">{step}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Live BOQ Item Payload Preview */}
-                    {activeProb.actionPayload?.boqItem && (
-                      <div className="p-3 rounded-lg bg-slate-950 border border-amber-500/20 space-y-1.5 text-xs">
-                        <div className="text-[10px] font-mono uppercase text-amber-400 font-bold flex items-center justify-between">
-                          <span className="flex items-center gap-1">
-                            <Layers className="w-3 h-3 text-amber-400" />
-                            BOQ Injection Line:
-                          </span>
-                          <span className="text-slate-400">
-                            {currency} {((activeProb.actionPayload.boqItem.quantity || 1) * (activeProb.actionPayload.boqItem.rate || 0)).toLocaleString()}
-                          </span>
-                        </div>
-                        <div className="text-white font-medium">
-                          {activeProb.actionPayload.boqItem.name}
-                        </div>
-                        <div className="flex items-center gap-3 text-[10px] font-mono text-slate-400">
-                          <span>Qty: {activeProb.actionPayload.boqItem.quantity} {activeProb.actionPayload.boqItem.unit}</span>
-                          <span>Rate: {currency} {activeProb.actionPayload.boqItem.rate}</span>
-                          <span>Category: {activeProb.actionPayload.boqItem.category}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Action Execution Footer */}
-                    <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <button
-                          type="button"
-                          onClick={() => handleInspectOnCad(activeProb)}
-                          className="flex-1 sm:flex-none px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white text-xs font-mono transition flex items-center justify-center gap-1.5"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-amber-400" />
-                          <span>View on CAD Canvas</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleConsultGouseAiOnProblem(activeProb)}
-                          className="flex-1 sm:flex-none px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white text-xs font-mono transition flex items-center justify-center gap-1.5"
-                        >
-                          <Bot className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Consult Gouse AI</span>
-                        </button>
-                      </div>
-
-                      {/* Main Solve Through & Through Button */}
-                      <button
-                        id="btn-solve-selected-problem"
-                        type="button"
-                        onClick={() => handleResolveProblem(activeProb.id)}
-                        disabled={activeProb.isResolved}
-                        className={`w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 shadow-md ${
-                          activeProb.isResolved
-                            ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-700'
-                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                        }`}
-                      >
-                        {activeProb.isResolved ? (
-                          <>
-                            <Check className="w-4 h-4 text-emerald-400" />
-                            <span>Problem Resolved & Synced</span>
-                          </>
-                        ) : (
-                          <>
-                            <Zap className="w-4 h-4 fill-slate-950" />
-                            <span>Solve Problem Through & Through</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
+        <ProblemSolverWorkspace
+          activeProject={activeProject}
+          boqItems={boqItems}
+          currency={currency}
+          problems={problems}
+          selectedProblemId={selectedProblemId}
+          selectedLanguage={selectedLanguage}
+          onSelectProblem={setSelectedProblemId}
+          onResolveProblem={handleResolveProblem}
+          onReopenProblem={handleReopenProblem}
+          onAutoSolveAll={handleAutoSolveAll}
+          onResetProblems={handleResetProblems}
+          onAddProblem={handleAddProblem}
+          onChangeLanguage={setSelectedLanguage}
+          onOpenAgentOffice={(prob) =>
+            prob
+              ? openAgentOfficeWithContext(
+                  mapProblemCategoryToDesk(prob.category),
+                  `Review & fix "${prob.title}" at ${prob.location} (${prob.codeReference}): ${prob.proposedFix}`
+                )
+              : openAgentOfficeWithContext()
+          }
+          onNotify={(message, type = 'success') => setToastNotification({ message, type })}
+        />
       )}
 
       {/* ========================================================================= */}
@@ -5892,1744 +5324,6 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* TAB 3: CONNECTED PLATFORM AI AGENTS ORCHESTRATOR MESH                      */}
-      {/* ========================================================================= */}
-      {studioTab === 'agent_mesh' && (
-        <div className="space-y-5 animate-in fade-in duration-200">
-          {/* Hero Banner with Actions */}
-          <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/30 border border-slate-800 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-xl">
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 flex items-center gap-1">
-                  <Network className="w-3 h-3 text-amber-400" />
-                  Gouse AI Multi-Agent Ecosystem
-                </span>
-                <span className="text-xs font-mono text-emerald-400 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  7 Agents Synchronized
-                </span>
-              </div>
-              <h3 className="text-xl font-bold text-white">
-                Platform Autonomous AI Agents Mesh
-              </h3>
-              <p className="text-xs text-slate-400 max-w-2xl mt-1 leading-relaxed">
-                Gouse AI Specialist orchestrates specialized AI agents across municipal bylaws, structural engineering, bioclimatic envelopes, fire safety, and live BOQ takeoffs with zero manual latency.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {/* Deep Scan Trigger */}
-              <button
-                id="btn-run-deep-scan"
-                type="button"
-                onClick={handleRunAgentDeepScan}
-                disabled={isScanningAgents}
-                className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-slate-200 hover:text-white text-xs font-mono transition flex items-center gap-1.5 shadow-sm"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-amber-400 ${isScanningAgents ? 'animate-spin' : ''}`} />
-                <span>{isScanningAgents ? 'Scanning Agents...' : 'Run Multi-Agent Deep Scan'}</span>
-              </button>
-
-              {/* Launch 4-Stage Platform Engine */}
-              {onOpenWorkflowEngine && (
-                <button
-                  id="btn-launch-4-stage-engine"
-                  type="button"
-                  onClick={onOpenWorkflowEngine}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-bold text-xs transition shadow-sm flex items-center gap-1.5"
-                >
-                  <Workflow className="w-4 h-4 fill-slate-950" />
-                  <span>Launch 4-Stage CAD & BOQ Engine</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Connected Agent Nodes Grid (7 Agents) */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                Connected Specialized AI Agents (7 Live Nodes)
-              </span>
-              <span className="text-[11px] font-mono text-emerald-400">
-                Gemini 4 Hydrogen &amp; Spatial · High-Speed IPC
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {[
-                {
-                  id: 'ag-master',
-                  name: 'Gouse AI Master Specialist',
-                  role: 'Principal Architectural Lead',
-                  model: 'Gemini 4 Hydrogen + Native Voice',
-                  icon: Sparkles,
-                  color: 'amber',
-                  status: 'LEAD ORCHESTRATOR',
-                  description: 'Coordinates cross-disciplinary spatial synthesis, whole-project bylaws, and transparent chain-of-thought plans.',
-                  metrics: 'Latency: 14ms • Context: Active Project',
-                  badge: 'Master Agent',
-                },
-                {
-                  id: 'ag-gatekeeper',
-                  name: 'Municipal & Nambike Nakshe Gatekeeper',
-                  role: 'Statutory By-Laws & Plan Approvals',
-                  model: 'Nambike 2.0 / GBA Ruleset Engine',
-                  icon: Scale,
-                  color: 'emerald',
-                  status: 'STATUTORY AUDITOR',
-                  description: 'Audits 15% GBA deviation regularization, small plot relaxed setbacks, and municipal clearance gates.',
-                  metrics: 'Latency: 19ms • Rulebook: Sec 4.1 & Sec 8',
-                  badge: 'Gatekeeper',
-                },
-                {
-                  id: 'ag-cad-boq',
-                  name: '4-Stage CAD & BOQ Engine Agent',
-                  role: 'Automated CAD Ingestion & Takeoffs',
-                  model: 'Deep DWG Vector Engine (9.8/10)',
-                  icon: Workflow,
-                  color: 'blue',
-                  status: 'PIPELINE READY',
-                  description: 'Extracts net wall perimeters, room square footages, generates bill of quantities, and synchronizes IS standards.',
-                  metrics: 'Stage: 1-4 End-to-End • Spec: v1.0',
-                  badge: 'Pipeline 9.8/10',
-                },
-                {
-                  id: 'ag-structural',
-                  name: 'IS 456 Structural & BBS Rebar Agent',
-                  role: 'RCC Framing & Reinforcement Detailing',
-                  model: 'IS 456:2000 / IS 13920 Engine',
-                  icon: Cpu,
-                  color: 'indigo',
-                  status: 'COMPUTING MOMENTS',
-                  description: 'Verifies cantilever span/depth deflection limits, seismic beam-column joint confinement, and rebar coupler schedules.',
-                  metrics: 'Latency: 24ms • Steel Grade: Fe550D',
-                  badge: 'Structural',
-                },
-                {
-                  id: 'ag-bioclimatic',
-                  name: 'Bioclimatic ECBC & GRIHA Envelope Agent',
-                  role: 'Thermal Comfort & Passive Solar Form',
-                  model: 'ECBC 2017 / GRIHA v2019 Engine',
-                  icon: Leaf,
-                  color: 'teal',
-                  status: 'SOLAR TRACKING',
-                  description: 'Simulates west elevation solar radiation, calculates Window-to-Wall Ratio (WWR), and optimizes low-E glazing lines.',
-                  metrics: 'Latency: 17ms • WWR Cap: 30%',
-                  badge: 'Green Envelope',
-                },
-                {
-                  id: 'ag-fire',
-                  name: 'NBC 2016 Fire & Life Safety Agent',
-                  role: 'Egress Clearances & Fire Tender Routes',
-                  model: 'NBC 2016 Part 4 Auditor',
-                  icon: Flame,
-                  color: 'rose',
-                  status: 'EGRESS VERIFIED',
-                  description: 'Verifies 6.0m peripheral driveway turning radius, 1.5m clear stairwells, and emergency transformer clearances.',
-                  metrics: 'Latency: 15ms • NBC Table 3',
-                  badge: 'Life Safety',
-                },
-                {
-                  id: 'ag-boq-sync',
-                  name: 'IS 1200 SMM BOQ Synchronization Agent',
-                  role: 'Real-Time Schedule of Rates & Economy',
-                  model: 'Dynamic Rate & Takeoff Sync Engine',
-                  icon: Layers,
-                  color: 'violet',
-                  status: 'SYNCHRONIZED',
-                  description: 'Directly injects approved architectural resolution items into the live project BOQ, eliminating manual data entry.',
-                  metrics: 'Active Items: ' + (boqItems?.length || 0) + ' • SMM: IS 1200',
-                  badge: 'BOQ Sync',
-                },
-              ].map((ag) => {
-                const Icon = ag.icon;
-                return (
-                  <div
-                    key={ag.id}
-                    className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between space-y-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className="p-2 rounded-lg bg-slate-950 text-amber-400 border border-slate-800">
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <h4 className="text-xs font-bold text-white leading-tight">{ag.name}</h4>
-                            <p className="text-[10px] text-slate-400 font-mono">{ag.role}</p>
-                          </div>
-                        </div>
-                        <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-slate-950 border border-slate-800 text-slate-300">
-                          {ag.badge}
-                        </span>
-                      </div>
-
-                      <p className="text-xs text-slate-300 leading-relaxed font-sans">{ag.description}</p>
-                    </div>
-
-                    <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                      <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                        {ag.status}
-                      </span>
-                      <span className="text-slate-500">{ag.metrics}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Live Agent Telemetry & Audit Stream */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div className="flex items-center gap-2 text-xs font-mono text-slate-300 font-bold">
-                <Terminal className="w-3.5 h-3.5 text-amber-400" />
-                <span>Live Agent IPC Telemetry & Execution Bus</span>
-              </div>
-              <span className="text-[10px] font-mono text-emerald-400">
-                ● 0 ERROR FRAMES • 100% RELIABILITY
-              </span>
-            </div>
-
-            <div className="space-y-1.5 font-mono text-xs">
-              {agentAuditLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="flex items-center justify-between p-2 rounded bg-slate-900/60 border border-slate-800/60 text-slate-300 text-[11px]"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500">{log.timestamp}</span>
-                    <span className="text-amber-400 font-semibold">[{log.agentName}]</span>
-                    <span className="text-slate-200">{log.action}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-slate-400">{log.latencyMs}ms</span>
-                    <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 text-[9px]">
-                      VERIFIED
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* TAB 4: GOUSE AI MULTI-DISCIPLINARY VOICE & SPECIALIST CHAT               */}
-      {/* ========================================================================= */}
-      {studioTab === 'chat_voice' && (
-        <div className="space-y-4 animate-in fade-in duration-200">
-          {/* Specialist Agent Selector Cards (8 Dedicated Profiles) */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                Select Gouse AI Specialist Discipline ({SPECIALISTS.length})
-              </span>
-              <span className="text-[11px] font-mono text-amber-400">
-                Active: {activeSpecialistObj.title} (Voice: {activeSpecialistObj.voiceName})
-              </span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-              {SPECIALISTS.map((s) => {
-                const Icon = s.icon;
-                const isSelected = selectedSpecialist === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => {
-                      setSelectedSpecialist(s.id);
-                      stopAudio();
-                    }}
-                    className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between space-y-1.5 ${
-                      isSelected
-                        ? 'bg-amber-500/15 border-amber-500/70 shadow-sm'
-                        : 'bg-slate-900/90 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div
-                        className={`p-1.5 rounded-lg ${
-                          isSelected ? 'bg-amber-500 text-slate-950' : 'bg-slate-950 text-amber-400'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      {isSelected && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                      )}
-                    </div>
-                    <div>
-                      <h4
-                        className={`text-xs font-bold leading-tight truncate ${
-                          isSelected ? 'text-amber-300' : 'text-white'
-                        }`}
-                      >
-                        {s.title}
-                      </h4>
-                      <p className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate">{s.role}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* AI Model Architecture Switcher (Gemini 4 Hydrogen vs Gemini 4 Spatial vs OpenAI ChatGPT GPT-4o vs Dual Ensemble) */}
-          <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-lg">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500/20 via-cyan-500/15 to-emerald-500/20 border border-slate-700 flex items-center justify-center shrink-0">
-                <Cpu className="w-4 h-4 text-amber-400" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                    Gouse AI Engine Architecture
-                  </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                    Gemini 4 Hydrogen + Spatial + ChatGPT
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400 font-mono">
-                  {selectedEngine === 'hydrogen'
-                    ? 'Google Gemini 4 Hydrogen (gemini-4-hydrogen) • Next-gen adaptive reasoning, multimodal CAD & BOQ synthesis'
-                    : selectedEngine === 'gemini'
-                    ? 'Google Gemini 4 Spatial · Multi-modal CAD visual parsing, adaptive reasoning & natural voice'
-                    : selectedEngine === 'chatgpt'
-                    ? 'OpenAI ChatGPT (GPT-4o) • Granular structural engineering logic, NBC 2016 Part 4 & BOQ math'
-                    : 'Dual AI Ensemble • Cross-verifies spatial geometry with structural calculations for zero-error consensus'}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800 shrink-0 flex-wrap">
-              <button
-                type="button"
-                id="btn-engine-hydrogen"
-                onClick={() => setSelectedEngine('hydrogen')}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono font-bold flex items-center gap-1.5 transition ${
-                  selectedEngine === 'hydrogen'
-                    ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/20'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
-                title="Google Gemini 4 Hydrogen Engine (gemini-4-hydrogen)"
-              >
-                <Atom className="w-3.5 h-3.5 text-inherit" />
-                <span>Gemini 4 Hydrogen</span>
-              </button>
-              <button
-                type="button"
-                id="btn-engine-gemini"
-                onClick={() => setSelectedEngine('gemini')}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono font-bold flex items-center gap-1.5 transition ${
-                  selectedEngine === 'gemini'
-                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
-                title="Google Gemini 4 Spatial Engine"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-inherit" />
-                <span>Gemini 4 Spatial</span>
-              </button>
-              <button
-                type="button"
-                id="btn-engine-chatgpt"
-                onClick={() => setSelectedEngine('chatgpt')}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono font-bold flex items-center gap-1.5 transition ${
-                  selectedEngine === 'chatgpt'
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
-                title="OpenAI ChatGPT (GPT-4o) Engine"
-              >
-                <Zap className="w-3.5 h-3.5 text-inherit" />
-                <span>ChatGPT (GPT-4o)</span>
-              </button>
-              <button
-                type="button"
-                id="btn-engine-hybrid"
-                onClick={() => setSelectedEngine('hybrid')}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono font-bold flex items-center gap-1.5 transition ${
-                  selectedEngine === 'hybrid'
-                    ? 'bg-gradient-to-r from-amber-500 via-teal-400 to-emerald-400 text-slate-950 shadow-md'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
-                title="Dual AI Ensemble (Gemini + ChatGPT)"
-              >
-                <Layers className="w-3.5 h-3.5 text-inherit" />
-                <span>Dual AI Ensemble</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Language Selector Bar & Active Description */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
-            {/* Language Selection */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs text-amber-400 font-mono">
-                <Languages className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>Voice & Chat Language:</span>
-              </div>
-
-              <div className="relative">
-                <select
-                  id="select-voice-language"
-                  value={selectedLanguage}
-                  onChange={(e) => setSelectedLanguage(e.target.value)}
-                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:border-amber-500 focus:outline-none pr-8 cursor-pointer"
-                >
-                  <optgroup label="🌐 Intelligent Auto-Detect">
-                    <option value="auto">🌐 Auto-Detect Input Language</option>
-                  </optgroup>
-                  <optgroup label="🇮🇳 Indian Languages (Native Scripts)">
-                    {VOICE_LANGUAGES.filter((l) => l.region === 'India').map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.native} — {l.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="🌍 Global Languages">
-                    {VOICE_LANGUAGES.filter((l) => l.region === 'International').map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.native} — {l.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </div>
-
-              <span className="text-[11px] text-slate-500 hidden sm:inline font-mono">
-                (Speech-to-Text & Gemini Native TTS sync)
-              </span>
-            </div>
-
-            {/* Active Specialist Description */}
-            <div className="text-[11px] text-slate-400 font-mono truncate">
-              <span className="text-amber-300 font-semibold">{activeSpecialistObj.title}:</span> {activeSpecialistObj.desc}
-            </div>
-          </div>
-
-          {/* Autonomous Self-Operating Power Console (Gouse AI operates himself) */}
-          <div className="bg-gradient-to-r from-amber-950/40 via-slate-950 to-teal-950/40 border border-amber-500/40 rounded-xl p-3.5 space-y-3 shadow-lg">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-start sm:items-center gap-3">
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition ${
-                    autonomousPowerActive
-                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/30'
-                      : 'bg-slate-900 text-slate-500 border-slate-700'
-                  }`}
-                >
-                  <Zap className="w-5 h-5 fill-current" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                      <span>Gouse AI Autonomous Specialist</span>
-                      {autonomousPowerActive ? (
-                        <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                          LEVEL 5 AUTONOMOUS ACTIVE
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-mono">
-                          SUPERVISED MODE
-                        </span>
-                      )}
-                    </span>
-                    {continuousAutoPilot && (
-                      <span className="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40 text-[10px] font-mono flex items-center gap-1">
-                        <Activity className="w-3 h-3 text-teal-400" />
-                        AUTO-PILOT WATCHDOG ON
-                      </span>
-                    )}
-                    {autoExecutedCount > 0 && (
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
-                        ⚡ {autoExecutedCount} self-executed
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-300 font-mono mt-0.5">
-                    {autonomousPowerActive
-                      ? 'Empowered: Gouse AI operates himself — auto-auditing specs, watching live price alerts (JSW Cement @ ₹375, Steel @ ₹67,800), managing work translation ("transel"), and auto-committing BOQ items.'
-                      : 'Supervised: Gouse AI proposes recommendations but waits for human clicks before modifying project state.'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap shrink-0">
-                <button
-                  type="button"
-                  id="toggle-autonomous-power"
-                  onClick={() => {
-                    setAutonomousPowerActive(!autonomousPowerActive);
-                    setToastNotification({
-                      message: !autonomousPowerActive
-                        ? '⚡ Gouse AI Specialist given Full Autonomous Self-Operating Power!'
-                        : 'Supervised Mode enabled: Gouse AI will ask for approval before executing actions.',
-                      type: 'info',
-                    });
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition shadow-sm ${
-                    autonomousPowerActive
-                      ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-amber-500/20'
-                      : 'bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 hover:text-white'
-                  }`}
-                  title="Toggle Autonomous Self-Operating Authority"
-                >
-                  <Zap className="w-3.5 h-3.5 fill-current" />
-                  <span>{autonomousPowerActive ? 'Power: FULL AUTONOMOUS' : 'Give Full Power'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  id="btn-run-self-operation-cycle"
-                  disabled={isSelfOperatingCycleRunning}
-                  onClick={handleRunAutonomousSelfOperationCycle}
-                  className="px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 text-xs font-mono font-bold flex items-center gap-1.5 transition-colors shadow-sm"
-                  title="Trigger Gouse AI Specialist to inspect and self-operate all project specs"
-                >
-                  <Play className={`w-3.5 h-3.5 fill-current ${isSelfOperatingCycleRunning ? 'animate-spin' : ''}`} />
-                  <span>{isSelfOperatingCycleRunning ? 'Self-Operating...' : '⚡ Self-Operate Project'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  id="btn-scan-price-alerts-head"
-                  disabled={isScanningPriceAlerts}
-                  onClick={handleScanPriceAlerts}
-                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/50 hover:bg-amber-500/30 text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5 transition shadow-sm"
-                  title="Scan live commodity spot prices and formulate hedge alerts"
-                >
-                  <AlertCircle className={`w-3.5 h-3.5 ${isScanningPriceAlerts ? 'animate-spin' : ''}`} />
-                  <span>{isScanningPriceAlerts ? 'Scanning Rates...' : '🚨 Alert Price'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  id="btn-toggle-transel-hub"
-                  onClick={() => setShowTranselHub(!showTranselHub)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition border ${
-                    showTranselHub
-                      ? 'bg-teal-500 text-slate-950 border-teal-400'
-                      : 'bg-slate-900 text-teal-300 border-teal-500/40 hover:bg-teal-950/60 hover:text-white'
-                  }`}
-                  title="Open Work Transel (Multilingual Translation Hub)"
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>🌐 Work Transel</span>
-                </button>
-
-                {/* 🤖 AGENT WORKFACE & TEAM BUTTON */}
-                <button
-                  type="button"
-                  id="btn-show-agent-workface"
-                  onClick={() => setStudioTab('agent_mesh')}
-                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-mono font-bold flex items-center gap-1.5 transition-colors shadow-sm"
-                  title="Open Gouse AI Autonomous Multi-Agent Workface & Orchestration Mesh"
-                >
-                  <Network className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
-                  <span>🤖 Agent Workface</span>
-                </button>
-              </div>
-            </div>
-
-            {/* 🚨 Live Commodity Price Watchdog Ticker & Alert Cards ("Alert Price") */}
-            <div className="pt-2 border-t border-slate-800/80 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span className="flex items-center gap-1.5 font-bold uppercase text-amber-300 tracking-wider">
-                  <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Real-Time Commodity Price Watchdog ({livePriceAlerts.length} Spot Tickers)</span>
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowPriceRadarTicker(!showPriceRadarTicker)}
-                    className="text-[10px] text-slate-400 hover:text-white underline font-mono"
-                  >
-                    {showPriceRadarTicker ? 'Collapse Ticker' : 'Expand Ticker'}
-                  </button>
-                </div>
-              </div>
-
-              {showPriceRadarTicker && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {livePriceAlerts.map((alert) => {
-                    const isUp = alert.trend === 'up';
-                    const isDown = alert.trend === 'down';
-                    return (
-                      <div
-                        key={alert.id}
-                        className="p-2.5 rounded-lg bg-slate-950/90 border border-slate-800/80 hover:border-slate-700 transition flex flex-col justify-between gap-1.5 shadow-sm"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <span className="text-[10px] font-mono font-bold text-amber-400/90 uppercase tracking-wide">
-                              {alert.brand}
-                            </span>
-                            <h5 className="text-xs font-semibold text-white leading-snug line-clamp-1">
-                              {alert.materialName}
-                            </h5>
-                          </div>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 flex items-center gap-0.5 ${
-                              isUp
-                                ? 'bg-red-500/20 text-red-300 border border-red-500/40'
-                                : isDown
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                : 'bg-slate-800 text-slate-300'
-                            }`}
-                          >
-                            {isUp && <TrendingUp className="w-2.5 h-2.5 text-red-400" />}
-                            {isDown && <TrendingDown className="w-2.5 h-2.5 text-emerald-400" />}
-                            <span>{alert.changePercent > 0 ? `+${alert.changePercent}%` : `${alert.changePercent}%`}</span>
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs font-mono pt-1 border-t border-slate-900">
-                          <div>
-                            <span className="text-white font-bold">{currency} {alert.currentPrice.toLocaleString()}</span>
-                            <span className="text-slate-500 text-[10px]"> / {alert.unit}</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleHedgeSpecificAlert(alert)}
-                            className="px-2 py-0.5 rounded bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-[10px] font-mono font-bold transition-colors flex items-center gap-1"
-                            title="Auto-hedge and commit spot contract to BOQ schedule"
-                          >
-                            <Zap className="w-2.5 h-2.5 text-teal-400" />
-                            <span>Hedge in BOQ</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* 🌐 Work Transel ("Transel") Multilingual Hub */}
-            {showTranselHub && (
-              <div className="pt-2.5 border-t border-teal-500/30 bg-teal-950/20 p-3 rounded-lg space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-teal-300">
-                    <Globe className="w-4 h-4 text-teal-400" />
-                    <span>Work Transel: Multilingual Regional Construction Translator</span>
-                  </div>
-                  <label className="flex items-center gap-1.5 text-[11px] font-mono text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={autoTranslateEnabled}
-                      onChange={(e) => setAutoTranslateEnabled(e.target.checked)}
-                      className="rounded border-slate-700 text-teal-500 focus:ring-teal-400"
-                    />
-                    <span>Auto-Translate Agent Reports</span>
-                  </label>
-                </div>
-                <p className="text-[11px] text-slate-300 font-mono">
-                  Gouse AI translates structural notes, CAD room dimensions, material dispatch slips, and voice conversations into regional Indian languages while strictly preserving IS engineering terms:
-                </p>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {[
-                    { code: 'en-IN', label: '🇬🇧 English', native: 'English' },
-                    { code: 'te-IN', label: '🇮🇳 తెలుగు', native: 'Telugu' },
-                    { code: 'hi-IN', label: '🇮🇳 हिंदी', native: 'Hindi' },
-                    { code: 'ur-PK', label: '🇮🇳 اردو', native: 'Urdu' },
-                    { code: 'ta-IN', label: '🇮🇳 தமிழ்', native: 'Tamil' },
-                    { code: 'kn-IN', label: '🇮🇳 ಕನ್ನಡ', native: 'Kannada' },
-                  ].map((lang) => {
-                    const isSelected = selectedLanguage === lang.code;
-                    return (
-                      <button
-                        key={lang.code}
-                        type="button"
-                        onClick={() => {
-                          setSelectedLanguage(lang.code);
-                          setToastNotification({
-                            message: `🌐 Work Transel set to ${lang.native}! Agent will communicate in ${lang.native}.`,
-                            type: 'success',
-                          });
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold transition flex items-center gap-1 ${
-                          isSelected
-                            ? 'bg-teal-500 text-slate-950 shadow-sm'
-                            : 'bg-slate-900 text-slate-300 border border-slate-700 hover:border-teal-500/50 hover:text-white'
-                        }`}
-                      >
-                        <span>{lang.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Quick Prompts & 1-Click Material Actions */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
-            <span className="text-[11px] font-mono uppercase text-slate-500 shrink-0 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-400" /> Actions:
-            </span>
-            <button
-              type="button"
-              id="quick-self-operate"
-              onClick={handleRunAutonomousSelfOperationCycle}
-              className="px-2.5 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 whitespace-nowrap text-[11px] font-bold font-mono transition-colors shrink-0 flex items-center gap-1 shadow-sm"
-              title="Give Gouse AI power to self-operate all project specs"
-            >
-              <Zap className="w-3 h-3 fill-slate-950" />
-              <span>⚡ SELF-OPERATE ALL</span>
-            </button>
-            <button
-              type="button"
-              id="quick-scan-price-alerts"
-              onClick={handleScanPriceAlerts}
-              className="px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-500/60 hover:border-amber-400 text-amber-300 hover:text-white hover:bg-amber-900 whitespace-nowrap text-[11px] font-bold font-mono transition shrink-0 flex items-center gap-1 shadow-sm"
-              title="Scan real-time material price alerts for JSW Cement, Bharati Cement, and Steel"
-            >
-              <AlertCircle className="w-3 h-3 text-amber-400" />
-              <span>🚨 ALERT PRICE</span>
-            </button>
-            <button
-              type="button"
-              id="quick-work-transel"
-              onClick={() => {
-                setShowTranselHub(true);
-                handleSendMessage('Act as Gouse AI Specialist: Translate our project structural specifications and BOQ notes into Telugu and Hindi ("transel").');
-              }}
-              className="px-2.5 py-1 rounded-full bg-teal-950/80 border border-teal-500/60 hover:border-teal-400 text-teal-300 hover:text-white hover:bg-teal-900 whitespace-nowrap text-[11px] font-bold font-mono transition shrink-0 flex items-center gap-1 shadow-sm"
-              title="Activate Work Transel multilingual translation engine"
-            >
-              <Globe className="w-3 h-3 text-teal-400" />
-              <span>🌐 WORK TRANSEL</span>
-            </button>
-            <button
-              type="button"
-              id="quick-add-jsw-cement"
-              onClick={() => handleSendMessage('ADD JSW CEMENT')}
-              className="px-2.5 py-1 rounded-full bg-teal-950/80 border border-teal-500/60 hover:border-teal-400 text-teal-300 hover:text-white hover:bg-teal-900 whitespace-nowrap text-[11px] font-bold font-mono transition shrink-0 flex items-center gap-1 shadow-sm"
-              title="Add JSW Cement (Concreel HD / Green PSC @ ₹375/bag) to BOQ"
-            >
-              <span>🌱 ADD JSW CEMENT</span>
-            </button>
-            <button
-              type="button"
-              id="quick-add-aone-steel"
-              onClick={() => handleSendMessage('ADD A-ONE GOLD STEEL')}
-              className="px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-500/60 hover:border-amber-400 text-amber-300 hover:text-white hover:bg-amber-900 whitespace-nowrap text-[11px] font-bold font-mono transition shrink-0 flex items-center gap-1 shadow-sm"
-              title="Add A-One Gold Fe550D TMT Steel (@ ₹67,800/MT) to BOQ"
-            >
-              <span>⚡ ADD A-ONE GOLD STEEL</span>
-            </button>
-            <button
-              type="button"
-              id="quick-add-bharati-cement"
-              onClick={() => handleSendMessage('ADD BHARATI CEMENT')}
-              className="px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/60 hover:border-emerald-400 text-emerald-300 hover:text-white hover:bg-emerald-900 whitespace-nowrap text-[11px] font-bold font-mono transition shrink-0 flex items-center gap-1 shadow-sm"
-              title="Add Bharati Cement (Vicat Tech OPC 53 @ ₹370/bag) to BOQ"
-            >
-              <span>🧱 ADD BHARATI CEMENT</span>
-            </button>
-            <span className="w-px h-4 bg-slate-800 shrink-0 mx-1" />
-            {QUICK_PROMPTS.map((qp, i) => (
-              <button
-                key={i}
-                onClick={() => handleSendMessage(qp)}
-                className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-slate-300 hover:text-white whitespace-nowrap text-[11px] transition shrink-0"
-              >
-                {qp}
-              </button>
-            ))}
-          </div>
-
-          {/* Chat Messages Container */}
-          <div className="rounded-xl bg-slate-900 border border-slate-800 flex flex-col h-[540px] shadow-inner overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-              {messages.map((msg) => {
-                const isUser = msg.role === 'user';
-                const isSpeaking = speakingMessageId === msg.id;
-                const isGeneratingThisAudio = isGeneratingAudio === msg.id;
-                const specialistCfg =
-                  SPECIALISTS.find((s) => s.id === msg.specialist) || SPECIALISTS[0];
-
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
-                  >
-                    {/* Avatar */}
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm ${
-                        isUser
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-slate-950 text-amber-400 border border-amber-500/30'
-                      }`}
-                    >
-                      {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-                    </div>
-
-                    {/* Bubble */}
-                    <div
-                      className={`max-w-[88%] sm:max-w-[78%] rounded-2xl p-4 text-xs leading-relaxed space-y-2 shadow-sm ${
-                        isUser
-                          ? 'bg-amber-500/15 border border-amber-500/30 text-white rounded-tr-none'
-                          : 'bg-slate-950 border border-slate-800 text-slate-200 rounded-tl-none'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 text-[10px] text-slate-400 font-mono border-b border-slate-800/60 pb-1.5 mb-1.5">
-                        <span className="font-semibold text-slate-300 flex items-center gap-1.5 flex-wrap">
-                          {isUser ? (
-                            'Architect / User'
-                          ) : (
-                            <>
-                              <span className="text-amber-400">{specialistCfg.title}</span>
-                              <span className="text-slate-500">({specialistCfg.role})</span>
-                              {msg.aiEngine === 'chatgpt' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm">
-                                  <Zap className="w-2.5 h-2.5 text-emerald-400" />
-                                  ChatGPT (GPT-4o)
-                                </span>
-                              ) : msg.aiEngine === 'hydrogen' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm">
-                                  <Atom className="w-2.5 h-2.5 text-cyan-400" />
-                                  Gemini 4 Hydrogen
-                                </span>
-                              ) : msg.aiEngine === 'hybrid' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-teal-300 border border-teal-500/40 shadow-sm">
-                                  <Sparkles className="w-2.5 h-2.5 text-teal-400" />
-                                  Dual AI Ensemble
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm">
-                                  <Sparkles className="w-2.5 h-2.5 text-amber-400" />
-                                  Gemini 4 Spatial
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          {msg.language && msg.language !== 'en-IN' && (
-                            <span className="text-amber-400/80 bg-amber-500/10 px-1.5 py-0.5 rounded text-[9px]">
-                              {VOICE_LANGUAGES.find((l) => l.code === msg.language)?.native || msg.language}
-                            </span>
-                          )}
-                          <span>
-                            {new Date(msg.timestamp).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Agent Tools Used Badges */}
-                      {msg.agentToolsUsed && msg.agentToolsUsed.length > 0 && (
-                        <div className="flex items-center gap-1.5 flex-wrap my-1.5">
-                          <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-                            Tools:
-                          </span>
-                          {msg.agentToolsUsed.map((tool, idx) => (
-                            <span
-                              key={idx}
-                              className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-mono text-amber-300/90 flex items-center gap-1"
-                            >
-                              <Zap className="w-2.5 h-2.5 text-amber-400" />
-                              {tool}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Agent Reasoning (Chain-of-Thought) */}
-                      {msg.agentThought && (
-                        <div className="my-2 rounded-xl bg-slate-900/90 border border-amber-500/20 overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => toggleThought(msg.id)}
-                            className="w-full px-3 py-2 flex items-center justify-between text-left text-[11px] font-mono text-amber-300 hover:bg-slate-800/60 transition"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-                              <span className="font-semibold">Agent Reasoning & Plan</span>
-                            </div>
-                            {expandedThoughts[msg.id] ? (
-                              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                            )}
-                          </button>
-                          {expandedThoughts[msg.id] && (
-                            <div className="px-3 pb-3 pt-1 text-[11px] leading-relaxed text-slate-300 border-t border-slate-800/80 font-mono whitespace-pre-wrap bg-slate-950/40">
-                              {msg.agentThought}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Message Content */}
-                      <div className="prose prose-invert prose-xs max-w-none text-slate-200 whitespace-pre-wrap font-sans">
-                        {msg.content}
-                      </div>
-
-                      {/* Work Transel: Multilingual Translation View */}
-                      {translatedMessages[msg.id] && (
-                        <div className="mt-2.5 p-3 rounded-xl bg-teal-950/50 border border-teal-500/40 text-teal-100 text-xs shadow-sm">
-                          <div className="flex items-center justify-between text-[10px] font-mono font-bold text-teal-300 mb-1.5 pb-1 border-b border-teal-500/30">
-                            <span className="flex items-center gap-1.5">
-                              <Globe className="w-3.5 h-3.5 text-teal-400" />
-                              <span>
-                                🌐 Work Transel:{' '}
-                                {VOICE_LANGUAGES.find((l) => l.code === translatedMessages[msg.id].language)?.native ||
-                                  translatedMessages[msg.id].language}
-                              </span>
-                            </span>
-                            <span className="text-[9px] text-teal-300/80 font-mono">
-                              {translatedMessages[msg.id].model || 'Gouse AI Multilingual Translator'}
-                            </span>
-                          </div>
-                          <div className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-teal-50">
-                            {translatedMessages[msg.id].text}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Proposed Agent Actions */}
-                      {msg.agentActions && msg.agentActions.length > 0 && (
-                        <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-2">
-                          <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1">
-                            <Zap className="w-3 h-3 text-amber-400" />
-                            Proposed Agent Actions ({msg.agentActions.length})
-                          </div>
-                          <div className="space-y-2">
-                            {msg.agentActions.map((action) => (
-                              <div
-                                key={action.id}
-                                className={`p-3 rounded-xl border transition ${
-                                  action.executed
-                                    ? 'bg-slate-900/40 border-emerald-500/30 text-slate-400'
-                                    : 'bg-slate-900 border-amber-500/30 text-slate-200 shadow-sm'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-semibold text-xs text-white flex items-center gap-1.5">
-                                    {action.title}
-                                  </span>
-                                  {action.executed ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono font-bold">
-                                      <Check className="w-3 h-3 text-emerald-400" />
-                                      ⚡ Self-Executed
-                                    </span>
-                                  ) : (
-                                    <div className="flex items-center gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleExecuteAction(action, msg.id, false)}
-                                        className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition-colors shadow-sm flex items-center gap-1"
-                                      >
-                                        <Zap className="w-3 h-3 fill-slate-950" />
-                                        <span>Execute Action</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleExecuteAction(action, msg.id, true)}
-                                        className="px-2 py-1 rounded-lg bg-teal-500/20 border border-teal-500/40 hover:bg-teal-500/30 text-teal-300 font-mono text-[10px] font-bold transition flex items-center gap-1"
-                                        title="Allow Gouse AI to self-operate this action"
-                                      >
-                                        <span>⚡ Self-Operate</span>
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                                {action.description && (
-                                  <p className="text-[11px] text-slate-400 mt-1">{action.description}</p>
-                                )}
-                                {action.payload && (
-                                  <div className="mt-2 text-[10px] font-mono bg-slate-950 p-2 rounded border border-slate-800 text-slate-300 flex flex-wrap gap-x-3 gap-y-1">
-                                    {action.payload.quantity && (
-                                      <span>Qty: {action.payload.quantity} {action.payload.unit || ''}</span>
-                                    )}
-                                    {action.payload.rate && (
-                                      <span>Rate: {currency} {Number(action.payload.rate).toLocaleString()}</span>
-                                    )}
-                                    {action.payload.category && (
-                                      <span>Trade: {action.payload.category}</span>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Audio Controls Bar for Assistant Responses */}
-                      {!isUser && (
-                        <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-1.5">
-                            {isSpeaking && (
-                              <div className="flex items-center gap-1 text-[11px] text-amber-400 font-mono">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                                <span>Voice Playing...</span>
-                                <span className="text-slate-500">({playbackSpeed}x)</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            {/* Voice Play / Stop */}
-                            <button
-                              onClick={() => playMessageVoice(msg)}
-                              disabled={isGeneratingThisAudio}
-                              className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded transition ${
-                                isSpeaking
-                                  ? 'bg-red-500 hover:bg-red-600 text-white font-semibold'
-                                  : 'bg-slate-900 border border-slate-800 text-amber-400 hover:text-white hover:bg-slate-800'
-                              }`}
-                              title="Listen with Gemini Specialist Voice"
-                            >
-                              {isGeneratingThisAudio ? (
-                                <RefreshCw className="w-3 h-3 animate-spin text-amber-400" />
-                              ) : isSpeaking ? (
-                                <VolumeX className="w-3 h-3" />
-                              ) : (
-                                <Volume2 className="w-3 h-3" />
-                              )}
-                              <span>
-                                {isGeneratingThisAudio
-                                  ? 'Synthesizing...'
-                                  : isSpeaking
-                                  ? 'Stop Audio'
-                                  : 'Play Voice'}
-                              </span>
-                            </button>
-
-                            {/* Download Voice File if available */}
-                            {msg.audioBase64 && (
-                              <button
-                                onClick={() => downloadAudio(msg.audioBase64!, msg.id)}
-                                className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition"
-                                title="Download audio WAV file"
-                              >
-                                <Download className="w-3 h-3" />
-                                <span className="hidden sm:inline">WAV</span>
-                              </button>
-                            )}
-
-                            {/* Compare with alternate AI Engine */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const currentIdx = messages.findIndex((m) => m.id === msg.id);
-                                const prevUserMsg = messages
-                                  .slice(0, currentIdx)
-                                  .reverse()
-                                  .find((m) => m.role === 'user');
-                                const queryToRerun = prevUserMsg ? prevUserMsg.content : msg.content.slice(0, 120);
-                                const altEngine = msg.aiEngine === 'chatgpt' ? 'hydrogen' : msg.aiEngine === 'hydrogen' ? 'gemini' : 'hydrogen';
-                                setSelectedEngine(altEngine);
-                                handleSendMessage(queryToRerun, altEngine);
-                              }}
-                              className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded bg-slate-900 border border-slate-800 text-teal-300 hover:text-white hover:bg-slate-800 transition shadow-sm"
-                              title={msg.aiEngine === 'hydrogen' ? 'Re-run analysis with Google Gemini 4 Spatial' : 'Re-run analysis with Google Gemini 4 Hydrogen'}
-                            >
-                              <RefreshCw className="w-3 h-3 text-teal-400" />
-                              <span>{msg.aiEngine === 'hydrogen' ? 'Compare w/ Spatial' : 'Compare w/ Hydrogen'}</span>
-                            </button>
-
-                            {/* Transel (Translate) Button */}
-                            <button
-                              type="button"
-                              onClick={() => handleTranslateMessage(msg.id, msg.content, selectedLanguage)}
-                              disabled={translatingMsgId === msg.id}
-                              className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded bg-slate-900 border border-slate-800 text-teal-300 hover:text-white hover:bg-slate-800 transition"
-                              title="Translate message with Gouse AI Multilingual Transel Engine"
-                            >
-                              <Globe className={`w-3 h-3 text-teal-400 ${translatingMsgId === msg.id ? 'animate-spin' : ''}`} />
-                              <span>{translatingMsgId === msg.id ? 'Translating...' : 'Transel'}</span>
-                            </button>
-
-                            {/* Copy Text */}
-                            <button
-                              onClick={() => handleCopyMessage(msg.id, msg.content)}
-                              className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition"
-                            >
-                              <Copy className="w-3 h-3" />
-                              <span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Loading Indicator */}
-              {isLoading && (
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-950 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 animate-spin" />
-                  </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-xs text-slate-400 flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-spin" />
-                    <span>
-                      {activeSpecialistObj.title} is synthesizing architectural recommendations with{' '}
-                      <strong className="text-amber-400 font-mono">
-                        {selectedEngine === 'chatgpt'
-                          ? 'OpenAI ChatGPT (GPT-4o)'
-                          : selectedEngine === 'hydrogen'
-                          ? 'Google Gemini 4 Hydrogen'
-                          : selectedEngine === 'hybrid'
-                          ? 'Dual AI Ensemble'
-                          : 'Google Gemini 4 Spatial'}
-                      </strong>{' '}
-                      in <span className="text-amber-400 font-mono">{currentLangObj.native}</span>...
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Input Bar with Voice & Multi-Lingual STT */}
-            <div className="p-3 bg-slate-950 border-t border-slate-800 space-y-2">
-              {/* AI Engine Quick Toggle Chips */}
-              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80 text-[11px] font-mono">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-slate-500 text-[10px] uppercase font-bold flex items-center gap-1">
-                    <Cpu className="w-3 h-3 text-amber-400" /> Engine:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEngine('hydrogen')}
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition ${
-                      selectedEngine === 'hydrogen'
-                        ? 'bg-cyan-400 text-slate-950 shadow-sm'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Atom className="w-2.5 h-2.5" />
-                    <span>Gemini 4 Hydrogen</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEngine('gemini')}
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition ${
-                      selectedEngine === 'gemini'
-                        ? 'bg-amber-500 text-slate-950 shadow-sm'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Sparkles className="w-2.5 h-2.5" />
-                    <span>Gemini 4 Spatial</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEngine('chatgpt')}
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition ${
-                      selectedEngine === 'chatgpt'
-                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Zap className="w-2.5 h-2.5" />
-                    <span>ChatGPT (GPT-4o)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEngine('hybrid')}
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition ${
-                      selectedEngine === 'hybrid'
-                        ? 'bg-gradient-to-r from-amber-500 to-emerald-400 text-slate-950 shadow-sm'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Layers className="w-2.5 h-2.5" />
-                    <span>Dual Ensemble</span>
-                  </button>
-                </div>
-                <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>
-                    {selectedEngine === 'hydrogen'
-                      ? 'Hydrogen 4.0 Active'
-                      : selectedEngine === 'gemini'
-                      ? 'Gemini Spatial Reasoning'
-                      : selectedEngine === 'chatgpt'
-                      ? 'ChatGPT Structural Logic'
-                      : 'Dual Consensus Active'}
-                  </span>
-                </div>
-              </div>
-              {/* Active Voice Recording Live Visualizer */}
-              {isListening && (
-                <div className="flex items-center justify-between text-xs text-amber-400 bg-amber-500/10 px-3.5 py-2 rounded-lg border border-amber-500/30 font-mono">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
-                    <span className="font-semibold">
-                      Listening in {currentLangObj.native} ({currentLangObj.name})...
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-400">Speak your question clearly</span>
-                </div>
-              )}
-
-              {voiceTranscript && isListening && (
-                <div className="text-xs text-slate-300 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800 font-sans italic">
-                  "{voiceTranscript}"
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                {/* Voice Input Button */}
-                <button
-                  id="btn-voice-toggle"
-                  type="button"
-                  onClick={toggleVoiceInput}
-                  className={`p-2.5 rounded-lg transition border flex items-center justify-center shrink-0 ${
-                    isListening
-                      ? 'bg-red-500 border-red-400 text-white'
-                      : 'bg-slate-900 border-slate-800 text-amber-400 hover:bg-slate-800 hover:border-amber-500/40'
-                  }`}
-                  title={`Voice Input in ${currentLangObj.native} (Speech-to-Text)`}
-                >
-                  {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                </button>
-
-                {/* Text Input */}
-                <input
-                  id="input-chat-message"
-                  type="text"
-                  placeholder={`Ask ${activeSpecialistObj.title} in ${currentLangObj.native} (e.g. RCC, NBC code, rates)...`}
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                  className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-                />
-
-                {/* Send Button */}
-                <button
-                  id="btn-send-message"
-                  onClick={() => handleSendMessage()}
-                  disabled={!inputMessage.trim() || isLoading}
-                  className="px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition disabled:opacity-40 flex items-center gap-1.5 shrink-0"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Send</span>
-                </button>
-              </div>
-
-              {/* Bottom helper info */}
-              <div className="flex items-center justify-between text-[10px] text-slate-500 px-1 font-mono flex-wrap gap-2">
-                <span>
-                  Specialist: <strong className="text-slate-400">{activeSpecialistObj.title}</strong> | Voice: <strong className="text-amber-400">{activeSpecialistObj.voiceName}</strong>
-                </span>
-                <span className="flex items-center gap-2">
-                  <span>Engine: <strong className="text-amber-400">{selectedEngine === 'hydrogen' ? 'Gemini 4 Hydrogen' : selectedEngine === 'gemini' ? 'Gemini 4 Spatial' : selectedEngine === 'chatgpt' ? 'ChatGPT (GPT-4o)' : 'Dual AI Ensemble'}</strong></span>
-                  <span className="text-slate-600">•</span>
-                  <span>Lang: <strong className="text-slate-400">{currentLangObj.native}</strong></span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-
-      {/* ========================================================================= */}
-      {/* MODAL 1: AUTOCAD BLUEPRINT & VECTOR PLAN IMPORTER                         */}
-      {/* ========================================================================= */}
-      {isBlueprintImportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-6">
-            {/* Modal Header */}
-            <div className="p-4 sm:p-5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-                  <FileCode className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <span>AutoCAD Blueprint & Vector Plan Importer</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      Gouse AI Specialist Engine
-                    </span>
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Attach DWG, DXF, or architectural blueprints for autonomous setbacks, dimensions, and Vastu Shastra analysis.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsBlueprintImportModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-5">
-              {/* File Drag & Drop Upload Zone */}
-              <label className="border-2 border-dashed border-slate-700 hover:border-amber-500/60 rounded-xl p-6 flex flex-col items-center justify-center gap-2.5 cursor-pointer bg-slate-950/60 hover:bg-slate-950 transition text-center group">
-                <input
-                  type="file"
-                  accept=".dwg,.dxf,.pdf,.cad,.png,.jpg,.jpeg"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleCustomFileUpload(file);
-                  }}
-                />
-                <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 group-hover:border-amber-500/40 text-slate-400 group-hover:text-amber-400 flex items-center justify-center transition">
-                  <Upload className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-xs font-bold text-white group-hover:text-amber-300 transition">
-                    Upload Custom AutoCAD Drawing (.dwg, .dxf) or Plan PDF / Image
-                  </span>
-                  <p className="text-[11px] text-slate-400 font-mono">
-                    Drag and drop your file here, or click to browse from local computer
-                  </p>
-                </div>
-                <span className="text-[10px] font-mono text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                  Supports AutoCAD DWG 2024, DXF Vector, Architectural PDF, Scaled JPG/PNG
-                </span>
-              </label>
-
-              {/* Progress Bar when analyzing */}
-              {isAnalyzingBlueprint && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-amber-500/30 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-amber-400 font-bold flex items-center gap-2">
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      Parsing Blueprint Vector Architecture...
-                    </span>
-                    <span className="text-amber-300 font-bold">{analysisProgress}%</span>
-                  </div>
-                  <div className="w-full bg-slate-900 rounded-full h-2 border border-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300 rounded-full"
-                      style={{ width: `${analysisProgress}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] font-mono text-slate-300">{analysisStageText}</p>
-                </div>
-              )}
-
-              {/* Preset Architectural AutoCAD Blueprints */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
-                    Or Attach Pre-Configured Architectural AutoCAD Blueprints:
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-500">4 Reference Layouts</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {BLUEPRINT_PRESETS.map((preset) => {
-                    const isCurrent = activeBlueprint.id === preset.id;
-
-                    return (
-                      <div
-                        key={preset.id}
-                        className={`p-3.5 rounded-xl border transition flex flex-col justify-between space-y-2.5 ${
-                          isCurrent
-                            ? 'bg-amber-950/20 border-amber-500/50 shadow-md ring-1 ring-amber-500/30'
-                            : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono text-amber-400 font-bold flex items-center gap-1">
-                              <FileCode className="w-3 h-3" />
-                              {preset.fileName}
-                            </span>
-                            {isCurrent && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold">
-                                ACTIVE
-                              </span>
-                            )}
-                          </div>
-                          <h4 className="text-xs font-bold text-white leading-snug">{preset.planTitle}</h4>
-                          <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed font-sans">
-                            {preset.description}
-                          </p>
-                        </div>
-
-                        <div className="pt-2 border-t border-slate-800/80 flex flex-col gap-1.5 text-[11px] font-mono">
-                          <div className="flex items-center justify-between">
-                            <span className="text-amber-300 font-semibold">{preset.plotDimensions} ({preset.siteAreaSqFt.toLocaleString()} sq.ft)</span>
-                            <span className="text-emerald-400 font-semibold">{preset.netCarpetAreaSqFt.toLocaleString()} sq.ft Carpet</span>
-                          </div>
-                          <div className="flex items-center justify-between text-[10px] text-slate-400">
-                            <span>Footprint: {preset.groundFootprintSqFt} sq.ft ({((preset.groundFootprintSqFt / preset.siteAreaSqFt) * 100).toFixed(0)}%)</span>
-                            <span className="text-cyan-300">{preset.rooms.length} Audited Zones</span>
-                          </div>
-                          <div className="flex items-center justify-between pt-1 border-t border-slate-800/60">
-                            <span className="text-slate-400">{preset.facing} Facing • FAR {preset.farAchieved.toFixed(2)}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleImportBlueprint(preset)}
-                              disabled={isAnalyzingBlueprint}
-                              className={`px-3 py-1 rounded-lg text-xs font-bold font-mono transition flex items-center gap-1 ${
-                                isCurrent
-                                  ? 'bg-slate-800 text-slate-300 hover:text-white'
-                                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                              }`}
-                            >
-                              <span>{isCurrent ? 'Re-Analyze Plan' : 'Attach & Analyze'}</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-500">
-                Connected to: <strong className="text-slate-300">Gouse AI Multi-Agent Mesh</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsBlueprintImportModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs transition"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL 2: COMPREHENSIVE VASTU SHASTRA & STRUCTURAL AUDIT CERTIFICATE       */}
-      {/* ========================================================================= */}
-      {isVastuReportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden my-6 max-h-[90vh] flex flex-col">
-            {/* Certificate Header */}
-            <div className="p-5 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center">
-                  <Award className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <span>Vastu Shastra & Structural Compliance Audit Certificate</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                      OFFICIAL AUDIT REPORT
-                    </span>
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5 font-mono">
-                    Statutory reference: Mayamata, Manasara, BBMP Bye-Laws 2020, Nambike Nakshe 2.0, NBC 2016, IS 456:2000
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono transition flex items-center gap-1.5"
-                  title="Print Certificate"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Print / PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsVastuReportModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Certificate Body (Scrollable) */}
-            <div className="p-6 space-y-6 overflow-y-auto">
-              {/* Document Meta Header Strip */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">
-                <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">Active Project:</span>
-                  <span className="text-white font-bold">{activeProject.name}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">AutoCAD Blueprint:</span>
-                  <span className="text-amber-400 font-bold">{activeBlueprint.fileName}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">Plot Dimensions:</span>
-                  <span className="text-white font-bold">{activeBlueprint.plotDimensions}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">Lead Certifier:</span>
-                  <span className="text-amber-300 font-bold">Gouse AI Specialist</span>
-                </div>
-              </div>
-
-              {/* Executive Compliance Scorecards */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-slate-400">Vastu Shastra Index</span>
-                  <div className={`text-2xl font-bold font-mono ${currentVastuScore >= 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                    {currentVastuScore}%
-                  </div>
-                  <span className="text-[11px] font-mono text-slate-400 block">
-                    {vastuCorrected ? '✓ Auspicious (NOC Cleared)' : `${vastuDeviationsCount} Deviations Marked`}
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-slate-400">Structural Setbacks</span>
-                  <div className={`text-2xl font-bold font-mono ${vastuCorrected ? 'text-emerald-400' : 'text-red-400'}`}>
-                    {vastuCorrected ? '100% OK' : '0.8m Deficit'}
-                  </div>
-                  <span className="text-[11px] font-mono text-slate-400 block">
-                    {vastuCorrected ? 'Front 3.0m Cleared' : 'Front Setback Encroachment'}
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-slate-400">Spatial Grid Alignment</span>
-                  <div className={`text-2xl font-bold font-mono ${vastuCorrected ? 'text-emerald-400' : 'text-amber-400'}`}>
-                    {vastuCorrected ? 'Grid B3 OK' : 'C6 in Center'}
-                  </div>
-                  <span className="text-[11px] font-mono text-slate-400 block">
-                    {vastuCorrected ? 'Brahmasthan Open Atrium' : 'Column in Brahmasthan'}
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-slate-400">Bioclimatic & NBC</span>
-                  <div className="text-2xl font-bold font-mono text-cyan-400">
-                    {vastuCorrected ? 'ECBC Tier 1' : 'Moderate'}
-                  </div>
-                  <span className="text-[11px] font-mono text-slate-400 block">
-                    1.5m NBC Stair Corridor
-                  </span>
-                </div>
-              </div>
-
-              {/* Section 1: Detailed 9-Zone Vastu Purusha Mandala Audit Table */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-mono uppercase font-bold text-amber-400 flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-amber-400" />
-                    Section 1: Vastu Purusha Mandala 9-Zone Quadrant Breakdown
-                  </h4>
-                  <span className="text-[10px] font-mono text-slate-400">
-                    Orientation: {activeBlueprint.facing}
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-900 border-b border-slate-800 text-[11px] font-mono text-slate-400 uppercase">
-                      <tr>
-                        <th className="p-3">Zone / Deity</th>
-                        <th className="p-3">Ruling Element</th>
-                        <th className="p-3">Active Condition on Blueprint</th>
-                        <th className="p-3">Score & Status</th>
-                        <th className="p-3">Deviation Details</th>
-                        <th className="p-3">Architectural & Non-Invasive Recommendation</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/80 font-mono text-xs">
-                      {vastuZones.map((zone) => {
-                        const isCompliant = vastuCorrected ? true : zone.isCompliant;
-                        const score = vastuCorrected && !zone.isCompliant ? 95 : zone.energyScore;
-
-                        return (
-                          <tr key={zone.id} className="hover:bg-slate-900/50 transition">
-                            <td className="p-3 font-bold text-white">
-                              <div>{zone.quadrantName}</div>
-                              <div className="text-[10px] text-slate-400 font-sans">{zone.deity.split(' ')[0]}</div>
-                            </td>
-                            <td className="p-3 text-slate-300">{zone.rulingElement}</td>
-                            <td className="p-3 text-slate-300 font-sans text-[11px] max-w-xs">{zone.activePlacement}</td>
-                            <td className="p-3">
-                              <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase block text-center ${
-                                  isCompliant ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
-                                }`}
-                              >
-                                {isCompliant ? `${score}% AUSPICIOUS` : `${score}% DOSH`}
-                              </span>
-                            </td>
-                            <td className="p-3 text-slate-400 font-sans text-[11px] max-w-xs">
-                              {vastuCorrected ? (
-                                <span className="text-emerald-400">✓ Realigned to cosmic harmony</span>
-                              ) : (
-                                zone.deviationDetails || <span className="text-slate-500">None (Compliant)</span>
-                              )}
-                            </td>
-                            <td className="p-3 text-slate-300 font-sans text-[11px] max-w-sm">
-                              <p className="leading-snug">{zone.architecturalFix}</p>
-                              {zone.nonInvasiveRemedy && (
-                                <p className="text-[10px] text-amber-300/90 mt-1 font-mono">
-                                  Remedy: {zone.nonInvasiveRemedy}
-                                </p>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Section 2: Structural Setbacks Audit Table */}
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-mono uppercase font-bold text-amber-400 flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-amber-400" />
-                  Section 2: Municipal Structural Setbacks & Clearances (BBMP / Nambike Nakshe 2.0)
-                </h4>
-
-                <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-900 border-b border-slate-800 text-[11px] font-mono text-slate-400 uppercase">
-                      <tr>
-                        <th className="p-3">Boundary Edge</th>
-                        <th className="p-3">Mandatory Bylaw</th>
-                        <th className="p-3">Actual Modeled</th>
-                        <th className="p-3">Deficit / Margin</th>
-                        <th className="p-3">Governing Statutory Reference</th>
-                        <th className="p-3">Remedy & Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/80 font-mono text-xs">
-                      {setbackAudits.map((item, idx) => {
-                        const isFront = item.boundary === 'Front (North)';
-                        const effectiveActual = isFront && vastuCorrected ? 3.0 : item.actualMeters;
-                        const effectiveDeficit = isFront && vastuCorrected ? 0.0 : item.deficitMeters;
-                        const effectiveStatus = isFront && vastuCorrected ? true : item.isCompliant;
-
-                        return (
-                          <tr key={idx} className="hover:bg-slate-900/50 transition">
-                            <td className="p-3 font-bold text-white">{item.boundary}</td>
-                            <td className="p-3 text-slate-300">{item.requiredMeters.toFixed(2)} m</td>
-                            <td className="p-3 font-bold text-amber-300">{effectiveActual.toFixed(2)} m</td>
-                            <td className="p-3">
-                              {effectiveDeficit > 0 ? (
-                                <span className="text-red-400 font-bold">-{effectiveDeficit.toFixed(2)} m Deficit</span>
-                              ) : (
-                                <span className="text-emerald-400 font-bold">Compliant (+{(effectiveActual - item.requiredMeters).toFixed(2)} m)</span>
-                              )}
-                            </td>
-                            <td className="p-3 text-slate-400 font-sans text-[11px]">{item.governingBylaw}</td>
-                            <td className="p-3 text-slate-300 font-sans text-[11px]">
-                              {effectiveStatus ? (
-                                <span className="text-emerald-400">✓ Fully compliant with statutory clearances</span>
-                              ) : (
-                                item.remedyAction
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Section 3: Dimensions, Spatial Alignments & Column Grids */}
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-mono uppercase font-bold text-amber-400 flex items-center gap-1.5">
-                  <Ruler className="w-3.5 h-3.5 text-amber-400" />
-                  Section 3: Dimensions, Spatial Alignments & Structural Checks (IS 456 / NBC 2016)
-                </h4>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {dimensionAudits.map((item, idx) => (
-                    <div key={idx} className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
-                      <div className="font-bold text-white flex items-center justify-between">
-                        <span>{item.parameter}</span>
-                        <span className="text-emerald-400 font-mono text-[10px]">VERIFIED</span>
-                      </div>
-                      <div className="text-[11px] font-mono text-amber-300">
-                        {item.modeledValue} (Limit: {item.statutoryLimit})
-                      </div>
-                      <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
-                        {item.engineeringNotes}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Official Seal & Certification Block */}
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-slate-950 to-slate-950 border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
-                    <ShieldCheck className="w-4 h-4 text-amber-400" />
-                    <span>Gouse AI Autonomous Architectural Certification</span>
-                  </div>
-                  <p className="text-xs text-slate-300 font-sans max-w-xl">
-                    This audit certifies that all structural setbacks, spatial room dimensions, column grid centerlines, and 9-zone Vastu Shastra alignments have been evaluated and cross-checked against municipal bylaws and Vedic principles.
-                  </p>
-                </div>
-
-                <div className="text-right font-mono text-xs space-y-1 shrink-0">
-                  <div className="text-amber-400 font-bold">DIGITALLY STAMPED</div>
-                  <div className="text-slate-400">Chief Auditor: Gouse AI</div>
-                  <div className="text-[10px] text-slate-500">Hash: SHA-256-{Date.now().toString(16)}</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Footer Actions */}
-            <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsVastuReportModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs font-mono transition"
-              >
-                Close Certificate
-              </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsVastuReportModalOpen(false);
-                    setStudioTab('chat_voice');
-                    setInputMessage('Gouse AI, detail the complete Vastu Shastra audit findings and statutory setback calculations for our attached AutoCAD plan.');
-                  }}
-                  className="px-4 py-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-amber-500/50 text-slate-200 text-xs font-mono transition"
-                >
-                  Consult on Voice →
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleApplyVastuCorrections();
-                    setIsVastuReportModalOpen(false);
-                  }}
-                  disabled={vastuCorrected}
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs font-mono transition disabled:opacity-50"
-                >
-                  {vastuCorrected ? '✓ Realignment Applied' : 'Apply All Vastu Corrections'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

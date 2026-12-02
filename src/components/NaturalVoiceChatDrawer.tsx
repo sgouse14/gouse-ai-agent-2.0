@@ -44,14 +44,19 @@ export type VoiceRoleId =
 
 export type VoiceModelId = 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite';
 
+export type VoiceAgentId = 'gouse' | 'ghousia';
+
 export interface VoiceChatSession {
   id: string;
   title: string;
   projectId: string;
+  agentId?: VoiceAgentId;
   roleId: VoiceRoleId;
   model: VoiceModelId;
   voiceName: string;
   language: string;
+  serverStatus?: string;
+  capturedEnquiry?: Record<string, string>;
   turns: VoiceChatTurn[];
   createdAt: string;
   updatedAt: string;
@@ -139,16 +144,10 @@ const VOICE_MODELS: Array<{ id: VoiceModelId; label: string }> = [
 ];
 
 const CHAT_LANGUAGES = [
-  { code: 'auto', label: 'Auto-Detect Language' },
+  { code: 'auto', label: 'Auto (Hindi · English · Kannada)' },
   { code: 'en-IN', label: 'English (India)' },
-  { code: 'kn-IN', label: 'Kannada (ಕನ್ನಡ)' },
-  { code: 'hi-IN', label: 'Hindi (हिन्दी)' },
-  { code: 'te-IN', label: 'Telugu (తెలుగు)' },
-  { code: 'ta-IN', label: 'Tamil (தமிழ்)' },
-  { code: 'ml-IN', label: 'Malayalam (മലയാളം)' },
-  { code: 'mr-IN', label: 'Marathi (मराठी)' },
-  { code: 'ur-IN', label: 'Urdu (اردو)' },
-  { code: 'ar-SA', label: 'Arabic (العربية)' },
+  { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
+  { code: 'kn-IN', label: 'ಕನ್ನಡ (Kannada)' },
 ];
 
 const CONVERSATION_STARTERS = [
@@ -164,7 +163,7 @@ function buildWelcomeTurn(projectName: string, roleTitle: string): VoiceChatTurn
   return {
     id: `welcome-${Date.now()}`,
     role: 'assistant',
-    text: `Hi! I'm your ${roleTitle} for ${projectName}. Tap Start Voice Call whenever you'd like to talk naturally or type below.`,
+    text: `Hi! I'm your ${roleTitle} for ${projectName}. You can speak or type in Hindi (हिन्दी), English, or Kannada (ಕನ್ನಡ) — tap Start Voice Call anytime.`,
     timestamp: new Date().toISOString(),
   };
 }
@@ -173,18 +172,22 @@ function createVoiceSession(
   project: Project,
   roleId: VoiceRoleId = 'studio_lead',
   customTitle?: string,
-  overrideModel?: VoiceModelId
+  overrideModel?: VoiceModelId,
+  agentId: VoiceAgentId = 'gouse'
 ): VoiceChatSession {
   const roleCfg = VOICE_ROLES.find((r) => r.id === roleId) || VOICE_ROLES[0];
   const now = new Date().toISOString();
+  const defaultVoice = agentId === 'ghousia' && roleId === 'studio_lead' ? 'Kore' : roleCfg.defaultVoice;
   return {
     id: `vchat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: customTitle?.trim() || `${roleCfg.title}`,
     projectId: project.id,
+    agentId,
     roleId: roleCfg.id,
     model: overrideModel || roleCfg.defaultModel,
-    voiceName: roleCfg.defaultVoice,
+    voiceName: defaultVoice,
     language: 'auto',
+    serverStatus: 'STANDBY',
     turns: [buildWelcomeTurn(project.name, roleCfg.title)],
     createdAt: now,
     updatedAt: now,
@@ -449,12 +452,41 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
     setWaveformBars(new Array(24).fill(12));
   };
 
+  const syncServerVoiceSession = async (
+    endpoint: 'start' | 'state' | 'end',
+    body: Record<string, unknown>
+  ) => {
+    try {
+      const res = await fetch(`/api/voice/session/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const summary = data?.summary;
+      if (summary?.sessionId) {
+        updateSessionById(summary.sessionId, (s) => ({
+          ...s,
+          serverStatus: summary.status || s.serverStatus,
+          capturedEnquiry: summary.enquiry || s.capturedEnquiry,
+        }));
+      }
+    } catch {
+      // non-blocking session sync
+    }
+  };
+
   const endVoiceCall = () => {
+    const activeId = activeSessionRef.current?.id;
     callActiveRef.current = false;
     setIsManualRecording(false);
     stopPlayback();
     cleanupAudioGraph();
     setCallState('idle');
+    if (activeId) {
+      void syncServerVoiceSession('end', { sessionId: activeId });
+    }
   };
 
   useEffect(() => {
@@ -669,6 +701,8 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...payload,
+          sessionId,
+          agentId: targetSession.agentId || 'gouse',
           history: historyForApi,
           activeTab,
           activeProject,
@@ -718,6 +752,8 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
         }
         return {
           ...s,
+          serverStatus: data.sessionSummary?.status || s.serverStatus,
+          capturedEnquiry: data.sessionSummary?.enquiry || s.capturedEnquiry,
           turns: nextTurns,
           updatedAt: new Date().toISOString(),
         };
@@ -897,6 +933,16 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
       callActiveRef.current = true;
       setIsHandsFree(true);
       handsFreeRef.current = true;
+      if (activeSessionRef.current) {
+        void syncServerVoiceSession('start', {
+          sessionId: activeSessionRef.current.id,
+          projectId: activeProject.id,
+          agentId: activeSessionRef.current.agentId || 'gouse',
+          roleId: activeSessionRef.current.roleId,
+          voiceName: activeSessionRef.current.voiceName,
+          language: activeSessionRef.current.language,
+        });
+      }
       beginListeningTurn();
     }
   };
@@ -904,6 +950,12 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
   const handleTapToTalk = () => {
     if (callState === 'speaking') {
       stopPlayback();
+      if (activeSessionRef.current) {
+        void syncServerVoiceSession('state', {
+          sessionId: activeSessionRef.current.id,
+          interrupted: true,
+        });
+      }
       if (callActiveRef.current && isHandsFree) {
         beginListeningTurn();
         return;
@@ -1222,13 +1274,18 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
                 </label>
                 <select
                   value={language}
-                  onChange={(e) =>
-                    updateSessionById(activeSession.id, (s) => ({
-                      ...s,
-                      language: e.target.value,
-                      updatedAt: new Date().toISOString(),
-                    }))
-                  }
+                    onChange={(e) => {
+                      const nextLang = e.target.value;
+                      updateSessionById(activeSession.id, (s) => ({
+                        ...s,
+                        language: nextLang,
+                        updatedAt: new Date().toISOString(),
+                      }));
+                      void syncServerVoiceSession('state', {
+                        sessionId: activeSession.id,
+                        language: nextLang,
+                      });
+                    }}
                   className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
                 >
                   {CHAT_LANGUAGES.map((l) => (
@@ -1237,6 +1294,42 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="col-span-2 flex items-center justify-between gap-2 pt-0.5">
+                <span className="text-[11px] font-medium text-slate-400">Agent Identity</span>
+                <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-0.5">
+                  {(['gouse', 'ghousia'] as VoiceAgentId[]).map((id) => {
+                    const isSelected = (activeSession.agentId || 'gouse') === id;
+                    const defaultVoice = id === 'ghousia' ? 'Kore' : 'Zephyr';
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          updateSessionById(activeSession.id, (s) => ({
+                            ...s,
+                            agentId: id,
+                            voiceName: defaultVoice,
+                            updatedAt: new Date().toISOString(),
+                          }));
+                          void syncServerVoiceSession('state', {
+                            sessionId: activeSession.id,
+                            agentId: id,
+                            voiceName: defaultVoice,
+                          });
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                          isSelected
+                            ? 'bg-amber-500 text-slate-950 font-semibold'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {id === 'gouse' ? 'Gouse AI (Male)' : 'Ghousia (Female)'}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -1255,9 +1348,30 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
                     : `${activeRoleCfg.title} ready`}
                 </div>
                 <span className="text-[11px] font-mono text-amber-300 tabular-nums shrink-0">
-                  {callState === 'idle' ? 'Standby' : callState.toUpperCase()}
+                  {callState === 'idle'
+                    ? activeSession.serverStatus && activeSession.serverStatus !== 'STANDBY'
+                      ? activeSession.serverStatus
+                      : 'Standby'
+                    : callState.toUpperCase()}
                 </span>
               </div>
+
+              {activeSession.capturedEnquiry &&
+                Object.values(activeSession.capturedEnquiry).some(Boolean) && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                    <span className="text-amber-400 font-semibold">Call Enquiry:</span>
+                    {Object.entries(activeSession.capturedEnquiry)
+                      .filter(([, val]) => Boolean(val))
+                      .map(([k, val]) => (
+                        <span
+                          key={k}
+                          className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700"
+                        >
+                          {k}: {val}
+                        </span>
+                      ))}
+                  </div>
+                )}
 
               {/* Real Audio Signal Bars */}
               <div

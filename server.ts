@@ -42,6 +42,7 @@ import {
   generateMediaAdKit,
 } from './server/apiService';
 import { runSuperAgentOrchestration } from './server/superAgentService';
+import { voiceSessionManager, type VoiceSessionStatus } from './server/voiceSessionManager.ts';
 
 const app = express();
 app.disable('x-powered-by');
@@ -202,6 +203,8 @@ app.post('/api/agent/super-run', async (req, res) => {
     const result = await runSuperAgentOrchestration({
       objective: req.body?.objective || 'Run complete project audit and cost optimization',
       mode: req.body?.mode || 'auto_orchestrate',
+      executionPolicy: req.body?.executionPolicy,
+      triggerReason: req.body?.triggerReason,
       projectData: req.body?.projectData,
       boqItems: req.body?.boqItems,
       language: req.body?.language || 'en-IN',
@@ -276,6 +279,80 @@ app.post('/api/voice/natural-chat', async (req, res) => {
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to process natural voice chat', details: err?.message });
   }
+});
+
+// Real-time Voice Session State Manager endpoints (start / summary / state / end)
+app.post('/api/voice/session/start', (req, res) => {
+  try {
+    const started = voiceSessionManager.startSession(req.body || {});
+    res.json({
+      sessionId: started.session.sessionId,
+      greeting: started.greeting,
+      summary: started.summary,
+      transcript: started.session.transcript,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to start voice session', details: err?.message });
+  }
+});
+
+app.get('/api/voice/session/summary', (req, res) => {
+  const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : '';
+  const projectId = typeof req.query.projectId === 'string' ? req.query.projectId : undefined;
+  if (sessionId) {
+    const session = voiceSessionManager.getSession(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: 'Voice session not found' });
+    }
+    return res.json({
+      summary: voiceSessionManager.getSummaryContext(sessionId),
+      transcript: session.transcript,
+    });
+  }
+  return res.json({ sessions: voiceSessionManager.listSessions(projectId) });
+});
+
+app.post('/api/voice/session/state', (req, res) => {
+  const { sessionId, language, agentId, voiceName, status, interrupted } = req.body || {};
+  if (!sessionId || typeof sessionId !== 'string') {
+    return res.status(400).json({ error: 'sessionId is required' });
+  }
+  let session = voiceSessionManager.getSession(sessionId);
+  if (!session) {
+    return res.status(404).json({ error: 'Voice session not found' });
+  }
+  if (typeof language === 'string' && language.trim()) {
+    session = voiceSessionManager.setLanguage(sessionId, language) || session;
+  }
+  if (typeof agentId === 'string' && agentId.trim()) {
+    session = voiceSessionManager.setAgent(sessionId, agentId, voiceName) || session;
+  }
+  if (interrupted === true) {
+    session = voiceSessionManager.recordInterruption(sessionId) || session;
+  }
+  if (typeof status === 'string' && status.trim()) {
+    const allowed: VoiceSessionStatus[] = ['CONNECTED', 'LISTENING', 'THINKING', 'SPEAKING', 'PAUSED', 'ENDED'];
+    const normalizedStatus = status.trim().toUpperCase() as VoiceSessionStatus;
+    if (allowed.includes(normalizedStatus)) {
+      session = voiceSessionManager.setStatus(sessionId, normalizedStatus) || session;
+    }
+  }
+  return res.json({
+    summary: voiceSessionManager.getSummaryContext(sessionId),
+    transcript: session.transcript,
+  });
+});
+
+app.post('/api/voice/session/end', (req, res) => {
+  const { sessionId } = req.body || {};
+  if (!sessionId || typeof sessionId !== 'string') {
+    return res.status(400).json({ error: 'sessionId is required' });
+  }
+  const summary = voiceSessionManager.endSession(sessionId);
+  if (!summary) {
+    return res.status(404).json({ error: 'Voice session not found' });
+  }
+  return res.json({ summary });
 });
 
 // AI Project Brief Auto-Draft endpoint (gemini-4-hydrogen)

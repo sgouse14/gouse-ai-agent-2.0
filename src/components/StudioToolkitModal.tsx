@@ -144,12 +144,7 @@ const RENDER_STYLES = [
 const SITE_LANGUAGES = [
   { code: 'kn-IN', label: 'Kannada (ಕನ್ನಡ)', short: 'Kannada' },
   { code: 'hi-IN', label: 'Hindi (हिन्दी)', short: 'Hindi' },
-  { code: 'te-IN', label: 'Telugu (తెలుగు)', short: 'Telugu' },
-  { code: 'ta-IN', label: 'Tamil (தமிழ்)', short: 'Tamil' },
-  { code: 'ml-IN', label: 'Malayalam (മലയാളം)', short: 'Malayalam' },
-  { code: 'mr-IN', label: 'Marathi (मराठी)', short: 'Marathi' },
-  { code: 'ur-IN', label: 'Urdu (اردو)', short: 'Urdu' },
-  { code: 'ar-SA', label: 'Arabic (العربية)', short: 'Arabic' },
+  { code: 'en-IN', label: 'English (India)', short: 'English' },
 ];
 
 const SITE_MEMO_TEMPLATES = [

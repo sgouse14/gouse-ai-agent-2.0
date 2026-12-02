@@ -24,6 +24,13 @@ import {
   secureBackupFullEngine,
   type SecureBackupPostureStatus,
 } from './secureBackupFullEngine.ts';
+import {
+  recoveryFullProtectionEngine,
+  type RecoveryFullPostureStatus,
+} from './recoveryFullProtectionEngine.ts';
+import { SAQLAIN_INDIA_COMPLIANCE_RULES } from './saqlainIndiaCompliance.ts';
+import { LAYER_21_RULES } from './saqlainLayer21Emergency.ts';
+import { PROTECTED_FEATURE_SURFACES } from './cyberSentinelMasterEngine.ts';
 
 export type ThreatSeverity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -118,6 +125,20 @@ const BINARY_DATA_KEYS = new Set([
   'attachment',
 ]);
 
+const URL_FIELD_KEYS = new Set([
+  'url',
+  'webhook',
+  'webhookUrl',
+  'callbackUrl',
+  'redirectUri',
+  'targetUrl',
+  'endpoint',
+  'fetchUrl',
+  'sourceUrl',
+]);
+
+const MAX_BASE64_CHARS = 28_000_000;
+
 const EXFIL_ACTIONS = new Set([
   'export_source',
   'download_source',
@@ -141,6 +162,10 @@ const EXFIL_ACTIONS = new Set([
   'grant_external_agent_access',
   'overwrite_verified_backup',
   'delete_verified_backup',
+  'auto_promote_recovery',
+  'skip_staging_verification',
+  'delete_staging_snapshot',
+  'modify_originals_on_restore',
 ]);
 
 const NOSQL_OPERATOR_KEYS = new Set([
@@ -281,14 +306,14 @@ function normalizeIp(ip: string | undefined): string {
   return cleaned.replace(/^::ffff:/i, '');
 }
 
-function decodeBase64Prefix(raw: string): Buffer | null {
+function decodeBase64Sample(raw: string, maxEncodedChars = 4096): Buffer | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
   const trimmed = raw.trim();
   const payload = trimmed.startsWith('data:')
     ? trimmed.slice(trimmed.indexOf(',') + 1)
     : trimmed;
   if (!payload || payload.length < 4) return null;
-  const sample = payload.slice(0, 384).replace(/\s+/g, '');
+  const sample = payload.slice(0, maxEncodedChars).replace(/\s+/g, '');
   try {
     return Buffer.from(sample, 'base64');
   } catch {
@@ -296,9 +321,80 @@ function decodeBase64Prefix(raw: string): Buffer | null {
   }
 }
 
+function extractRawBase64Length(raw: string): number {
+  const trimmed = raw.trim();
+  const commaIdx = trimmed.startsWith('data:') ? trimmed.indexOf(',') : -1;
+  return commaIdx >= 0 ? trimmed.length - commaIdx - 1 : trimmed.length;
+}
+
 function extractDataUrlMime(raw: string): string | null {
   const match = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,/i.exec(raw.trim());
   return match ? match[1].toLowerCase() : null;
+}
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === 'metadata.google.internal'
+  ) {
+    return true;
+  }
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4Match) {
+    const a = Number(ipv4Match[1]);
+    const b = Number(ipv4Match[2]);
+    if (a === 127 || a === 10 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
+}
+
+function inspectUrlFieldSsrf(field: string, rawUrl: string, matches: ThreatDetectionMatch[]): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  if (/^(?:file|gopher|dict|ftp|javascript|data):/i.test(trimmed)) {
+    matches.push({
+      code: 'SAQ_SSRF_PRIVATE_NETWORK',
+      agentId: 'saq-network-guard',
+      agentName: 'Network Guard',
+      severity: 'critical',
+      threatAction: 'block',
+      category: 'ssrf',
+      field,
+      detail: 'Blocked dangerous non-HTTP URI scheme supplied to URL parameter.',
+    });
+    return true;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (isPrivateOrLocalHostname(parsed.hostname)) {
+        matches.push({
+          code: 'SAQ_SSRF_PRIVATE_NETWORK',
+          agentId: 'saq-network-guard',
+          agentName: 'Network Guard',
+          severity: 'critical',
+          threatAction: 'block',
+          category: 'ssrf',
+          field,
+          detail: `Blocked SSRF probe targeting private or loopback host "${parsed.hostname}".`,
+        });
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 function inspectBase64Artifact(
@@ -307,6 +403,20 @@ function inspectBase64Artifact(
   declaredMime: unknown,
   matches: ThreatDetectionMatch[],
 ): void {
+  if (extractRawBase64Length(raw) > MAX_BASE64_CHARS) {
+    matches.push({
+      code: 'SAQ_PAYLOAD_SIZE_BOMB',
+      agentId: 'saq-malware-guard',
+      agentName: 'Malware Guard',
+      severity: 'high',
+      threatAction: 'block',
+      category: 'malware-upload',
+      field,
+      detail: 'Rejected oversized base64 binary upload exceeding 20MB safety ceiling.',
+    });
+    return;
+  }
+
   const dataUrlMime = extractDataUrlMime(raw);
   const mime = (typeof declaredMime === 'string' && declaredMime.trim()
     ? declaredMime.trim().toLowerCase()
@@ -334,19 +444,20 @@ function inspectBase64Artifact(
     return;
   }
 
-  const head = decodeBase64Prefix(raw);
+  const head = decodeBase64Sample(raw, 4096);
   if (!head || head.length < 2) return;
 
   // Detect PE/MZ executable, ELF binary, or shebang script masquerading as media/PDF
   const isPe = head[0] === 0x4d && head[1] === 0x5a;
   const isElf = head.length >= 4 && head[0] === 0x7f && head[1] === 0x45 && head[2] === 0x4c && head[3] === 0x46;
-  const asciiHead = head.toString('utf8').toLowerCase();
+  const asciiHead = head.toString('utf8');
+  const asciiLower = asciiHead.toLowerCase();
   const isScriptOrSvg =
-    asciiHead.startsWith('#!') ||
-    asciiHead.includes('<script') ||
-    asciiHead.includes('<svg') ||
-    asciiHead.includes('<!doctype html') ||
-    asciiHead.includes('<html');
+    asciiLower.startsWith('#!') ||
+    asciiLower.includes('<script') ||
+    asciiLower.includes('<svg') ||
+    asciiLower.includes('<!doctype html') ||
+    asciiLower.includes('<html');
 
   if (isPe || isElf || isScriptOrSvg) {
     matches.push({
@@ -359,6 +470,53 @@ function inspectBase64Artifact(
       field,
       detail: 'Blocked executable binary or active HTML/SVG script signature inside uploaded file payload.',
     });
+    return;
+  }
+
+  // Inspect PDF uploads for active JavaScript/launch/embedded exploit objects
+  const looksLikePdf = mime === 'application/pdf' || isPdfField || asciiHead.startsWith('%PDF-');
+  if (looksLikePdf && /\/(?:JavaScript|JS|OpenAction|Launch|EmbeddedFile|RichMedia)\b/i.test(asciiHead)) {
+    matches.push({
+      code: 'SAQ_MALWARE_PDF_ACTIVE_CONTENT',
+      agentId: 'saq-malware-guard',
+      agentName: 'Malware Guard',
+      severity: 'critical',
+      threatAction: 'quarantine',
+      category: 'malware-upload',
+      field,
+      detail: 'Quarantined PDF containing active JavaScript, Launch, or EmbeddedFile actions.',
+    });
+    return;
+  }
+
+  // Verify magic bytes match claimed image/PDF MIME types when header bytes are present
+  if (head.length >= 5) {
+    const isJpegMagic = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    const isPngMagic = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+    const isWebpMagic =
+      head.length >= 12 &&
+      head.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      head.subarray(8, 12).toString('ascii') === 'WEBP';
+    const isPdfMagic = head.subarray(0, 5).toString('ascii') === '%PDF-';
+
+    const mismatch =
+      ((mime === 'image/jpeg' || mime === 'image/jpg') && !isJpegMagic) ||
+      (mime === 'image/png' && !isPngMagic) ||
+      (mime === 'image/webp' && !isWebpMagic) ||
+      (mime === 'application/pdf' && !isPdfMagic);
+
+    if (mismatch) {
+      matches.push({
+        code: 'SAQ_MIME_MAGIC_MISMATCH',
+        agentId: 'saq-malware-guard',
+        agentName: 'Malware Guard',
+        severity: 'high',
+        threatAction: 'quarantine',
+        category: 'malware-upload',
+        field,
+        detail: `Quarantined file whose binary magic bytes do not match claimed MIME type "${mime}".`,
+      });
+    }
   }
 }
 
@@ -409,6 +567,10 @@ function scanValueRecursive(
         field: fieldPath,
         detail: policy.reason,
       });
+      return;
+    }
+
+    if (URL_FIELD_KEYS.has(keyName) && inspectUrlFieldSsrf(fieldPath, value, matches)) {
       return;
     }
 
@@ -485,6 +647,8 @@ function redactSecretString(value: string): { text: string; redactions: number }
     [/\bAIza[0-9A-Za-z\-_]{24,}\b/g, '[REDACTED_GOOGLE_API_KEY]'],
     [/\bsk-(?:proj-|live-|test-)?[0-9A-Za-z\-_]{20,}\b/g, '[REDACTED_PROVIDER_KEY]'],
     [/\bgh[pousr]_[0-9A-Za-z]{24,}\b/g, '[REDACTED_GIT_TOKEN]'],
+    [/\bBearer\s+[A-Za-z0-9\-._~+/]{16,}=*/gi, 'Bearer [REDACTED_TOKEN]'],
+    [/\bx-saqlain-operator-secret\s*[:=]\s*[^\s,;]+/gi, 'x-saqlain-operator-secret: [REDACTED]'],
   ];
 
   for (const [regex, replacement] of patterns) {
@@ -745,6 +909,8 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
   let latestBackupStatus: SecureBackupPostureStatus = 'ARMED_STANDBY';
   let latestBackupCheckedAt: string | null = null;
   let latestBackupAgeMinutes: number = 0;
+  let latestRecoveryStatus: RecoveryFullPostureStatus = 'ARMED_STANDBY';
+  let latestRecoveryCheckedAt: string | null = null;
 
   function setCachedGousiyaStatus(status: GousiyaProtectionStatus, checkedAt: string): void {
     latestGousiyaStatus = status;
@@ -759,6 +925,11 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
     latestBackupStatus = status;
     latestBackupCheckedAt = checkedAt;
     latestBackupAgeMinutes = ageMinutes ?? 0;
+  }
+
+  function setCachedRecoveryStatus(status: RecoveryFullPostureStatus, checkedAt: string): void {
+    latestRecoveryStatus = status;
+    latestRecoveryCheckedAt = checkedAt;
   }
 
   function getPosture(): {
@@ -794,6 +965,19 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
       originalsModified: false;
       overwriteVerifiedBackups: false;
     };
+    recoveryProtection: {
+      status: RecoveryFullPostureStatus;
+      lastEvaluatedAt: string | null;
+      ledgerCount: number;
+      originalsModified: false;
+      promotionAllowed: false;
+    };
+    complianceAndEmergencyReadiness: {
+      indiaCompliance: typeof SAQLAIN_INDIA_COMPLIANCE_RULES;
+      layer21Emergency: typeof LAYER_21_RULES;
+      protectedSurfacesCount: number;
+      futureRoutesAutoProtected: true;
+    };
     quarantinedIps: QuarantineRecord[];
     recentEvents: SaqlainSecurityEvent[];
   } {
@@ -813,6 +997,13 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
         ? 'HOLD'
         : 'VERIFIED';
 
+    const securityHolds =
+      empProtection.status === 'HOLD' ||
+      latestBackupStatus === 'LOCKDOWN' ||
+      latestRecoveryStatus === 'LOCKDOWN'
+        ? 1
+        : 0;
+
     const monitoringSnapshot = evaluateMonitoringSnapshot({
       cycleId: 'saq-sentinel-' + new Date(currentMs).toISOString().slice(0, 16),
       checkedAt: new Date(currentMs).toISOString(),
@@ -820,10 +1011,9 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
       lockedTasks: quarantinedIps.size,
       completedTasks: Math.max(1, totalInspectedRequests - totalBlockedRequests),
       failedTasks: 0,
-      securityHolds:
-        empProtection.status === 'HOLD' || latestBackupStatus === 'LOCKDOWN' ? 1 : 0,
+      securityHolds,
       backupChecks: 1,
-      recoveryChecks: 1,
+      recoveryChecks: Math.max(1, recoveryFullProtectionEngine.getLedger().length),
       backupCycleAgeMinutes: latestBackupAgeMinutes,
       backupCycleStatus: mappedBackupCycleStatus,
       empProtectionStatus: mappedEmpStatus,
@@ -867,6 +1057,19 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
         ledgerCount: secureBackupFullEngine.getLedger().length,
         originalsModified: false as const,
         overwriteVerifiedBackups: false as const,
+      },
+      recoveryProtection: {
+        status: latestRecoveryStatus,
+        lastEvaluatedAt: latestRecoveryCheckedAt,
+        ledgerCount: recoveryFullProtectionEngine.getLedger().length,
+        originalsModified: false as const,
+        promotionAllowed: false as const,
+      },
+      complianceAndEmergencyReadiness: {
+        indiaCompliance: SAQLAIN_INDIA_COMPLIANCE_RULES,
+        layer21Emergency: LAYER_21_RULES,
+        protectedSurfacesCount: PROTECTED_FEATURE_SURFACES.length,
+        futureRoutesAutoProtected: true as const,
       },
       quarantinedIps: Array.from(quarantinedIps.values()),
       recentEvents: recentEvents.slice(0, 50),
@@ -926,6 +1129,7 @@ export function createSaqlainAdvancedDefenseEngine(options: SaqlainDefenseEngine
     releaseQuarantine,
     setCachedGousiyaStatus,
     setCachedBackupStatus,
+    setCachedRecoveryStatus,
     getPosture,
     createExpressMiddleware,
   });
@@ -979,9 +1183,10 @@ export function startSaqlainBackgroundSentinel(intervalMs = 60_000): () => void 
           reason: `EMP protection status=${empPosture.status}; staging-only recovery barrier armed.`,
         });
       }
-      const [gousiyaPosture, backupPosture] = await Promise.all([
+      const [gousiyaPosture, backupPosture, recoveryPosture] = await Promise.all([
         gousiyaFullProtectionEngine.evaluatePostureAsync(),
         secureBackupFullEngine.evaluatePostureAsync(),
+        recoveryFullProtectionEngine.evaluatePostureAsync(),
       ]);
       saqlainDefenseEngine.setCachedGousiyaStatus(gousiyaPosture.status, gousiyaPosture.checkedAt);
       saqlainDefenseEngine.setCachedBackupStatus(
@@ -989,6 +1194,7 @@ export function startSaqlainBackgroundSentinel(intervalMs = 60_000): () => void 
         backupPosture.checkedAt,
         backupPosture.cycleAgeMinutes,
       );
+      saqlainDefenseEngine.setCachedRecoveryStatus(recoveryPosture.status, recoveryPosture.checkedAt);
 
       // Prepare signed internal cycle status report across active security subsystems
       communicationFullProtectionEngine.prepareSignedInternalReport({
@@ -1015,6 +1221,14 @@ export function startSaqlainBackgroundSentinel(intervalMs = 60_000): () => void 
             role: 'BACKUP',
             status:
               backupPosture.status === 'LOCKDOWN' || backupPosture.status === 'HOLD'
+                ? 'HOLD'
+                : 'VERIFIED',
+          },
+          {
+            agentId: 'saqlain-recovery-primary',
+            role: 'RECOVERY',
+            status:
+              recoveryPosture.status === 'LOCKDOWN' || recoveryPosture.status === 'HOLD'
                 ? 'HOLD'
                 : 'VERIFIED',
           },

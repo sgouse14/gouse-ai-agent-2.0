@@ -1,4 +1,10 @@
 import { GoogleGenAI, Modality, ThinkingLevel, Type } from '@google/genai';
+import {
+  buildGouseVoiceSystemPrompt,
+  normalizeAgentId,
+  voiceSessionManager,
+  type VoiceSessionSummaryContext,
+} from './voiceSessionManager.ts';
 
 const apiKey = process.env.GEMINI_API_KEY || '';
 let aiClient: GoogleGenAI | null = null;
@@ -794,35 +800,16 @@ Always follow these architecture-specific operating principles:
 3. Clearly distinguish confirmed parameters from design assumptions.
 4. Do not present conceptual analysis as certified engineering or life-safety sign-off. Recommend registered architect/engineer verification where required.
 5. Be concise, highly professional, and insightful.
-6. Principal Architect & Platform Lead: Ar. S. Gouse. Official Contact Phone / WhatsApp: +91 8073947241. Email: sgouse14@gmail.com. Provide direct consultation details when requested.`;
+6. Principal Architect & Platform Lead: Ar. S. Gouse. Official Contact Phone / WhatsApp: +91 8073947241. Email: sgouse14@gmail.com. Provide direct consultation details when requested.
+7. Multilingual Standard: All Gouse AI agents speak and write fluently in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ). Always communicate in the user's selected or detected language among Hindi, English, and Kannada (or all three together when requested).`;
 
 export const LANGUAGE_PROMPT_MAP: Record<string, { name: string; native: string }> = {
-  'en-IN': { name: 'English (Indian construction context)', native: 'English' },
-  'en-US': { name: 'English (US/International)', native: 'English' },
+  'en-IN': { name: 'English (India)', native: 'English' },
+  'en-US': { name: 'English', native: 'English' },
   'hi-IN': { name: 'Hindi', native: 'हिन्दी' },
-  'te-IN': { name: 'Telugu', native: 'తెలుగు' },
-  'ta-IN': { name: 'Tamil', native: 'தமிழ்' },
   'kn-IN': { name: 'Kannada', native: 'ಕನ್ನಡ' },
-  'ml-IN': { name: 'Malayalam', native: 'മലയാളം' },
-  'mr-IN': { name: 'Marathi', native: 'मराठी' },
-  'gu-IN': { name: 'Gujarati', native: 'ગુજરાતી' },
-  'bn-IN': { name: 'Bengali', native: 'বাংলা' },
-  'pa-IN': { name: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
-  'ur-IN': { name: 'Urdu', native: 'اردو' },
-  'or-IN': { name: 'Odia', native: 'ଓଡ଼ିଆ' },
-  'ar-SA': { name: 'Arabic', native: 'العربية' },
-  'es-ES': { name: 'Spanish', native: 'Español' },
-  'fr-FR': { name: 'French', native: 'Français' },
-  'de-DE': { name: 'German', native: 'Deutsch' },
-  'it-IT': { name: 'Italian', native: 'Italiano' },
-  'pt-BR': { name: 'Portuguese', native: 'Português' },
-  'ru-RU': { name: 'Russian', native: 'Русский' },
-  'ja-JP': { name: 'Japanese', native: '日本語' },
-  'ko-KR': { name: 'Korean', native: '한국어' },
-  'zh-CN': { name: 'Simplified Chinese', native: '简体中文' },
-  'tr-TR': { name: 'Turkish', native: 'Türkçe' },
-  'id-ID': { name: 'Indonesian', native: 'Bahasa Indonesia' },
-  'auto': { name: 'Auto-detect query language', native: 'Auto' },
+  'trilingual': { name: 'Hindi, English & Kannada', native: 'हिन्दी · English · ಕನ್ನಡ' },
+  'auto': { name: 'Auto-detect Hindi, English, or Kannada', native: 'Auto (Hindi · English · Kannada)' },
 };
 
 export interface AgentChatAction {
@@ -913,10 +900,14 @@ export async function generateChatResponse(
   const langConfig = LANGUAGE_PROMPT_MAP[language] || { name: language, native: language };
 
   let languageDirective = '';
-  if (language === 'auto') {
-    languageDirective = `\nCRITICAL MULTILINGUAL INSTRUCTION: Automatically detect the language of the user's inquiry or voice command. Formulate your entire technical response fluently and idiomatically in that exact language.`;
+  if (language === 'trilingual') {
+    languageDirective = `\nCRITICAL TRILINGUAL INSTRUCTION: Provide your response clearly across all three Gouse AI studio languages — Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ) — with concise, practical engineering guidance in each.`;
+  } else if (language === 'auto') {
+    languageDirective = `\nCRITICAL MULTILINGUAL INSTRUCTION: All Gouse AI agents speak Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ). Automatically detect whether the user is writing or speaking in Hindi, English, or Kannada, and formulate your entire technical response fluently in that exact language (or Hindi + English + Kannada if asked for all three).`;
   } else if (!language.startsWith('en')) {
     languageDirective = `\nCRITICAL MULTILINGUAL INSTRUCTION: You MUST formulate your entire response in ${langConfig.native} (${langConfig.name}). Use natural, native terminology for architecture, construction, materials, and engineering in ${langConfig.native}. Maintain clean Markdown formatting with clear section headings.`;
+  } else {
+    languageDirective = `\nLANGUAGE NOTE: Answer clearly in Indian architectural & construction English (you also fluently support Hindi and Kannada whenever the user switches).`;
   }
 
   const agentPrompt = `You are Gouse AI's Autonomous Architectural Specialist Agent (${specialist}) powered by ${
@@ -941,7 +932,7 @@ USER INQUIRY / VOICE COMMAND:
 AUTONOMOUS AGENT MANDATE:
 1. "thought": State your concise (1-2 sentences) internal chain of reasoning. Explain how you calculated empirical material takeoffs, checked building codes (IS 456 / NBC 2016), verified BOQ rates, or evaluated spatial geometry.
 2. "toolsUsed": List 2 to 4 tools you deployed (e.g., ["BOQ Completeness Auditor", "IS 456 Structural Rules", "NBC 2016 Code Engine", "Material Rate Benchmark", "Area Takeoff Calculator", "Embodied Carbon Evaluator", "Spatial Flow Simulator"]).
-3. "response": Comprehensive, authoritative architectural advice in Markdown format with clear sections and practical numbers. If steel is discussed, cite Fe550D rebar (including A-One Gold and primary mills). If cement is discussed or requested (e.g. "ADD JSW CEMENT"), cite and specify JSW Cement (Concreel HD & Eco-Friendly Green PSC per IS 455 @ ₹375/50kg bag) with its low-carbon slag matrix and >58 MPa 28-day compressive strength, Bharati Cement (French Vicat Technology @ ₹370/bag), and UltraTech. Always include actionable proposal objects to add JSW Cement directly to the BOQ. If autonomous self-operation, translation ("transel"), price alerts ("alert price"), or agentic automation is requested, empower Gouse AI Specialist with Level 5 Full Autonomous Power, detail the live price alert radar (JSW Cement ₹375, Bharati Cement ₹370, A-One Gold Steel ₹67,800/MT), multi-lingual translation across Telugu, Hindi, Urdu, Tamil, Kannada, and English, and provide self-executed BOQ and contingency actions.
+3. "response": Comprehensive, authoritative architectural advice in Markdown format with clear sections and practical numbers. If steel is discussed, cite Fe550D rebar (including A-One Gold and primary mills). If cement is discussed or requested (e.g. "ADD JSW CEMENT"), cite and specify JSW Cement (Concreel HD & Eco-Friendly Green PSC per IS 455 @ ₹375/50kg bag) with its low-carbon slag matrix and >58 MPa 28-day compressive strength, Bharati Cement (French Vicat Technology @ ₹370/bag), and UltraTech. Always include actionable proposal objects to add JSW Cement directly to the BOQ. If autonomous self-operation, translation ("transel"), price alerts ("alert price"), or agentic automation is requested, empower Gouse AI Specialist with Level 5 Full Autonomous Power, detail the live price alert radar (JSW Cement ₹375, Bharati Cement ₹370, A-One Gold Steel ₹67,800/MT), fluent trilingual communication across Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ), and provide self-executed BOQ and contingency actions.
 4. "actions": If the query or context calls for concrete project modification (e.g. adding structural rebar, concrete, AAC blocks, adjusting contingency, or auditing), provide actionable proposal objects.
    Schema for each action:
    {
@@ -1701,7 +1692,7 @@ export function getDomainFallbackAgentResponse(
     const cementBags = Math.round(areaSqFt * 0.42);
     const steelMT = Number(((areaSqFt * 4.2) / 1000).toFixed(1));
     const concreteM3 = Math.round(areaSqFt * 0.038);
-    thought = `Empowered Gouse AI Specialist with Level 5 Full Autonomous Self-Operating Power. Agent authorized to self-operate: auditing structural specs, monitoring live commodity price alerts (JSW Cement @ ₹375, A-One Gold Steel @ ₹67,800), managing work translation ('transel' across 25+ languages), and auto-committing BOQ items without waiting for manual clicks.`;
+    thought = `Empowered Gouse AI Specialist with Level 5 Full Autonomous Self-Operating Power. Agent authorized to self-operate: auditing structural specs, monitoring live commodity price alerts (JSW Cement @ ₹375, A-One Gold Steel @ ₹67,800), communicating and translating across Hindi, English, and Kannada, and auto-committing BOQ items without waiting for manual clicks.`;
     toolsUsed = [
       'Gouse AI Autonomous Root Engine',
       'Autonomous BOQ Dispatcher',
@@ -1888,6 +1879,25 @@ export function getDomainFallbackAgentResponse(
   };
 }
 
+export function resolveAgentStudioLanguage(
+  message: string,
+  language: string = 'en-IN'
+): 'en-IN' | 'hi-IN' | 'kn-IN' | 'trilingual' {
+  if (language === 'trilingual') return 'trilingual';
+  if (language === 'hi-IN' || language === 'hi') return 'hi-IN';
+  if (language === 'kn-IN' || language === 'kn') return 'kn-IN';
+  if (language === 'auto') {
+    const text = message || '';
+    if (/[\u0900-\u097F]/.test(text) || /\b(hindi|namaste|kaise|kitna|kharcha|batao|ciment|sariya)\b/i.test(text)) {
+      return 'hi-IN';
+    }
+    if (/[\u0C80-\u0CFF]/.test(text) || /\b(kannada|namaskara|hegide|eshtu|heli|mane|kelsa)\b/i.test(text)) {
+      return 'kn-IN';
+    }
+  }
+  return 'en-IN';
+}
+
 export function getDomainFallbackResponse(
   message: string,
   specialist: string,
@@ -1896,10 +1906,19 @@ export function getDomainFallbackResponse(
   _engine?: string
 ): string {
   const lower = message.toLowerCase();
+  const effectiveLang = resolveAgentStudioLanguage(message, language);
 
-  // Multi-lingual domain intelligence fallbacks for popular languages
-  if (language === 'hi-IN') {
-    if (lower.includes('boq') || lower.includes('cost') || specialist === 'quantity') {
+  if (effectiveLang === 'trilingual') {
+    return `### हिन्दी · English · ಕನ್ನಡ (Trilingual Agent Brief)
+
+- **हिन्दी (Hindi)**: आरसीसी निर्माण (IS 456 / IS 1200) में प्रति वर्ग फुट लगभग 3.8–4.5 किग्रा Fe550D स्टील और 0.42 बैग सीमेंट लगता है। मूल्य उतार-चढ़ाव से सुरक्षा के लिए 7.5%–10% आकस्मिक बजट रखें।
+- **English**: For IS 456 / IS 1200 structural & BOQ alignment, budget ~3.8–4.5 kg/sq.ft Fe550D rebar, ~0.42 bags/sq.ft cement, and a 7.5%–10% contingency buffer.
+- **ಕನ್ನಡ (Kannada)**: IS 456 / IS 1200 ಮಾನದಂಡದ ಪ್ರಕಾರ ಪ್ರತಿ ಚದರ ಅಡಿಗೆ ಸುಮಾರು 3.8–4.5 ಕೆಜಿ Fe550D ಸ್ಟೀಲ್ ಮತ್ತು 0.42 ಬ್ಯಾಗ್ ಸಿಮೆಂಟ್ ಬೇಕಾಗುತ್ತದೆ. ವೆಚ್ಚದ ಸುರಕ್ಷತೆಗಾಗಿ 7.5%–10% ಮೀಸಲು ನಿಧಿ ಇರಿಸಿ.`;
+  }
+
+  // Hindi & Kannada native domain intelligence fallbacks
+  if (effectiveLang === 'hi-IN') {
+    if (lower.includes('boq') || lower.includes('cost') || specialist === 'quantity' || lower.includes('खर्च') || lower.includes('बजट')) {
       return `### मात्रा और लागत विश्लेषण (Quantity & BOQ Perspective)
 निर्माण मानकों (IS 1200) के अनुसार तकनीकी मार्गदर्शन:
 
@@ -1915,49 +1934,19 @@ export function getDomainFallbackResponse(
 3. **सेवाएं (MEP Integration)**: प्लंबिंग और विद्युत शाफ्ट को गीले क्षेत्रों (रसोई, शौचालय) के समीप रखें।`;
   }
 
-  if (language === 'te-IN') {
-    if (lower.includes('boq') || lower.includes('cost') || specialist === 'quantity') {
-      return `### పరిమాణ మరియు నిర్మాణ వ్యయ విశ్లేషణ (BOQ & Cost Engineering)
-ప్రామాణిక నిర్మాణ ప్రమాణాల (IS 1200) ఆధారంగా సాంకేతిక సూచనలు:
+  if (effectiveLang === 'kn-IN') {
+    if (lower.includes('boq') || lower.includes('cost') || specialist === 'quantity' || lower.includes('ವೆಚ್ಚ') || lower.includes('ಬಜೆಟ್')) {
+      return `### ಪ್ರಮಾಣ ಮತ್ತು ವೆಚ್ಚ ವಿಶ್ಲೇಷಣೆ (Quantity & BOQ Perspective)
+ನಿರ್ಮಾಣ ಮಾನದಂಡಗಳ (IS 1200) ಪ್ರಕಾರ ತಾಂತ್ರಿಕ ಮಾರ್ಗದರ್ಶನ:
 
-1. **RCC స్ట్రక్చర్ మరియు పునాది**: సివిల్ నిర్మాణంలో కాంక్రీట్ మరియు TMT స్టీల్ సుమారు 30% నుండి 36% వాటా కలిగి ఉంటుంది. సగటున చదరపు అడుగుకు 3.8 నుండి 4.5 కేజీల స్టీల్ అవసరం అవుతుంది.
-2. **ఫినిషింగ్ పనులు**: ఫ్లోరింగ్, ప్లాస్టరింగ్, పెయింటింగ్ మరియు డోర్లు/కిటికీల బడ్జెట్ మొత్తం నిర్మాణ వ్యయంలో 25% నుండి 32% వరకు ఉంటుంది.
-3. **ఆకస్మిక నిధి (Contingency Reserve)**: నిర్మాణ సమయంలో మార్కెట్ ధరల హెచ్చుతగ్గుల కోసం 8% నుండి 10% నిధిని పక్కన ఉంచడం మంచిది.
-
-*చర్య*: ఖచ్చితమైన లైన్-బై-లైన్ ఎస్టిమేషన్ కోసం **BOQ & Estimation** ట్యాబ్‌ను ఉపయోగించండి.`;
+1. **ಆರ್‌ಸಿಸಿ ರಚನೆ ಮತ್ತು ಅಡಿಪಾಯ (RCC Frame)**: ಒಟ್ಟು ಸಿವಿಲ್ ವೆಚ್ಚದ ಸುಮಾರು 28% ರಿಂದ 35% ಕಾಂಕ್ರೀಟ್ ಮತ್ತು Fe550D ಸ್ಟೀಲ್‌ಗೆ ಹೋಗುತ್ತದೆ (ಪ್ರತಿ ಚದರ ಅಡಿಗೆ 3.8–4.5 ಕೆಜಿ ಸ್ಟೀಲ್).
+2. **ಫಿನಿಶಿಂಗ್ ಕೆಲಸಗಳು (Finishes)**: ಫ್ಲೋರಿಂಗ್, ಪ್ಲಾಸ್ಟರಿಂಗ್, ಪೇಂಟಿಂಗ್ ಮತ್ತು ಕಿಟಕಿ-ಬಾಗಿಲುಗಳಿಗೆ ಬಜೆಟ್‌ನ 25% ರಿಂದ 30% ಮೀಸಲಿಡಿ.
+3. **ಮೀಸಲು ನಿಧಿ (Contingency Reserve)**: ಮಾರುಕಟ್ಟೆ ದರ ಏರಿಳಿತವನ್ನು ತಡೆಯಲು 7.5% ರಿಂದ 10% ಮೀಸಲು ನಿಧಿ ಕಾಯ್ದಿರಿಸಿ.`;
     }
-    return `### నిర్మాణ మరియు ఆర్కిటెక్చరల్ సలహా (Architectural Consultation)
-1. **స్పేస్ ప్లానింగ్**: గదుల వెంటిలేషన్ మరియు సహజ వెలుతురు కోసం కనీసం 3.0 మీటర్ల సీలింగ్ ఎత్తును నిర్వహించండి.
-2. **కాలమ్స్ మరియు బీమ్స్ లేఅవుట్**: భవిష్యత్ మార్పులు మరియు పార్కింగ్ స్థలానికి ఆటంకం లేకుండా కాలమ్ గ్రిడ్ (4.5m x 6.0m) రూపొందించండి.
-3. **ప్లంబింగ్ & ఎలక్ట్రికల్ డక్ట్స్**: మెయింటెనెన్స్ సులభంగా ఉండేలా పైపులైన్ మార్గాలను ఏర్పాటు చేయండి.`;
-  }
-
-  if (language === 'ta-IN') {
-    return `### கட்டிடக்கலை மற்றும் திட்டமிடல் வழிகாட்டுதல் (Architectural Guidance)
-1. **இடஞ்சார்ந்த திட்டமிடல் (Spatial Flow)**: இயற்கை வெளிச்சம் மற்றும் காற்றோட்டத்திற்காக கூரையின் உயரம் குறைந்தபட்சம் 3.0 மீட்டராக இருக்க வேண்டும்.
-2. **கட்டமைப்பு மற்றும் கான்கிரீட் (RCC Structure)**: அடித்தளம் மற்றும் தூண் இடைவெளிகளை சரியான முறையில் ஒருங்கிணைக்கவும்.
-3. **செலவு மதிப்பீடு (BOQ & Costing)**: பொருள் விலை மாற்றங்களுக்கு 8% முதல் 10% அவசரகால நிதியை ஒதுக்குங்கள்.`;
-  }
-
-  if (language === 'kn-IN') {
     return `### ವಾಸ್ತುಶಿಲ್ಪ ಮತ್ತು ನಿರ್ಮಾಣ ಮಾರ್ಗದರ್ಶನ (Architectural Consultation)
 1. **ಸ್ಥಳ ಯೋಜನೆ (Spatial Planning)**: ನೈಸರ್ಗಿಕ ಬೆಳಕು ಮತ್ತು ಗಾಳಿಗಾಗಿ ಕನಿಷ್ಠ 3.0 ಮೀಟರ್ ಸೀಲಿಂಗ್ ಎತ್ತರವನ್ನು ಕಾಪಾಡಿಕೊಳ್ಳಿ.
 2. **ಆರ್‌ಸಿಸಿ ರಚನೆ ಮತ್ತು ವೆಚ್ಚ (RCC Structure & BOQ)**: ಚದರ ಅಡಿಗೆ 3.8 ರಿಂದ 4.5 ಕೆಜಿ ಉಕ್ಕಿನ ಬಳಕೆ ಇರುತ್ತದೆ.
 3. **ಬಜೆಟ್ ಮೀಸಲು (Contingency)**: ವಸ್ತುಗಳ ಬೆಲೆ ಏರಿಳಿತವನ್ನು ಸರಿದೂಗಿಸಲು 8-10% ಮೀಸಲು ನಿಧಿಯನ್ನು ಇರಿಸಿ.`;
-  }
-
-  if (language === 'ar-SA') {
-    return `### الاستشارات المعمارية والهندسية المتخصصة (Architectural Guidance)
-1. **التخطيط الفضائي والكتلي**: الحفاظ على ارتفاع صافي لا يقل عن 3.0 أمتار لتأمين التهوية الطبيعية والإضاءة النهارية.
-2. **التنسيق الإنشائي (RCC & Structural)**: محاذاة شبكة الأعمدة والجسور مع مواقف السيارات لتجنب بلاطات التحويل باهظة التكلفة.
-3. **حساب الكميات والجدوى (BOQ)**: تخصيص احتياطي طوارئ بنسبة 8% إلى 10% لمواجهة تقلبات أسعار مواد البناء.`;
-  }
-
-  if (language === 'es-ES') {
-    return `### Asesoría Arquitectónica y Constructiva (Architectural Guidance)
-1. **Jerarquía Espacial**: Mantener alturas libres mínimas de 3.0 m en estancias principales para optimizar ventilación e iluminación natural.
-2. **Coordinación Estructural**: Alinear retículas de pilares (4.5m x 6.0m) para optimizar luces y evitar losas de transferencia.
-3. **Presupuesto y Cómputo (BOQ)**: Reservar entre un 7.5% y un 10% para imprevistos y fluctuaciones de materias primas.`;
   }
 
   if (
@@ -2140,11 +2129,11 @@ Gouse AI Specialist is now operating with **Full Autonomous Agent Authority**, e
   2. **🏗️ 3D Structural BIM & Fe550D Rebar Audit**: IS 456 / IS 13920 rebar clash analysis, column C6 shear stress, and 8mm seismic ties @ 75mm spacing.
   3. **📊 Real-Time Mandi Price Radar & Hedge Locking**: Spot radar tracking JSW Cement (₹375/bag) and A-One Gold steel rebar (₹67,800/MT).
   4. **⚡ Autonomous Turnkey BOQ & RFQ Dispatch**: Auto-allocating 3,599 sq.ft turnkey schedule with contractor tender requisitions.
-  5. **🗣️ Multilingual Voice Site Briefing**: Real-time voice conversation across Kannada (ಕನ್ನಡ), Telugu (తెలుగు), Hindi (हिंदी), and English.
+  5. **🗣️ Multilingual Voice Site Briefing**: Real-time voice conversation across Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).
 - *Tip: Click the "🎥 Agent Work Video Reel" tab above or ask naturally in Voice Chat to walk through each chapter!*
 
 #### 2. 🎙️ Natural Two-Way Voice Chat (Conversational Studio Partner)
-- **Human-Like Dialogue Active**: Talk naturally back-and-forth with Gouse AI in English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, Urdu, or Arabic.
+- **Human-Like Dialogue Active**: Talk naturally back-and-forth with Gouse AI in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).
 - **Natural Ways to Chat**:
   - *"How is our BOQ budget looking right now?"* → Reviews live project costs and reads out key numbers clearly.
   - *"Can you check live cement and steel rates?"* → Opens the materials market view and summarizes spot prices.
@@ -2160,8 +2149,8 @@ Gouse AI Specialist is now operating with **Full Autonomous Agent Authority**, e
   - **🏗️ M25 Design Mix Ready-Mix Concrete** (@ **₹5,400/m³** for RCC framing).
 - **Automated Contingency Locking**: Autonomously reserves and locks a **7.5% contingency buffer** to mitigate statutory deviations and wholesale price shocks.
 
-#### 4. 🌐 Multilingual Translation Engine ("Work Transel")
-- **Full Regional & Technical Translation**: Translates complex structural notes, CAD room dimensions, BOQ rate cards, and site execution checklists into **Telugu (తెలుగు)**, **Hindi (हिंदी)**, **Urdu (اردو)**, **Tamil (தமிழ்)**, **Kannada (ಕನ್ನಡ)**, and **English**.
+#### 4. 🌐 Trilingual Translation Engine ("Work Transel")
+- **Hindi, English & Kannada Translation**: Translates structural notes, CAD room dimensions, BOQ rate cards, and site execution checklists across **Hindi (हिन्दी)**, **English**, and **Kannada (ಕನ್ನಡ)**.
 - **Domain-Specific Preservation**: Preserves IS engineering terminology (M25 mix, Fe550D rebar, slump test, curing periods, clear cover) while translating explanations for masons, bar-benders, contractors, and clients.
 
 #### 5. 🚨 Real-Time Material Price Volatility Watchdog ("Alert Price")
@@ -2199,7 +2188,7 @@ Gouse AI Specialist operates on an advanced **Multi-Model Hybrid Architectural I
 
 #### 2. Google Gemini 4 Spatial (CAD & Multi-Modal Engine)
 - **Role**: Real-time visual parsing of AutoCAD blueprints (\`.dwg\`, \`.dxf\`, SVG), vector area takeoffs, room perimeter geometry, and cardinal Vastu orientation.
-- **Multilingual Native Audio**: Powers real-time bi-directional voice chat across English, Kannada, Telugu, Hindi, Tamil, and Malayalam with low-latency Gemini Speech synthesis.
+- **Multilingual Native Audio**: Powers real-time bi-directional voice chat across Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ) with low-latency Gemini Speech synthesis.
 
 #### 3. OpenAI ChatGPT (GPT-4o / GPT-4o-mini Structural & Code Engine)
 - **Role**: Rigorous structural engineering deductions (IS 456:2000, IS 13920 seismic confinement), bill of quantities mathematical auditing (IS 1200 SMM7), and statutory NBC 2016 Part 4 life-safety egress calculations.
@@ -4145,23 +4134,19 @@ ${text}`;
     }
   }
 
-  // Domain-accurate fallback translator with technical terminology preservation
+  // Domain-accurate fallback translator with Hindi, English & Kannada technical terminology preservation
   const prefixMap: Record<string, string> = {
     'kn-IN': `[ಕನ್ನಡ ಅನುವಾದ - Gouse AI ಸ್ವಾಯತ್ತ ಅನುವಾದಕ]\n\n`,
     'hi-IN': `[हिन्दी अनुवाद - Gouse AI स्वायत्त अनुवादक]\n\n`,
-    'te-IN': `[తెలుగు అనువాదం - Gouse AI స్వయంప్రతిపత్తి అనువాదకుడు]\n\n`,
-    'ta-IN': `[தமிழ் மொழிபெயர்ப்பு - Gouse AI தன்னாட்சி மொழிபெயர்ப்பாளர்]\n\n`,
-    'ml-IN': `[മലയാളം വിവർത്തനം - Gouse AI സ്വയംഭരണ വിവർത്തകൻ]\n\n`,
-    'mr-IN': `[मराठी भाषांतर - Gouse AI स्वायत्त अनुवादक]\n\n`,
-    'ur-IN': `[اردو ترجمہ - Gouse AI خود مختار مترجم]\n\n`,
-    'ar-SA': `[الترجمة العربية - Gouse AI المترجم المستقل]\n\n`,
+    'en-IN': `[English Architectural Brief - Gouse AI]\n\n`,
+    'trilingual': `[हिन्दी · English · ಕನ್ನಡ - Gouse AI Trilingual Brief]\n\n`,
   };
 
   const header = prefixMap[targetLanguage] || `[${langConfig.native} Translation]\n\n`;
   return {
     translatedText: `${header}${text}`,
     targetLanguage,
-    modelUsed: 'Gouse AI Multilingual Domain Translator',
+    modelUsed: 'Gouse AI Hindi · English · Kannada Translator',
   };
 }
 
@@ -4983,6 +4968,7 @@ export interface NaturalVoiceChatResult {
   modelUsed?: string;
   audioBase64?: string | null;
   mimeType?: string;
+  sessionSummary?: VoiceSessionSummaryContext;
   workspaceAction?: {
     type: 'none' | 'navigate' | 'add_boq_item' | 'update_area' | 'update_contingency' | 'change_currency';
     targetTab?:
@@ -5048,6 +5034,8 @@ function normalizeGeminiChatHistory(
  * Uses ai.chats.create() with normalized multi-turn history and role-specific systemInstruction.
  */
 export async function processNaturalVoiceChat(payload: {
+  sessionId?: string;
+  agentId?: string;
   audioBase64?: string;
   mimeType?: string;
   text?: string;
@@ -5066,6 +5054,8 @@ export async function processNaturalVoiceChat(payload: {
   roleInstruction?: string;
 }): Promise<NaturalVoiceChatResult> {
   const {
+    sessionId,
+    agentId: rawAgentId,
     audioBase64,
     mimeType = 'audio/webm',
     text = '',
@@ -5079,6 +5069,7 @@ export async function processNaturalVoiceChat(payload: {
     voiceName = 'Zephyr',
     specialist = 'general',
     model = 'gemini-4-hydrogen',
+    roleId = 'studio_lead',
     roleTitle = 'Studio Lead Architect',
     roleInstruction = 'You guide architectural design, spatial planning, client walkthroughs, and project approvals with clarity.',
   } = payload;
@@ -5086,6 +5077,7 @@ export async function processNaturalVoiceChat(payload: {
   const selectedModel =
     model === 'gemini-3.1-flash-lite' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
 
+  const resolvedAgentId = normalizeAgentId(rawAgentId);
   const projectName = activeProject?.name || 'Studio Project';
   const projectArea = activeProject?.builtUpAreaSqFt || 3200;
   const projectLocation = activeProject?.location || 'Bangalore, India';
@@ -5094,18 +5086,48 @@ export async function processNaturalVoiceChat(payload: {
   const subtotalText = boqSummary?.subtotal ? `${currency} ${Math.round(boqSummary.subtotal).toLocaleString()}` : 'not calculated yet';
   const grandTotalText = boqSummary?.grandTotal ? `${currency} ${Math.round(boqSummary.grandTotal).toLocaleString()}` : subtotalText;
 
+  // Bind or resume real-time voice session state if sessionId is provided
+  let activeSessionSummary: VoiceSessionSummaryContext | undefined;
+  if (sessionId) {
+    if (!voiceSessionManager.getSession(sessionId)) {
+      voiceSessionManager.startSession({
+        sessionId,
+        projectId: activeProject?.id || 'default-project',
+        agentId: resolvedAgentId,
+        roleId,
+        voiceName,
+        language,
+      });
+    } else if (language && language !== 'auto') {
+      voiceSessionManager.setLanguage(sessionId, language);
+    }
+    voiceSessionManager.setStatus(sessionId, 'THINKING');
+    activeSessionSummary = voiceSessionManager.getSummaryContext(sessionId);
+  }
+
+  const enquirySnapshot = activeSessionSummary?.enquiry
+    ? Object.entries(activeSessionSummary.enquiry)
+        .filter(([, val]) => Boolean(val))
+        .map(([k, val]) => `${k}: ${val}`)
+        .join(', ')
+    : '';
+
   const client = getAiClient();
   if (client && !isQuotaCooldownActive() && (audioBase64 || text.trim())) {
     try {
-      const systemInstruction = `You are Gouse AI acting in the specific role of "${roleTitle}": ${roleInstruction}
+      const basePersonaPrompt = buildGouseVoiceSystemPrompt(resolvedAgentId);
+      const systemInstruction = `${basePersonaPrompt}
+
+Active Specialist Role: "${roleTitle}" — ${roleInstruction}
 You are having a natural, multi-turn spoken phone/voice conversation with the user.
 
 STRICT CONVERSATIONAL STYLE RULES:
-- Stay true to your assigned role ("${roleTitle}") while talking like a real human studio partner at the drafting table, NOT a robot or command parser.
+- Stay true to your assigned agent identity and specialist role ("${roleTitle}") while talking like a real human studio partner at the drafting table, NOT a robot or command parser.
 - Use natural spoken phrasing, contractions ("I've", "we're", "let's"), and warm pacing.
 - NEVER say "Executing command", "Navigation confirmed", or read out markdown symbols, bullet points, or asterisks.
 - Keep "spokenReply" concise and easy to listen to: 2 to 4 natural sentences (~25 to 60 words max).
-- If the user asks in Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, Urdu, Arabic, or any regional language (or if language preference "${language}" is specified and not "auto"), reply naturally in that exact language.
+- Ask one useful question at a time when gathering an enquiry, and never invent prices, availability, supplier quotes, or certifications.
+- If the user speaks or writes in Hindi (हिन्दी), English, or Kannada (ಕನ್ನಡ) — or if language preference "${language}" is specified and not "auto" — reply naturally in that exact language, and allow smooth switching between Hindi, English, and Kannada at any time.
 - If the user casually asks to open a workspace section (like BOQ, Materials, Projects, Realstate Media, Marketplace, Property) or asks to add a BOQ item / adjust project area / contingency / currency, fulfill it naturally in "workspaceAction" while answering conversationally.
 
 WORKSPACE CONTEXT:
@@ -5114,14 +5136,14 @@ WORKSPACE CONTEXT:
 - BOQ Summary: ${boqSummary?.lineItemsCount || 0} items, subtotal ${subtotalText}, estimated total with ${contingencyPercent}% contingency: ${grandTotalText}
 - Top BOQ Items: ${(boqSummary?.topItems || []).join(', ') || 'Concrete, TMT Steel, Masonry, MEP'}
 - Currency: ${currency}
-- Specialist Focus: ${specialist}
+- Specialist Focus: ${specialist}${enquirySnapshot ? `\n- Captured Call Enquiry So Far: ${enquirySnapshot}` : ''}
 
 Output strictly valid JSON matching this schema:
 {
   "transcript": "Verbatim transcription of what the user said (or their typed message)",
   "spokenReply": "Warm, natural 2-4 sentence spoken reply with zero markdown symbols or bullet lists",
   "displayText": "Clean readable version of your reply for the conversation log",
-  "detectedLanguage": "BCP-47 tag like en-IN, kn-IN, hi-IN, te-IN, ta-IN, ml-IN, ur-IN, ar-SA",
+  "detectedLanguage": "BCP-47 tag: en-IN, kn-IN, or hi-IN",
   "workspaceAction": {
     "type": "none" | "navigate" | "add_boq_item" | "update_area" | "update_contingency" | "change_currency",
     "targetTab": "projects" | "social" | "pg_coliving" | "rent_house" | "boq" | "marketplace" | "materials" | "specialist",
@@ -5181,6 +5203,20 @@ Output strictly valid JSON matching this schema:
           );
         }
 
+        if (sessionId) {
+          if (transcript) {
+            voiceSessionManager.addTurn(sessionId, 'user', transcript, { detectedLanguage });
+          }
+          if (displayText || spokenReply) {
+            voiceSessionManager.addTurn(sessionId, 'assistant', displayText || spokenReply, {
+              detectedLanguage,
+              actionNote: parsed.workspaceAction?.type !== 'none' ? parsed.workspaceAction?.type : undefined,
+            });
+          }
+          voiceSessionManager.setStatus(sessionId, audioOut?.audioBase64 ? 'SPEAKING' : 'CONNECTED');
+          activeSessionSummary = voiceSessionManager.getSummaryContext(sessionId);
+        }
+
         return {
           transcript,
           spokenReply,
@@ -5189,6 +5225,7 @@ Output strictly valid JSON matching this schema:
           modelUsed: selectedModel,
           audioBase64: audioOut?.audioBase64 || null,
           mimeType: audioOut?.mimeType || 'audio/wav',
+          sessionSummary: activeSessionSummary,
           workspaceAction: parsed.workspaceAction || { type: 'none' },
         };
       }
@@ -5197,41 +5234,84 @@ Output strictly valid JSON matching this schema:
     }
   }
 
-  // Natural conversational fallback
+  // Natural conversational fallback across Hindi, English, and Kannada
   const fallbackText = text.trim() || 'Could you walk me through our active project estimate?';
   const lower = fallbackText.toLowerCase();
+  const resolvedVoiceLang = resolveAgentStudioLanguage(fallbackText, language);
+  const detectedLang: 'en-IN' | 'hi-IN' | 'kn-IN' =
+    resolvedVoiceLang === 'hi-IN' ? 'hi-IN' : resolvedVoiceLang === 'kn-IN' ? 'kn-IN' : 'en-IN';
+
   let spokenReply = `As your ${roleTitle}, I'm reviewing ${projectName} in ${projectLocation}, around ${projectArea.toLocaleString()} square feet. Your BOQ estimate with ${contingencyPercent}% contingency stands at ${grandTotalText}. What part would you like to talk through next?`;
+  if (detectedLang === 'hi-IN') {
+    spokenReply = `मैं आपका ${roleTitle} बोल रहा हूँ। ${projectName} (${projectArea.toLocaleString()} वर्ग फुट, ${projectLocation}) के लिए ${contingencyPercent}% आकस्मिक बजट सहित कुल BOQ अनुमान ${grandTotalText} है। आप आगे किस हिस्से की समीक्षा करना चाहेंगे?`;
+  } else if (detectedLang === 'kn-IN') {
+    spokenReply = `ನಾನು ನಿಮ್ಮ ${roleTitle} ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ. ${projectLocation} ನಲ್ಲಿರುವ ${projectName} (${projectArea.toLocaleString()} ಚದರ ಅಡಿ) ಯೋಜನೆಗೆ ${contingencyPercent}% ಮೀಸಲು ಸೇರಿ ಒಟ್ಟು BOQ ಅಂದಾಜು ${grandTotalText} ಆಗಿದೆ. ಮುಂದೆ ಯಾವ ಭಾಗವನ್ನು ಪರಿಶೀಲಿಸೋಣ?`;
+  }
+
   let workspaceAction: NaturalVoiceChatResult['workspaceAction'] = { type: 'none' };
 
   if (lower.includes('boq') || lower.includes('estimate') || lower.includes('cost') || lower.includes('budget')) {
-    spokenReply = `Sure thing. Looking at ${projectName}, your current BOQ across ${boqSummary?.lineItemsCount || 0} items comes to around ${grandTotalText} including ${contingencyPercent}% contingency. I've pulled up the BOQ schedule so we can review any line items together.`;
+    if (detectedLang === 'hi-IN') {
+      spokenReply = `${projectName} में आपके ${boqSummary?.lineItemsCount || 0} BOQ आइटम्स की कुल लागत ${contingencyPercent}% रिज़र्व सहित लगभग ${grandTotalText} है। मैंने BOQ शीट खोल दी है।`;
+    } else if (detectedLang === 'kn-IN') {
+      spokenReply = `${projectName} ನಲ್ಲಿರುವ ${boqSummary?.lineItemsCount || 0} BOQ ಐಟಂಗಳ ಒಟ್ಟು ವೆಚ್ಚ ${contingencyPercent}% ಮೀಸಲು ಸೇರಿ ಸುಮಾರು ${grandTotalText} ಆಗಿದೆ. ನಾನು BOQ ಪಟ್ಟಿಯನ್ನು ತೆರೆದಿದ್ದೇನೆ.`;
+    } else {
+      spokenReply = `Sure thing. Looking at ${projectName}, your current BOQ across ${boqSummary?.lineItemsCount || 0} items comes to around ${grandTotalText} including ${contingencyPercent}% contingency. I've pulled up the BOQ schedule so we can review any line items together.`;
+    }
     workspaceAction = { type: 'navigate', targetTab: 'boq' };
   } else if (lower.includes('material') || lower.includes('cement') || lower.includes('steel') || lower.includes('rate')) {
-    spokenReply = `Let's take a look at live material rates. Right now JSW Cement is hovering near 375 rupees a bag and Fe550D steel is around 67,800 per metric ton in Bangalore. I'm opening the materials sheet for you.`;
+    if (detectedLang === 'hi-IN') {
+      spokenReply = `अभी बाज़ार में JSW सीमेंट लगभग 375 रुपये प्रति बैग और Fe550D स्टील लगभग 67,800 रुपये प्रति मीट्रिक टन पर चल रहा है। मैंने मटेरियल दर शीट खोल दी है।`;
+    } else if (detectedLang === 'kn-IN') {
+      spokenReply = `ಪ್ರಸ್ತುತ JSW ಸಿಮೆಂಟ್ ಬ್ಯಾಗ್‌ಗೆ ಸುಮಾರು 375 ರೂಪಾಯಿ ಮತ್ತು Fe550D ಸ್ಟೀಲ್ ಟನ್‌ಗೆ ಸುಮಾರು 67,800 ರೂಪಾಯಿ ಇದೆ. ನಾನು ಮೆಟೀರಿಯಲ್ ದರ ಪಟ್ಟಿಯನ್ನು ತೆರೆದಿದ್ದೇನೆ.`;
+    } else {
+      spokenReply = `Let's take a look at live material rates. Right now JSW Cement is hovering near 375 rupees a bag and Fe550D steel is around 67,800 per metric ton in Bangalore. I'm opening the materials sheet for you.`;
+    }
     workspaceAction = { type: 'navigate', targetTab: 'materials' };
   } else if (lower.includes('social') || lower.includes('media') || lower.includes('instagram') || lower.includes('post')) {
-    spokenReply = `Let's open Realstate Media so you can showcase ${projectName} or browse what other architects and builders are posting today.`;
+    spokenReply =
+      detectedLang === 'hi-IN'
+        ? `मैं Realstate Media खोल रहा हूँ ताकि आप ${projectName} का अपडेट साझा कर सकें।`
+        : detectedLang === 'kn-IN'
+        ? `${projectName} ಪ್ರಾಜೆಕ್ಟ್ ಹಂಚಿಕೊಳ್ಳಲು ನಾನು Realstate Media ತೆರೆಯುತ್ತಿದ್ದೇನೆ.`
+        : `Let's open Realstate Media so you can showcase ${projectName} or browse what other architects and builders are posting today.`;
     workspaceAction = { type: 'navigate', targetTab: 'social' };
   } else if (lower.includes('market') || lower.includes('supplier') || lower.includes('builder') || lower.includes('contractor')) {
-    spokenReply = `Sure, let's check the Marketplace directory. You can compare verified architects, contractors, and material suppliers around ${projectLocation}.`;
+    spokenReply =
+      detectedLang === 'hi-IN'
+        ? `चलिए मार्केटप्लेस देखते हैं जहाँ आप ${projectLocation} के प्रमाणित कॉन्ट्रैक्टर और सप्लायर देख सकते हैं।`
+        : detectedLang === 'kn-IN'
+        ? `${projectLocation} ಸುತ್ತಲಿನ ಪ್ರಮಾಣೀಕೃತ ಗುತ್ತಿಗೆದಾರರು ಮತ್ತು ಪೂರೈಕೆದಾರರನ್ನು ನೋಡಲು ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ತೆರೆಯುತ್ತಿದ್ದೇನೆ.`
+        : `Sure, let's check the Marketplace directory. You can compare verified architects, contractors, and material suppliers around ${projectLocation}.`;
     workspaceAction = { type: 'navigate', targetTab: 'marketplace' };
   }
 
   const audioOut = await generateSpeechAudio(
     spokenReply,
     voiceName,
-    language === 'auto' ? 'en-IN' : language,
+    detectedLang,
     `Warm, natural conversational ${roleTitle}`
   ).catch(() => null);
+
+  if (sessionId) {
+    voiceSessionManager.addTurn(sessionId, 'user', fallbackText, { detectedLanguage: detectedLang });
+    voiceSessionManager.addTurn(sessionId, 'assistant', spokenReply, {
+      detectedLanguage: detectedLang,
+      actionNote: workspaceAction?.type !== 'none' ? workspaceAction?.type : undefined,
+    });
+    voiceSessionManager.setStatus(sessionId, audioOut?.audioBase64 ? 'SPEAKING' : 'CONNECTED');
+    activeSessionSummary = voiceSessionManager.getSummaryContext(sessionId);
+  }
 
   return {
     transcript: fallbackText,
     spokenReply,
     displayText: spokenReply,
-    detectedLanguage: language === 'auto' ? 'en-IN' : language,
+    detectedLanguage: detectedLang,
     modelUsed: selectedModel,
     audioBase64: audioOut?.audioBase64 || null,
     mimeType: audioOut?.mimeType || 'audio/wav',
+    sessionSummary: activeSessionSummary,
     workspaceAction,
   };
 }

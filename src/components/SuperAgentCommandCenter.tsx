@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import {
   Cpu,
   Sparkles,
@@ -28,6 +28,12 @@ import {
   ExternalLink,
   MessageSquare,
   Sliders,
+  Zap,
+  RotateCcw,
+  Clock,
+  Pause,
+  AlertTriangle,
+  Briefcase,
 } from 'lucide-react';
 import { Project, BOQItem } from '../types';
 import { formatCurrency, CurrencyCode } from '../utils/formatters';
@@ -42,6 +48,14 @@ export type SuperAgentRole =
   | 'site_billing'
   | 'real_estate'
   | 'media_showcase';
+
+export type SuperAgentExecutionPolicy = 'autonomous' | 'supervised';
+
+export type SuperAgentTriggerReason =
+  | 'manual'
+  | 'auto_startup'
+  | 'boq_change'
+  | 'scheduled_watch';
 
 export interface SuperAgentReport {
   agentId: Exclude<SuperAgentRole, 'auto_orchestrate'>;
@@ -66,8 +80,31 @@ export interface SuperAgentExecutableAction {
   title: string;
   description: string;
   impactSummary: string;
+  autoApplySafe?: boolean;
   payload: any;
   applied?: boolean;
+}
+
+export interface SuperAgentVerificationCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface SuperAgentAutonomousSummary {
+  executionPolicy: SuperAgentExecutionPolicy;
+  triggerReason: SuperAgentTriggerReason;
+  autoEligibleActionIds: string[];
+  boqHealthMetrics: {
+    completenessScore: number;
+    coveredDivisionsCount: number;
+    totalRequiredDivisions: number;
+    missingDivisions: string[];
+    rateDriftItemsCount: number;
+    estimatedCostVarianceInr: number;
+  };
+  verificationChecks: SuperAgentVerificationCheck[];
+  nextRecommendedCycleMinutes: number;
 }
 
 export interface SuperAgentMissionResult {
@@ -86,6 +123,7 @@ export interface SuperAgentMissionResult {
     costPerSqFt: number;
     recommendedContingencyPct: number;
   };
+  autonomousSummary?: SuperAgentAutonomousSummary;
   agentReports: SuperAgentReport[];
   executableActions: SuperAgentExecutableAction[];
   roadmap: Array<{
@@ -113,7 +151,10 @@ interface SuperAgentCommandCenterProps {
   onUpdateProject?: (project: Project) => void;
   onNavigateToBOQ?: () => void;
   onOpenWorkflowEngine?: () => void;
-  onSendToSpecialistChat?: (prompt: string) => void;
+  onOpenOfficeWorkstation?: (context?: {
+    deskId?: Exclude<SuperAgentRole, 'auto_orchestrate'>;
+    prompt?: string;
+  }) => void;
   onNotify?: (message: string, type?: 'success' | 'info') => void;
 }
 
@@ -249,13 +290,11 @@ const QUICK_MISSIONS: Array<{
 ];
 
 const AGENT_LANGUAGES = [
+  { code: 'auto', label: 'Auto (Hindi · English · Kannada)' },
   { code: 'en-IN', label: 'English (India)' },
-  { code: 'hi-IN', label: 'Hindi' },
-  { code: 'kn-IN', label: 'Kannada' },
-  { code: 'te-IN', label: 'Telugu' },
-  { code: 'ta-IN', label: 'Tamil' },
-  { code: 'mr-IN', label: 'Marathi' },
-  { code: 'auto', label: 'Auto-Detect' },
+  { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
+  { code: 'kn-IN', label: 'ಕನ್ನಡ (Kannada)' },
+  { code: 'trilingual', label: 'Hindi + English + Kannada' },
 ];
 
 export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = ({
@@ -266,12 +305,12 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
   onUpdateProject,
   onNavigateToBOQ,
   onOpenWorkflowEngine,
-  onSendToSpecialistChat,
+  onOpenOfficeWorkstation,
   onNotify,
 }) => {
   const [selectedMode, setSelectedMode] = useState<SuperAgentRole>('auto_orchestrate');
   const [objectiveInput, setObjectiveInput] = useState<string>('');
-  const [selectedLanguage, setSelectedLanguage] = useState<string>('en-IN');
+  const [selectedLanguage, setSelectedLanguage] = useState<string>('auto');
   const [useLiveMarketData, setUseLiveMarketData] = useState<boolean>(true);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [activeAgentProgressIdx, setActiveAgentProgressIdx] = useState<number>(-1);
@@ -290,10 +329,81 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
 
   const [missionHistory, setMissionHistory] = useState<SuperAgentMissionResult[]>([]);
   const [activeMissionId, setActiveMissionId] = useState<string | null>(null);
+  const [showRoster, setShowRoster] = useState<boolean>(false);
+  const [resultView, setResultView] = useState<'reports' | 'checks' | 'roadmap' | 'rates'>('reports');
+
+  // Automatic Working Agent controls & state
+  const [autoWatchEnabled, setAutoWatchEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('gouse_super_agent_auto_watch');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [autoPilotApply, setAutoPilotApply] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('gouse_super_agent_auto_apply');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [autoCycleMinutes, setAutoCycleMinutes] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('gouse_super_agent_cycle_min'));
+      return Number.isFinite(saved) && (saved === 0 || saved === 5 || saved === 15) ? saved : 5;
+    } catch {
+      return 5;
+    }
+  });
+  const [lastAutoCycleAt, setLastAutoCycleAt] = useState<string | null>(null);
+  const [autoActivityFeed, setAutoActivityFeed] = useState<Array<{ id: string; time: string; message: string }>>([]);
+  const [lastAutoSnapshot, setLastAutoSnapshot] = useState<{
+    appliedCount: number;
+    summary: string;
+    previousBoqItems: BOQItem[];
+    previousProject: Project;
+    timestamp: string;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isRunningRef = useRef<boolean>(false);
+  const lastWatchedSignatureRef = useRef<string>('');
+
+  const computeWorkspaceSignature = useCallback(
+    (proj: Project, items: BOQItem[]): string => {
+      const total = (items || []).reduce(
+        (sum, item) => sum + (Number(item.amount) || (Number(item.quantity) || 0) * (Number(item.rate) || 0)),
+        0
+      );
+      return `${proj.id}:${proj.builtUpAreaSqFt || 3500}:${proj.contingencyPercent ?? 10}:${(items || []).length}:${Math.round(total)}`;
+    },
+    []
+  );
+
+  const appendAutoActivity = useCallback((message: string) => {
+    setAutoActivityFeed((prev) => [
+      {
+        id: `auto-evt-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        message,
+      },
+      ...prev.slice(0, 7),
+    ]);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('gouse_super_agent_auto_watch', String(autoWatchEnabled));
+      localStorage.setItem('gouse_super_agent_auto_apply', String(autoPilotApply));
+      localStorage.setItem('gouse_super_agent_cycle_min', String(autoCycleMinutes));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [autoWatchEnabled, autoPilotApply, autoCycleMinutes]);
 
   const formatMoney = (amountInInr: number): string => {
     const validCodes: CurrencyCode[] = ['INR', 'USD', 'EUR', 'GBP', 'AED'];
@@ -359,7 +469,10 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
     }
 
     const rec = new SpeechRecognition();
-    rec.lang = selectedLanguage === 'auto' ? 'en-IN' : selectedLanguage;
+    rec.lang =
+      selectedLanguage === 'auto' || selectedLanguage === 'trilingual'
+        ? 'en-IN'
+        : selectedLanguage;
     rec.interimResults = false;
     rec.onresult = (evt: any) => {
       const spoken = evt.results?.[0]?.[0]?.transcript || '';
@@ -374,197 +487,352 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
     rec.start();
   };
 
-  const handleExecuteMission = async (overrideObjective?: string, overrideMode?: SuperAgentRole) => {
-    const goal = (overrideObjective ?? objectiveInput).trim();
-    if (!goal || isRunning) return;
-
-    const modeToRun = overrideMode ?? selectedMode;
-    setSelectedMode(modeToRun);
-    if (!overrideObjective) setObjectiveInput('');
-    setErrorBanner(null);
-    setIsRunning(true);
-    setActiveAgentProgressIdx(0);
-
-    const progressTimer = setInterval(() => {
-      setActiveAgentProgressIdx((prev) => (prev + 1) % 8);
-    }, 550);
-
-    try {
-      const res = await fetch('/api/agent/super-run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          objective: goal,
-          mode: modeToRun,
-          projectData: {
-            id: activeProject.id,
-            name: activeProject.name,
-            projectType: activeProject.projectType,
-            location: activeProject.location,
-            builtUpAreaSqFt: activeProject.builtUpAreaSqFt,
-            contingencyPercent: activeProject.contingencyPercent,
-            status: activeProject.status,
-            description: activeProject.description,
-            floors: activeProject.floors,
-          },
-          boqItems: (boqItems || []).map((b) => ({
-            id: b.id,
-            name: b.name,
-            category: b.category,
-            unit: b.unit,
-            quantity: b.quantity,
-            rate: b.rate,
-            amount: b.amount,
-            stage: b.stage,
-            notes: b.notes,
-          })),
-          language: selectedLanguage,
-          useLiveMarketData,
-          attachment: attachment
-            ? {
-                fileName: attachment.fileName,
-                mimeType: attachment.mimeType,
-                base64Data: attachment.base64Data,
-                textContent: attachment.textContent,
-              }
-            : undefined,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error(`Orchestration returned HTTP ${res.status}`);
+  const applyActionsToWorkspace = useCallback(
+    (
+      actionsToApply: SuperAgentExecutableAction[],
+      targetMissionId?: string,
+      isAutomatic = false
+    ): { appliedIds: Set<string>; appliedCount: number } => {
+      const missionRef =
+        (targetMissionId ? missionHistory.find((m) => m.missionId === targetMissionId) : activeMission) ||
+        null;
+      if (actionsToApply.length === 0) {
+        return { appliedIds: new Set<string>(), appliedCount: 0 };
       }
 
-      const data: SuperAgentMissionResult = await res.json();
-      setMissionHistory((prev) => [data, ...prev.slice(0, 4)]);
-      setActiveMissionId(data.missionId);
-      onNotify?.(`Super Agent completed: ${data.missionTitle}`, 'success');
-    } catch (err: any) {
-      setErrorBanner(err?.message || 'Unable to execute multi-agent run. Verify server connectivity.');
-    } finally {
-      clearInterval(progressTimer);
-      setActiveAgentProgressIdx(-1);
-      setIsRunning(false);
-    }
-  };
+      const previousBoqSnapshot = [...(boqItems || [])];
+      const previousProjectSnapshot = { ...activeProject };
 
-  const applyActionsToWorkspace = (actionsToApply: SuperAgentExecutableAction[]) => {
-    if (!activeMission || actionsToApply.length === 0) return;
+      let updatedBoq = [...(boqItems || [])];
+      let boqChanged = false;
+      let updatedProject = { ...activeProject };
+      let projectChanged = false;
+      const appliedTitles: string[] = [];
+      const appliedIdSet = new Set<string>();
 
-    let updatedBoq = [...(boqItems || [])];
-    let boqChanged = false;
-    let updatedProject = { ...activeProject };
-    let projectChanged = false;
-    let appliedTitles: string[] = [];
+      for (const act of actionsToApply) {
+        if (act.applied) continue;
 
-    for (const act of actionsToApply) {
-      if (act.applied) continue;
+        if (act.type === 'add_boq_item' && act.payload) {
+          const qty = Number(act.payload.quantity) || 1;
+          const rate = Number(act.payload.rate) || 0;
+          const itemName = act.payload.name || act.title;
+          const alreadyExists = updatedBoq.some(
+            (b) => b.name.toLowerCase() === itemName.toLowerCase()
+          );
 
-      if (act.type === 'add_boq_item' && act.payload) {
-        const qty = Number(act.payload.quantity) || 1;
-        const rate = Number(act.payload.rate) || 0;
-        const itemName = act.payload.name || act.title;
-        const alreadyExists = updatedBoq.some(
-          (b) => b.name.toLowerCase() === itemName.toLowerCase()
-        );
-
-        if (!alreadyExists) {
-          updatedBoq.push({
-            id: `boq-super-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            name: itemName,
-            category: act.payload.category || 'Concrete Works',
-            unit: act.payload.unit || 'nos',
-            quantity: qty,
-            rate,
-            amount: Math.round(qty * rate),
-            notes: act.payload.notes || 'Committed by Gouse AI Super Agent',
-            stage: act.payload.stage || 'Superstructure',
-            status: 'approved',
-          });
-          boqChanged = true;
-        }
-        appliedTitles.push(act.title);
-      } else if (act.type === 'sync_boq_live_rates' && Array.isArray(act.payload?.updates)) {
-        const rateMap = new Map<string, number>();
-        for (const u of act.payload.updates) {
-          if (u.itemId && Number(u.newRate) > 0) {
-            rateMap.set(u.itemId, Number(u.newRate));
-          }
-        }
-        updatedBoq = updatedBoq.map((item) => {
-          const liveRate = rateMap.get(item.id);
-          if (liveRate !== undefined) {
+          if (!alreadyExists && qty > 0 && rate > 0) {
+            updatedBoq.push({
+              id: `boq-super-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: itemName,
+              category: act.payload.category || 'Concrete Works',
+              unit: act.payload.unit || 'nos',
+              quantity: qty,
+              rate,
+              amount: Math.round(qty * rate),
+              notes:
+                act.payload.notes ||
+                (isAutomatic
+                  ? 'Auto-added by Gouse AI Autonomous Super Agent'
+                  : 'Committed by Gouse AI Super Agent'),
+              stage: act.payload.stage || 'Superstructure',
+              status: 'approved',
+            });
             boqChanged = true;
-            return {
-              ...item,
-              rate: liveRate,
-              amount: Math.round((Number(item.quantity) || 1) * liveRate),
-              notes: `${item.notes ? item.notes + ' · ' : ''}Synced to live market rate by Super Agent`,
-            };
           }
-          return item;
-        });
-        appliedTitles.push(act.title);
-      } else if (act.type === 'update_contingency' && act.payload?.percent !== undefined) {
-        updatedProject = {
-          ...updatedProject,
-          contingencyPercent: Number(act.payload.percent),
-        };
-        projectChanged = true;
-        appliedTitles.push(act.title);
-      } else if (act.type === 'update_project_specs' && act.payload) {
-        updatedProject = {
-          ...updatedProject,
-          builtUpAreaSqFt: Number(act.payload.builtUpAreaSqFt) || updatedProject.builtUpAreaSqFt,
-          location: act.payload.location || updatedProject.location,
-          description: act.payload.description || updatedProject.description,
-        };
-        projectChanged = true;
-        appliedTitles.push(act.title);
-      }
-    }
-
-    if (boqChanged && onUpdateBOQItems) {
-      onUpdateBOQItems(updatedBoq);
-    }
-    if (projectChanged && onUpdateProject) {
-      onUpdateProject({
-        ...updatedProject,
-        auditLogs: [
-          ...(updatedProject.auditLogs || []),
-          {
-            id: `log-super-${Date.now()}`,
-            projectId: updatedProject.id,
-            actor: 'Gouse AI Super Agent',
-            action: 'Applied Multi-Agent Execution Batch',
-            details: appliedTitles.join('; '),
-            timestamp: new Date().toISOString(),
-          },
-        ],
-      });
-    }
-
-    const appliedIdSet = new Set(actionsToApply.map((a) => a.id));
-    setMissionHistory((prev) =>
-      prev.map((m) =>
-        m.missionId !== activeMission.missionId
-          ? m
-          : {
-              ...m,
-              executableActions: m.executableActions.map((a) =>
-                appliedIdSet.has(a.id) ? { ...a, applied: true } : a
-              ),
+          appliedTitles.push(act.title);
+          appliedIdSet.add(act.id);
+        } else if (act.type === 'sync_boq_live_rates' && Array.isArray(act.payload?.updates)) {
+          const rateMap = new Map<string, number>();
+          for (const u of act.payload.updates) {
+            if (u.itemId && Number(u.newRate) > 0) {
+              rateMap.set(u.itemId, Number(u.newRate));
             }
-      )
-    );
+          }
+          updatedBoq = updatedBoq.map((item) => {
+            const liveRate = rateMap.get(item.id);
+            if (liveRate !== undefined) {
+              boqChanged = true;
+              return {
+                ...item,
+                rate: liveRate,
+                amount: Math.round((Number(item.quantity) || 1) * liveRate),
+                notes: `${item.notes ? item.notes + ' · ' : ''}Synced to live market rate by Super Agent`,
+              };
+            }
+            return item;
+          });
+          appliedTitles.push(act.title);
+          appliedIdSet.add(act.id);
+        } else if (act.type === 'update_contingency' && act.payload?.percent !== undefined) {
+          updatedProject = {
+            ...updatedProject,
+            contingencyPercent: Number(act.payload.percent),
+          };
+          projectChanged = true;
+          appliedTitles.push(act.title);
+          appliedIdSet.add(act.id);
+        } else if (act.type === 'update_project_specs' && act.payload) {
+          updatedProject = {
+            ...updatedProject,
+            builtUpAreaSqFt: Number(act.payload.builtUpAreaSqFt) || updatedProject.builtUpAreaSqFt,
+            location: act.payload.location || updatedProject.location,
+            description: act.payload.description || updatedProject.description,
+          };
+          projectChanged = true;
+          appliedTitles.push(act.title);
+          appliedIdSet.add(act.id);
+        }
+      }
 
-    if (appliedTitles.length > 0) {
-      onNotify?.(
-        `Applied ${appliedTitles.length} Super Agent update${appliedTitles.length > 1 ? 's' : ''} to live workspace.`,
-        'success'
-      );
-    }
+      if (boqChanged || projectChanged) {
+        // Pre-record post-apply workspace signature so auto-watch does not re-trigger an echo loop
+        lastWatchedSignatureRef.current = computeWorkspaceSignature(updatedProject, updatedBoq);
+        setLastAutoSnapshot({
+          appliedCount: appliedTitles.length,
+          summary: appliedTitles.slice(0, 3).join(', '),
+          previousBoqItems: previousBoqSnapshot,
+          previousProject: previousProjectSnapshot,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        });
+      }
+
+      if (boqChanged && onUpdateBOQItems) {
+        onUpdateBOQItems(updatedBoq);
+      }
+      if (projectChanged && onUpdateProject) {
+        onUpdateProject({
+          ...updatedProject,
+          auditLogs: [
+            ...(updatedProject.auditLogs || []),
+            {
+              id: `log-super-${Date.now()}`,
+              projectId: updatedProject.id,
+              actor: isAutomatic ? 'Gouse AI Super Agent (Auto-Pilot)' : 'Gouse AI Super Agent',
+              action: isAutomatic ? 'Autonomous Execution Batch' : 'Applied Multi-Agent Execution Batch',
+              details: appliedTitles.join('; '),
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        });
+      }
+
+      const mIdToUpdate = targetMissionId || missionRef?.missionId;
+      if (mIdToUpdate) {
+        setMissionHistory((prev) =>
+          prev.map((m) =>
+            m.missionId !== mIdToUpdate
+              ? m
+              : {
+                  ...m,
+                  executableActions: m.executableActions.map((a) =>
+                    appliedIdSet.has(a.id) ? { ...a, applied: true } : a
+                  ),
+                }
+          )
+        );
+      }
+
+      if (appliedTitles.length > 0) {
+        appendAutoActivity(
+          `${isAutomatic ? 'Auto-Applied' : 'Applied'} ${appliedTitles.length} update${appliedTitles.length > 1 ? 's' : ''}: ${appliedTitles[0]}`
+        );
+        onNotify?.(
+          `${isAutomatic ? 'Auto-Pilot applied' : 'Applied'} ${appliedTitles.length} Super Agent update${appliedTitles.length > 1 ? 's' : ''} to live workspace.`,
+          'success'
+        );
+      }
+
+      return { appliedIds: appliedIdSet, appliedCount: appliedTitles.length };
+    },
+    [
+      activeMission,
+      activeProject,
+      appendAutoActivity,
+      boqItems,
+      computeWorkspaceSignature,
+      missionHistory,
+      onNotify,
+      onUpdateBOQItems,
+      onUpdateProject,
+    ]
+  );
+
+  const handleUndoLastAutoApply = () => {
+    if (!lastAutoSnapshot) return;
+    lastWatchedSignatureRef.current = computeWorkspaceSignature(
+      lastAutoSnapshot.previousProject,
+      lastAutoSnapshot.previousBoqItems
+    );
+    onUpdateBOQItems?.(lastAutoSnapshot.previousBoqItems);
+    onUpdateProject?.(lastAutoSnapshot.previousProject);
+    appendAutoActivity(`Rolled back batch (${lastAutoSnapshot.appliedCount} updates restored).`);
+    onNotify?.('Restored previous BOQ & project state before Super Agent batch.', 'info');
+    setLastAutoSnapshot(null);
   };
+
+  const handleExecuteMission = useCallback(
+    async (
+      overrideObjective?: string,
+      overrideMode?: SuperAgentRole,
+      triggerReason: SuperAgentTriggerReason = 'manual'
+    ) => {
+      const goal = (
+        overrideObjective ??
+        (triggerReason !== 'manual'
+          ? `Automatically audit ${activeProject.name} BOQ completeness, live regional mandi rates, structural compliance, and cost optimization.`
+          : objectiveInput)
+      ).trim();
+
+      if (!goal || isRunningRef.current) return;
+
+      const modeToRun = overrideMode ?? selectedMode;
+      isRunningRef.current = true;
+      setSelectedMode(modeToRun);
+      if (!overrideObjective && triggerReason === 'manual') setObjectiveInput('');
+      setErrorBanner(null);
+      setIsRunning(true);
+      setActiveAgentProgressIdx(0);
+
+      if (triggerReason !== 'manual') {
+        appendAutoActivity(`Auto-cycle started (${triggerReason.replace('_', ' ')}).`);
+      }
+
+      const progressTimer = setInterval(() => {
+        setActiveAgentProgressIdx((prev) => (prev + 1) % 8);
+      }, 450);
+
+      try {
+        const res = await fetch('/api/agent/super-run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            objective: goal,
+            mode: modeToRun,
+            executionPolicy: autoPilotApply ? 'autonomous' : 'supervised',
+            triggerReason,
+            projectData: {
+              id: activeProject.id,
+              name: activeProject.name,
+              projectType: activeProject.projectType,
+              location: activeProject.location,
+              builtUpAreaSqFt: activeProject.builtUpAreaSqFt,
+              contingencyPercent: activeProject.contingencyPercent,
+              status: activeProject.status,
+              description: activeProject.description,
+              floors: activeProject.floors,
+            },
+            boqItems: (boqItems || []).map((b) => ({
+              id: b.id,
+              name: b.name,
+              category: b.category,
+              unit: b.unit,
+              quantity: b.quantity,
+              rate: b.rate,
+              amount: b.amount,
+              stage: b.stage,
+              notes: b.notes,
+            })),
+            language: selectedLanguage,
+            useLiveMarketData,
+            attachment: attachment
+              ? {
+                  fileName: attachment.fileName,
+                  mimeType: attachment.mimeType,
+                  base64Data: attachment.base64Data,
+                  textContent: attachment.textContent,
+                }
+              : undefined,
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`Orchestration returned HTTP ${res.status}`);
+        }
+
+        const data: SuperAgentMissionResult = await res.json();
+        setLastAutoCycleAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+
+        // If Auto-Pilot execution is active, immediately apply verified auto-eligible workspace actions
+        let missionRecord = data;
+        if (autoPilotApply && Array.isArray(data.executableActions) && data.executableActions.length > 0) {
+          const eligibleIds = new Set(data.autonomousSummary?.autoEligibleActionIds || []);
+          const toAutoApply = data.executableActions.filter(
+            (a) => eligibleIds.size === 0 ? a.autoApplySafe !== false : eligibleIds.has(a.id)
+          );
+          if (toAutoApply.length > 0) {
+            const { appliedIds } = applyActionsToWorkspace(toAutoApply, undefined, true);
+            missionRecord = {
+              ...data,
+              executableActions: data.executableActions.map((a) =>
+                appliedIds.has(a.id) ? { ...a, applied: true } : a
+              ),
+            };
+          } else {
+            appendAutoActivity('Audit complete — workspace already optimal with 0 pending changes.');
+          }
+        } else {
+          appendAutoActivity(`Mission finished (${data.executableActions.length} actions queued for review).`);
+        }
+
+        setMissionHistory((prev) => [missionRecord, ...prev.slice(0, 4)]);
+        setActiveMissionId(missionRecord.missionId);
+        if (triggerReason === 'manual') {
+          onNotify?.(`Super Agent completed: ${missionRecord.missionTitle}`, 'success');
+        }
+      } catch (err: any) {
+        setErrorBanner(err?.message || 'Unable to execute multi-agent run. Verify server connectivity.');
+        appendAutoActivity('Auto-cycle paused due to connection notice.');
+      } finally {
+        clearInterval(progressTimer);
+        setActiveAgentProgressIdx(-1);
+        setIsRunning(false);
+        isRunningRef.current = false;
+      }
+    },
+    [
+      activeProject,
+      appendAutoActivity,
+      applyActionsToWorkspace,
+      attachment,
+      autoPilotApply,
+      boqItems,
+      objectiveInput,
+      onNotify,
+      selectedLanguage,
+      selectedMode,
+      useLiveMarketData,
+    ]
+  );
+
+  // Automatic debounced watcher: reacts to project switches, built-up area updates, or external BOQ changes
+  useEffect(() => {
+    if (!autoWatchEnabled) return;
+    const sig = computeWorkspaceSignature(activeProject, boqItems || []);
+    if (sig === lastWatchedSignatureRef.current) return;
+
+    const reason: SuperAgentTriggerReason =
+      lastWatchedSignatureRef.current === '' ? 'auto_startup' : 'boq_change';
+
+    const timer = setTimeout(() => {
+      if (isRunningRef.current) return;
+      lastWatchedSignatureRef.current = sig;
+      void handleExecuteMission(undefined, 'auto_orchestrate', reason);
+    }, reason === 'auto_startup' ? 350 : 1200);
+
+    return () => clearTimeout(timer);
+  }, [activeProject, autoWatchEnabled, boqItems, computeWorkspaceSignature, handleExecuteMission]);
+
+  // Scheduled background re-sync loop (checks live market spot prices on configured cadence)
+  useEffect(() => {
+    if (!autoWatchEnabled || autoCycleMinutes <= 0) return;
+    const interval = setInterval(() => {
+      if (!isRunningRef.current) {
+        void handleExecuteMission(undefined, 'auto_orchestrate', 'scheduled_watch');
+      }
+    }, autoCycleMinutes * 60_000);
+    return () => clearInterval(interval);
+  }, [autoCycleMinutes, autoWatchEnabled, handleExecuteMission]);
 
   const handleExportBrief = () => {
     if (!activeMission) return;
@@ -622,6 +890,15 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
     const speechText = `${activeMission.missionTitle}. ${activeMission.executiveSummary.replace(/[*#_]/g, '')}`;
     setIsSpeaking(true);
 
+    const resolvedTtsLang =
+      selectedLanguage === 'hi-IN' || selectedLanguage === 'kn-IN' || selectedLanguage === 'en-IN'
+        ? selectedLanguage
+        : /[\u0900-\u097F]/.test(speechText)
+        ? 'hi-IN'
+        : /[\u0C80-\u0CFF]/.test(speechText)
+        ? 'kn-IN'
+        : 'en-IN';
+
     try {
       const res = await fetch('/api/voice/tts', {
         method: 'POST',
@@ -629,7 +906,7 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
         body: JSON.stringify({
           text: speechText,
           specialist: 'general',
-          language: selectedLanguage,
+          language: resolvedTtsLang,
         }),
       });
       if (res.ok) {
@@ -650,7 +927,7 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utt = new SpeechSynthesisUtterance(speechText);
-      utt.lang = selectedLanguage === 'auto' ? 'en-IN' : selectedLanguage;
+      utt.lang = resolvedTtsLang;
       utt.onend = () => setIsSpeaking(false);
       utt.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utt);
@@ -661,104 +938,64 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
 
   const pendingActions = activeMission?.executableActions.filter((a) => !a.applied) || [];
 
+  const selectedAgentMeta = AGENT_ROSTER.find((a) => a.id === selectedMode) || AGENT_ROSTER[0];
+  const runningAgentName =
+    activeAgentProgressIdx >= 0
+      ? AGENT_ROSTER[Math.min(AGENT_ROSTER.length - 1, activeAgentProgressIdx + 1)]?.name || 'Specialists'
+      : 'All 8 Specialists';
+
   return (
-    <div id="super-agent-command-center" className="space-y-5">
-      {/* Command Header & Context Summary */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div id="super-agent-command-center" className="space-y-6">
+      {/* Studio Command Sheet (1-2-3 Effortless Flow) */}
+      <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-5">
+        {/* Top Context Row */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-800">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400">
-              <span className="text-amber-400 font-semibold">Super Agent Command</span>
+              <span className="text-amber-400 font-semibold">Studio Command Desk</span>
               <span aria-hidden="true">·</span>
-              <span>Gemini 4 Hydrogen</span>
+              <span>{activeProject.name}</span>
               <span aria-hidden="true">·</span>
-              <span>8 Coordinated Specialists</span>
+              <span className="tabular-nums">
+                {(activeProject.builtUpAreaSqFt || 3500).toLocaleString('en-IN')} sq.ft
+              </span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{activeProject.name}</span>
+              <span className="tabular-nums text-emerald-400 font-medium">
+                BOQ {formatMoney(currentBoqTotal)}
+              </span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-              Multi-Agent Autonomous Execution Studio
+              Ask Gouse AI — One Command, Complete Studio Execution
             </h2>
-            <p className="text-xs text-slate-400 max-w-3xl">
-              Issue a single architectural, BOQ, procurement, compliance, or ROI objective. Eight specialized agents analyze live project metrics and regional mandi rates, then propose 1-click workspace updates.
-            </p>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-800">
-            <div className="text-right">
-              <div className="text-[11px] text-slate-400">Live Project Area</div>
-              <div className="text-sm font-bold text-white tabular-nums">
-                {(activeProject.builtUpAreaSqFt || 3500).toLocaleString('en-IN')} sq.ft
-              </div>
-            </div>
-            <div className="h-8 w-px bg-slate-800" />
-            <div className="text-right">
-              <div className="text-[11px] text-slate-400">
-                Active BOQ ({boqItems?.length || 0} items)
-              </div>
-              <div className="text-sm font-bold text-emerald-400 tabular-nums">
-                {formatMoney(currentBoqTotal)}
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpenOfficeWorkstation && (
+              <button
+                id="btn-open-office-workstation"
+                type="button"
+                onClick={() => onOpenOfficeWorkstation()}
+                className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-amber-500/50 text-xs font-medium text-slate-200 hover:text-amber-300 transition whitespace-nowrap inline-flex items-center gap-1.5"
+              >
+                <Briefcase className="w-3.5 h-3.5 text-amber-400" />
+                <span>Agent Office</span>
+              </button>
+            )}
             {onOpenWorkflowEngine && (
-              <>
-                <div className="h-8 w-px bg-slate-800 hidden sm:block" />
-                <button
-                  type="button"
-                  onClick={onOpenWorkflowEngine}
-                  className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-amber-500/50 text-xs font-medium text-amber-300 transition whitespace-nowrap flex items-center gap-1.5"
-                >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>CAD Gatekeeper</span>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onOpenWorkflowEngine}
+                className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap inline-flex items-center gap-1.5"
+              >
+                <Sliders className="w-3.5 h-3.5 text-amber-400" />
+                <span>CAD Gatekeeper</span>
+              </button>
             )}
           </div>
         </div>
 
-        {/* 8-Agent Roster + Super Orchestrator Selector */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2">
-          {AGENT_ROSTER.map((agent, idx) => {
-            const Icon = agent.icon;
-            const isSelected = selectedMode === agent.id;
-            const isActivePulse =
-              isRunning &&
-              (selectedMode === 'auto_orchestrate'
-                ? idx === 0 || idx - 1 === activeAgentProgressIdx
-                : isSelected);
-
-            return (
-              <button
-                key={agent.id}
-                type="button"
-                onClick={() => setSelectedMode(agent.id)}
-                className={`p-2.5 rounded-lg border text-left transition flex flex-col justify-between gap-1.5 ${
-                  isSelected
-                    ? 'bg-amber-500/15 border-amber-500/60 text-white'
-                    : isActivePulse
-                    ? 'bg-slate-950 border-emerald-500/60 text-white'
-                    : 'bg-slate-950/70 border-slate-800 hover:border-slate-700 text-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <Icon className={`w-4 h-4 ${isSelected ? 'text-amber-400' : agent.accent}`} />
-                  {isActivePulse && (
-                    <RefreshCw className="w-3 h-3 text-emerald-400 animate-spin" />
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs font-semibold leading-tight truncate">{agent.name}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight truncate mt-0.5">
-                    {agent.shortRole}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Command Input & Multimodal Bar */}
-        <div className="space-y-2.5">
+        {/* Step 1: Unified Ask Bar */}
+        <div className="space-y-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <input
               ref={fileInputRef}
@@ -770,24 +1007,24 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap"
-              title="Attach floor plan image, site photo, CSV BOQ, or spec file"
+              className="px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap"
+              title="Attach floor plan, site photo, CSV BOQ, or specification"
             >
               <Upload className="w-3.5 h-3.5 text-amber-400" />
-              <span>Attach Plan / Spec</span>
+              <span>Plan / File</span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleVoice}
-              className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap ${
+              className={`px-3 py-2.5 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap ${
                 isListening
                   ? 'bg-red-500 border-red-400 text-white'
                   : 'bg-slate-950 border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white'
               }`}
             >
               {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-amber-400" />}
-              <span>{isListening ? 'Listening...' : 'Voice'}</span>
+              <span>{isListening ? 'Listening...' : 'Speak'}</span>
             </button>
 
             <input
@@ -800,10 +1037,10 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
               }}
               placeholder={
                 selectedMode === 'auto_orchestrate'
-                  ? 'Command all 8 agents (e.g. "Audit my BOQ against live market rates and size solar PV")...'
-                  : `Command ${AGENT_ROSTER.find((a) => a.id === selectedMode)?.name} for ${activeProject.name}...`
+                  ? 'Type what you need (e.g. "Audit my BOQ and add missing structural items")...'
+                  : `Ask ${selectedAgentMeta.name} about ${activeProject.name}...`
               }
-              className="flex-1 bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"
+              className="flex-1 bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"
             />
 
             <button
@@ -811,69 +1048,197 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
               type="button"
               onClick={() => handleExecuteMission()}
               disabled={!objectiveInput.trim() || isRunning}
-              className="px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap"
+              className="px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap"
             >
               {isRunning ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Orchestrating...</span>
+                  <span>Working ({runningAgentName})...</span>
                 </>
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 fill-slate-950" />
-                  <span>Execute Mission</span>
+                  <span>Ask Gouse AI</span>
                 </>
               )}
             </button>
           </div>
 
-          {/* Options Row & Attachment Indicator */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={useLiveMarketData}
-                  onChange={(e) => setUseLiveMarketData(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0"
-                />
-                <span>Include live regional market spot rates</span>
-              </label>
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500">Language:</span>
-                <select
-                  value={selectedLanguage}
-                  onChange={(e) => setSelectedLanguage(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
-                >
-                  {AGENT_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          {attachment && (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-xs text-amber-300">
+              <FileText className="w-3.5 h-3.5" />
+              <span className="truncate max-w-[260px]">
+                {attachment.fileName} ({attachment.sizeKb} KB)
+              </span>
+              <button
+                type="button"
+                onClick={() => setAttachment(null)}
+                className="text-slate-400 hover:text-white"
+                title="Remove attachment"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
+          )}
 
-            {attachment && (
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-slate-950 border border-amber-500/40 text-amber-300">
-                <FileText className="w-3.5 h-3.5" />
-                <span className="truncate max-w-[200px]">
-                  {attachment.fileName} ({attachment.sizeKb} KB)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAttachment(null)}
-                  className="text-slate-400 hover:text-white"
-                  title="Remove attachment"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+          {/* Effortless 1-Tap Preset Actions */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs text-slate-500 mr-1">Quick Actions:</span>
+            {QUICK_MISSIONS.slice(0, 4).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                disabled={isRunning}
+                onClick={() => handleExecuteMission(m.objective, m.mode)}
+                className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 text-xs text-slate-200 hover:text-amber-300 transition whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                <span>{m.title}</span>
+                <ArrowRight className="w-3 h-3 text-slate-500" />
+              </button>
+            ))}
           </div>
         </div>
+
+        {/* Quiet Single-Line Auto-Watch & Specialist Controls */}
+        <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-toggle-auto-watch"
+              type="button"
+              onClick={() => setAutoWatchEnabled((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-lg border font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+                autoWatchEnabled
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              {autoWatchEnabled ? <Zap className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5" />}
+              <span>{autoWatchEnabled ? 'Auto-Watch Active' : 'Auto-Watch Paused'}</span>
+            </button>
+
+            <button
+              id="btn-toggle-auto-pilot"
+              type="button"
+              onClick={() => setAutoPilotApply((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-lg border font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+                autoPilotApply
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{autoPilotApply ? 'Auto-Apply: ON' : 'Supervised'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowRoster((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-lg border font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap ${
+                showRoster || selectedMode !== 'auto_orchestrate'
+                  ? 'bg-slate-800 border-amber-500/40 text-amber-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span>Specialist: {selectedAgentMeta.name}</span>
+            </button>
+
+            <div className="inline-flex items-center gap-1.5 text-slate-400 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+              <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <select
+                aria-label="Market Re-Sync Interval"
+                value={autoCycleMinutes}
+                onChange={(e) => setAutoCycleMinutes(Number(e.target.value))}
+                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer"
+              >
+                <option value={0} className="bg-slate-900">Sync: On Edit</option>
+                <option value={5} className="bg-slate-900">Sync: Every 5m</option>
+                <option value={15} className="bg-slate-900">Sync: Every 15m</option>
+              </select>
+            </div>
+
+            <select
+              aria-label="Output Language"
+              value={selectedLanguage}
+              onChange={(e) => setSelectedLanguage(e.target.value)}
+              className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
+            >
+              {AGENT_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} className="bg-slate-900">
+                  {l.label}
+                </option>
+              ))}
+            </select>
+
+            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-400 pl-1">
+              <input
+                type="checkbox"
+                checked={useLiveMarketData}
+                onChange={(e) => setUseLiveMarketData(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0"
+              />
+              <span>Live Rates</span>
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {lastAutoCycleAt && (
+              <span className="text-[11px] text-slate-400 tabular-nums">
+                Synced {lastAutoCycleAt}
+              </span>
+            )}
+            {lastAutoSnapshot && (
+              <button
+                id="btn-undo-auto-apply"
+                type="button"
+                onClick={handleUndoLastAutoApply}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-amber-500/40 font-medium text-amber-300 inline-flex items-center gap-1.5 transition whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Undo ({lastAutoSnapshot.appliedCount})</span>
+              </button>
+            )}
+            <button
+              id="btn-run-auto-cycle-now"
+              type="button"
+              disabled={isRunning}
+              onClick={() => void handleExecuteMission(undefined, 'auto_orchestrate', 'scheduled_watch')}
+              className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-amber-400 ${isRunning ? 'animate-spin' : ''}`} />
+              <span>Re-Audit Now</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible Specialist Picker (Hidden by default for clean simplicity) */}
+        {showRoster && (
+          <div className="pt-3 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2">
+            {AGENT_ROSTER.map((agent) => {
+              const Icon = agent.icon;
+              const isSelected = selectedMode === agent.id;
+              return (
+                <button
+                  key={agent.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedMode(agent.id);
+                    setShowRoster(false);
+                  }}
+                  className={`p-2.5 rounded-lg border text-left transition flex flex-col gap-1 ${
+                    isSelected
+                      ? 'bg-amber-500/15 border-amber-500/60 text-white'
+                      : 'bg-slate-950 border-slate-800 hover:border-slate-600 text-slate-300'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isSelected ? 'text-amber-400' : agent.accent}`} />
+                  <div className="text-xs font-semibold leading-tight truncate">{agent.name}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight truncate">{agent.shortRole}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Error Notice */}
@@ -886,70 +1251,15 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
         </div>
       )}
 
-      {/* 1-Click Super Missions */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            One-Click Autonomous Missions
-          </h3>
-          {missionHistory.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto">
-              <span className="text-[11px] text-slate-500">Recent Runs:</span>
-              {missionHistory.map((m, idx) => (
-                <button
-                  key={m.missionId}
-                  type="button"
-                  onClick={() => setActiveMissionId(m.missionId)}
-                  className={`px-2 py-1 rounded text-[11px] transition whitespace-nowrap ${
-                    activeMission?.missionId === m.missionId
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
-                      : 'bg-slate-900 border border-slate-800 text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Run {missionHistory.length - idx}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {QUICK_MISSIONS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              disabled={isRunning}
-              onClick={() => handleExecuteMission(m.objective, m.mode)}
-              className="p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/50 text-left transition flex flex-col justify-between gap-2 disabled:opacity-50 group"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-white group-hover:text-amber-300 transition">
-                    {m.title}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-400 shrink-0" />
-                </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">{m.subtitle}</p>
-              </div>
-              <div className="text-[10px] text-amber-400/90 font-medium">
-                {m.mode === 'auto_orchestrate'
-                  ? 'Deploys all 8 agents'
-                  : `Lead: ${AGENT_ROSTER.find((a) => a.id === m.mode)?.name}`}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Active Orchestration Results */}
+      {/* Studio Blueprint Ledger Results */}
       {activeMission && (
-        <div className="space-y-5 animate-in fade-in duration-200">
-          {/* Mission Executive Summary & KPIs */}
-          <div className="rounded-xl bg-slate-900 border border-amber-500/30 p-5 space-y-4">
+        <div className="space-y-6 animate-in fade-in duration-200">
+          {/* 1. Decision Summary & 4 Clean Tabular Metrics */}
+          <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400">
-                  <span className="text-emerald-400 font-semibold">Mission Completed</span>
+                  <span className="text-emerald-400 font-semibold">Completed</span>
                   <span aria-hidden="true">·</span>
                   <span>{activeMission.modelUsed}</span>
                   <span aria-hidden="true">·</span>
@@ -961,10 +1271,24 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
               </div>
 
               <div className="flex items-center gap-2 flex-wrap shrink-0">
+                {missionHistory.length > 1 && (
+                  <select
+                    aria-label="Mission Run History"
+                    value={activeMission.missionId}
+                    onChange={(e) => setActiveMissionId(e.target.value)}
+                    className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
+                  >
+                    {missionHistory.map((m, idx) => (
+                      <option key={m.missionId} value={m.missionId} className="bg-slate-900">
+                        Run {missionHistory.length - idx} · {new Date(m.timestamp).toLocaleTimeString()}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <button
                   type="button"
                   onClick={handleToggleSpeak}
-                  className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-xs text-slate-200 flex items-center gap-1.5 transition whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-xs text-slate-200 inline-flex items-center gap-1.5 transition whitespace-nowrap"
                 >
                   {isSpeaking ? <VolumeX className="w-3.5 h-3.5 text-amber-400" /> : <Volume2 className="w-3.5 h-3.5 text-amber-400" />}
                   <span>{isSpeaking ? 'Stop Audio' : 'Read Brief'}</span>
@@ -972,80 +1296,82 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
                 <button
                   type="button"
                   onClick={handleExportBrief}
-                  className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-xs text-slate-200 flex items-center gap-1.5 transition whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-600 text-xs text-slate-200 inline-flex items-center gap-1.5 transition whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Export Brief</span>
+                  <span>Export</span>
                 </button>
                 {onNavigateToBOQ && (
                   <button
                     type="button"
                     onClick={onNavigateToBOQ}
-                    className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 text-xs text-emerald-300 flex items-center gap-1.5 transition whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 text-xs text-emerald-300 inline-flex items-center gap-1.5 transition whitespace-nowrap"
                   >
                     <Layers className="w-3.5 h-3.5" />
-                    <span>Open BOQ Schedule</span>
+                    <span>Open BOQ</span>
                   </button>
                 )}
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-4xl">
               {activeMission.executiveSummary}
             </p>
 
-            {/* 4 Financial & Engineering KPIs */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800">
-                <div className="text-[11px] text-slate-400">Current Workspace BOQ</div>
+            {/* Hairline-Separated Metric Strip (Zero Nested Box Clutter) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-800">
+              <div>
+                <div className="text-xs text-slate-400">Current Workspace BOQ</div>
                 <div className="text-lg font-bold text-white tabular-nums mt-0.5">
                   {formatMoney(activeMission.metrics.currentBoqTotal)}
                 </div>
-                <div className="text-[11px] text-slate-500 tabular-nums">
+                <div className="text-xs text-slate-500 tabular-nums">
                   {formatMoney(activeMission.metrics.costPerSqFt)} / sq.ft avg
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800">
-                <div className="text-[11px] text-slate-400">Projected Optimized Total</div>
+              <div>
+                <div className="text-xs text-slate-400">Projected Optimized Total</div>
                 <div className="text-lg font-bold text-amber-400 tabular-nums mt-0.5">
                   {formatMoney(activeMission.metrics.projectedOptimizedTotal)}
                 </div>
-                <div className="text-[11px] text-slate-500 tabular-nums">
+                <div className="text-xs text-slate-500 tabular-nums">
                   Contingency target: {activeMission.metrics.recommendedContingencyPct}%
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-950 border border-emerald-500/30">
-                <div className="text-[11px] text-emerald-400">Identified Cost Opportunity</div>
+              <div>
+                <div className="text-xs text-emerald-400">Identified Cost Savings</div>
                 <div className="text-lg font-bold text-emerald-300 tabular-nums mt-0.5">
                   {formatMoney(activeMission.metrics.estimatedSavings)}
                 </div>
-                <div className="text-[11px] text-slate-400">Rate lock &amp; value engineering</div>
+                <div className="text-xs text-slate-400">Rate lock &amp; value engineering</div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800">
-                <div className="text-[11px] text-slate-400">Code &amp; Confidence Index</div>
+              <div>
+                <div className="text-xs text-slate-400">Code &amp; BOQ Readiness</div>
                 <div className="text-lg font-bold text-cyan-400 tabular-nums mt-0.5">
                   {activeMission.metrics.complianceScore} / 100
                 </div>
-                <div className="text-[11px] text-slate-500 tabular-nums">
-                  Confidence: {activeMission.metrics.confidenceScore}%
+                <div className="text-xs text-slate-500 tabular-nums">
+                  {activeMission.autonomousSummary
+                    ? `${activeMission.autonomousSummary.boqHealthMetrics.completenessScore}% IS 1200 coverage`
+                    : `Confidence: ${activeMission.metrics.confidenceScore}%`}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 1-Click Workspace Action Queue */}
+          {/* 2. Ready Workspace Actions */}
           {activeMission.executableActions.length > 0 && (
-            <div className="rounded-xl bg-slate-900 border border-emerald-500/30 p-5 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
                 <div>
                   <h4 className="text-sm font-bold text-white">
-                    Workspace Execution Queue ({activeMission.executableActions.length})
+                    Ready Project Updates ({activeMission.executableActions.length})
                   </h4>
                   <p className="text-xs text-slate-400">
-                    Commit verified agent updates directly to your active BOQ and project parameters.
+                    Apply verified BOQ additions or rate syncs to your project in one click.
                   </p>
                 </div>
                 <button
@@ -1053,39 +1379,35 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
                   type="button"
                   disabled={pendingActions.length === 0}
                   onClick={() => applyActionsToWorkspace(pendingActions)}
-                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shrink-0 whitespace-nowrap"
+                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 transition shrink-0 whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>
                     {pendingActions.length > 0
-                      ? `Apply All (${pendingActions.length}) to Workspace`
-                      : 'All Updates Applied'}
+                      ? `Apply All (${pendingActions.length})`
+                      : 'All Applied'}
                   </span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="divide-y divide-slate-800/80">
                 {activeMission.executableActions.map((act) => (
                   <div
                     key={act.id}
-                    className={`p-3.5 rounded-lg border flex items-start justify-between gap-3 transition ${
-                      act.applied
-                        ? 'bg-emerald-950/20 border-emerald-500/30 opacity-80'
-                        : 'bg-slate-950 border-slate-800'
-                    }`}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
                   >
-                    <div className="space-y-1 min-w-0">
+                    <div className="space-y-0.5 min-w-0">
                       <div className="text-xs font-semibold text-white">{act.title}</div>
-                      <div className="text-[11px] text-slate-400 leading-snug">{act.description}</div>
-                      <div className="text-[11px] text-emerald-400 font-medium">{act.impactSummary}</div>
+                      <div className="text-xs text-slate-400">{act.description}</div>
+                      <div className="text-xs text-emerald-400 font-medium">{act.impactSummary}</div>
                     </div>
                     <button
                       type="button"
                       disabled={act.applied}
                       onClick={() => applyActionsToWorkspace([act])}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 whitespace-nowrap transition flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 whitespace-nowrap transition inline-flex items-center gap-1 ${
                         act.applied
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                           : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                       }`}
                     >
@@ -1104,149 +1426,219 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
             </div>
           )}
 
-          {/* Activated Specialist Agents Grid */}
-          <div className="space-y-2.5">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Specialist Agent Deliverables ({activeMission.agentReports.length})
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {activeMission.agentReports.map((rep) => {
-                const rosterMeta = AGENT_ROSTER.find((r) => r.id === rep.agentId);
-                const Icon = rosterMeta?.icon || Cpu;
-                return (
-                  <div
-                    key={rep.agentId}
-                    className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-3"
+          {/* 3. Focused Inspection Switcher (Clean Single-View Tabs Instead of Long Wall) */}
+          <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg overflow-x-auto">
+                {(
+                  [
+                    { id: 'reports', label: `Specialists (${activeMission.agentReports.length})` },
+                    {
+                      id: 'checks',
+                      label: `Verification (${activeMission.autonomousSummary?.verificationChecks.length || 0})`,
+                    },
+                    { id: 'roadmap', label: `Roadmap (${activeMission.roadmap.length})` },
+                    { id: 'rates', label: `Live Mandi Rates (${activeMission.liveMarketSnapshot.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setResultView(tab.id)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition whitespace-nowrap shrink-0 ${
+                      resultView === tab.id
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 shrink-0">
-                            <Icon className={`w-4 h-4 ${rosterMeta?.accent || 'text-amber-400'}`} />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-white truncate">{rep.agentName}</div>
-                            <div className="text-[11px] text-slate-400 truncate">{rep.role}</div>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <div className="text-[10px] text-slate-500">{rep.metricLabel}</div>
-                          <div className="text-xs font-bold text-amber-300 tabular-nums">
-                            {rep.metricValue}
-                          </div>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-slate-200 leading-relaxed">{rep.keyFinding}</p>
-
-                      <ul className="space-y-1 text-[11px] text-slate-400">
-                        {rep.recommendations.map((rec, i) => (
-                          <li key={i} className="flex items-start gap-1.5">
-                            <span className="text-amber-400 mt-0.5">·</span>
-                            <span>{rec}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {onSendToSpecialistChat && (
-                      <div className="pt-2 border-t border-slate-800/80 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onSendToSpecialistChat(
-                              `Elaborate on the ${rep.agentName} finding for ${activeProject.name}: "${rep.keyFinding}"`
-                            )
-                          }
-                          className="text-[11px] text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1 transition"
-                        >
-                          <MessageSquare className="w-3 h-3" />
-                          <span>Deep Dive in Chat</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Bottom Split: Execution Roadmap & Live Market Spot Benchmarks */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-7 rounded-xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Execution Roadmap
-              </h4>
-              <div className="space-y-2.5">
+            {/* View A: 8 Specialist Reports */}
+            {resultView === 'reports' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {activeMission.agentReports.map((rep) => {
+                  const rosterMeta = AGENT_ROSTER.find((r) => r.id === rep.agentId);
+                  const Icon = rosterMeta?.icon || Cpu;
+                  return (
+                    <div
+                      key={rep.agentId}
+                      className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Icon className={`w-4 h-4 shrink-0 ${rosterMeta?.accent || 'text-amber-400'}`} />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-white truncate">{rep.agentName}</div>
+                              <div className="text-[11px] text-slate-400 truncate">{rep.role}</div>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="text-[10px] text-slate-500">{rep.metricLabel}</div>
+                            <div className="text-xs font-bold text-amber-300 tabular-nums">
+                              {rep.metricValue}
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-200 leading-relaxed">{rep.keyFinding}</p>
+
+                        <ul className="space-y-1 text-[11px] text-slate-400">
+                          {rep.recommendations.map((rec, i) => (
+                            <li key={i} className="flex items-start gap-1.5">
+                              <span className="text-amber-400">·</span>
+                              <span>{rec}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {onOpenOfficeWorkstation && (
+                        <div className="pt-2 border-t border-slate-800/80 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenOfficeWorkstation({
+                                deskId: rep.agentId,
+                                prompt: `Elaborate on the ${rep.agentName} finding for ${activeProject.name}: "${rep.keyFinding}"`,
+                              })
+                            }
+                            className="text-xs text-amber-400 hover:text-amber-300 font-medium inline-flex items-center gap-1.5 transition"
+                          >
+                            <Briefcase className="w-3.5 h-3.5" />
+                            <span>Open in Agent Office</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* View B: Verification Checks & Auto Activity */}
+            {resultView === 'checks' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-7 space-y-2.5">
+                  {activeMission.autonomousSummary ? (
+                    activeMission.autonomousSummary.verificationChecks.map((vc, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 flex items-start gap-2.5 text-xs"
+                      >
+                        {vc.passed ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        ) : (
+                          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <div className="font-semibold text-white">{vc.check}</div>
+                          <div className="text-slate-400 mt-0.5">{vc.detail}</div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-slate-400">Run an audit cycle to populate verification checks.</p>
+                  )}
+                </div>
+                <div className="lg:col-span-5 p-4 rounded-lg bg-slate-950/70 border border-slate-800 space-y-2">
+                  <div className="text-xs font-semibold text-white">Recent Auto-Watch Log</div>
+                  {autoActivityFeed.length > 0 ? (
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                      {autoActivityFeed.slice(0, 8).map((entry) => (
+                        <div key={entry.id} className="text-xs flex items-start gap-2 text-slate-300">
+                          <span className="text-slate-500 tabular-nums shrink-0">{entry.time}</span>
+                          <span>{entry.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      Watching active project and BOQ edits automatically.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* View C: Action Roadmap */}
+            {resultView === 'roadmap' && (
+              <div className="divide-y divide-slate-800/80">
                 {activeMission.roadmap.map((step) => (
                   <div
                     key={step.step}
-                    className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-start justify-between gap-3"
+                    className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-4 text-xs"
                   >
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                    <div className="flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-md bg-amber-500/15 text-amber-300 font-bold flex items-center justify-center shrink-0 tabular-nums">
                         {step.step}
                       </span>
                       <div>
-                        <div className="text-xs font-semibold text-white">{step.phase}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">{step.deliverable}</div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">{step.ownerAgent}</div>
+                        <div className="font-semibold text-white">{step.phase}</div>
+                        <div className="text-slate-300 mt-0.5">{step.deliverable}</div>
+                        <div className="text-slate-500 mt-0.5">{step.ownerAgent}</div>
                       </div>
                     </div>
-                    <span className="text-[11px] text-amber-400 font-medium shrink-0 whitespace-nowrap">
+                    <span className="text-amber-300 font-medium shrink-0 whitespace-nowrap tabular-nums">
                       {step.timeline}
                     </span>
                   </div>
                 ))}
               </div>
-            </div>
+            )}
 
-            <div className="lg:col-span-5 rounded-xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Live Market Rates Referenced
-              </h4>
-              {activeMission.liveMarketSnapshot.length > 0 ? (
-                <div className="space-y-2">
-                  {activeMission.liveMarketSnapshot.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-slate-200 font-medium truncate">{item.name}</div>
-                        <div className="text-[10px] text-slate-500">per {item.unit}</div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="font-bold text-white tabular-nums">
-                          {formatMoney(item.currentPrice)}
-                        </div>
-                        <div
-                          className={`text-[10px] tabular-nums ${
-                            item.trend === 'up'
-                              ? 'text-red-400'
-                              : item.trend === 'down'
-                              ? 'text-emerald-400'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {item.changePercent > 0 ? '+' : ''}
-                          {item.changePercent}%
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500">
-                  Live market snapshot disabled for this mission run.
-                </p>
-              )}
+            {/* View D: Live Market Rates */}
+            {resultView === 'rates' && (
+              <div className="space-y-3">
+                {activeMission.liveMarketSnapshot.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-800 text-slate-400">
+                          <th className="py-2 pr-3 font-medium">Material</th>
+                          <th className="py-2 px-3 font-medium">Unit</th>
+                          <th className="py-2 px-3 font-medium text-right">Spot Price</th>
+                          <th className="py-2 pl-3 font-medium text-right">Change</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/70">
+                        {activeMission.liveMarketSnapshot.map((item, idx) => (
+                          <tr key={idx}>
+                            <td className="py-2.5 pr-3 font-medium text-white">{item.name}</td>
+                            <td className="py-2.5 px-3 text-slate-400">{item.unit}</td>
+                            <td className="py-2.5 px-3 text-right font-semibold text-white tabular-nums">
+                              {formatMoney(item.currentPrice)}
+                            </td>
+                            <td
+                              className={`py-2.5 pl-3 text-right tabular-nums ${
+                                item.trend === 'up'
+                                  ? 'text-red-400'
+                                  : item.trend === 'down'
+                                  ? 'text-emerald-400'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {item.changePercent > 0 ? '+' : ''}
+                              {item.changePercent}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    Enable Live Rates in the controls above to include regional wholesale benchmarks.
+                  </p>
+                )}
 
-              {activeMission.citations.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 space-y-1">
-                  <div className="text-[11px] text-slate-500 font-medium">Standards &amp; Sources</div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                {activeMission.citations.length > 0 && (
+                  <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                    <span className="text-slate-500 font-medium">Standards:</span>
                     {activeMission.citations.map((c, idx) =>
                       c.uri ? (
                         <a
@@ -1257,16 +1649,16 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
                           className="inline-flex items-center gap-1 text-amber-300 hover:underline"
                         >
                           <span>{c.title}</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
+                          <ExternalLink className="w-3 h-3" />
                         </a>
                       ) : (
                         <span key={idx}>{c.title}</span>
                       )
                     )}
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

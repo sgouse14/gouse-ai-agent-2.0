@@ -12,7 +12,11 @@ import { saqlainHeartbeatRouter } from './server/saqlainHeartbeatRoutes.ts';
 import { saqlainTaskQueueRouter } from './server/saqlainTaskQueueRoutes.ts';
 import { createSaqlainSecuritySummaryHandler } from './server/saqlainSecuritySummaryRoutes.ts';
 import { saqlainWebsiteDiagnosticsHandler } from './server/saqlainWebsiteDiagnosticsRoutes.ts';
-import { saqlainDefenseEngine, scrubOutboundPayload } from './server/saqlainAdvancedDefense.ts';
+import {
+  saqlainDefenseEngine,
+  scrubOutboundPayload,
+  startSaqlainBackgroundSentinel,
+} from './server/saqlainAdvancedDefense.ts';
 import { saqlainDefenseRouter } from './server/saqlainDefenseRoutes.ts';
 import {
   generateChatResponse,
@@ -39,17 +43,20 @@ import {
   generateMediaAdKit,
 } from './server/apiService';
 import { runSuperAgentOrchestration } from './server/superAgentService';
+import { voiceSessionManager, type VoiceSessionStatus } from './server/voiceSessionManager.ts';
 
 function createSecurityDevSubApp() {
   const securityApp = express();
   securityApp.disable('x-powered-by');
   securityApp.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
   securityApp.use(createApplicationIpRateLimitMiddleware());
-  securityApp.use(express.json({ limit: '5mb' }));
+  securityApp.use(express.json({ limit: '20mb' }));
   securityApp.use(saqlainDefenseEngine.createExpressMiddleware());
   securityApp.use('/api/security/defense', saqlainDefenseRouter);
   securityApp.use('/api/security/gatekeeper', saqlainGatekeeperRouter);
@@ -96,6 +103,8 @@ function sendJson(res: any, data: any, status = 200) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Saqlain-Defense', status >= 400 ? 'BLOCKED_OR_ERROR' : 'VERIFIED');
   res.end(JSON.stringify(sanitized));
@@ -106,6 +115,7 @@ function apiMiddlewarePlugin() {
   return {
     name: 'gouse-ai-api-middleware',
     configureServer(server: any) {
+      startSaqlainBackgroundSentinel(60_000);
       server.middlewares.use(async (req: any, res: any, next: any) => {
         const url = req.url?.split('?')[0];
 
@@ -223,6 +233,8 @@ function apiMiddlewarePlugin() {
             const result = await runSuperAgentOrchestration({
               objective: body.objective || 'Run complete project audit and cost optimization',
               mode: body.mode || 'auto_orchestrate',
+              executionPolicy: body.executionPolicy,
+              triggerReason: body.triggerReason,
               projectData: body.projectData,
               boqItems: body.boqItems,
               language: body.language || 'en-IN',
@@ -295,6 +307,79 @@ function apiMiddlewarePlugin() {
             } catch (err: any) {
               return sendJson(res, { error: 'Failed to process natural voice chat', details: err?.message }, 500);
             }
+          }
+
+          if (url === '/api/voice/session/start' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const started = voiceSessionManager.startSession(body || {});
+            return sendJson(res, {
+              sessionId: started.session.sessionId,
+              greeting: started.greeting,
+              summary: started.summary,
+              transcript: started.session.transcript,
+            });
+          }
+
+          if (url.startsWith('/api/voice/session/summary') && req.method === 'GET') {
+            const parsedUrl = new URL(req.url || url, 'http://localhost');
+            const sessionId = parsedUrl.searchParams.get('sessionId') || '';
+            const projectId = parsedUrl.searchParams.get('projectId') || undefined;
+            if (sessionId) {
+              const session = voiceSessionManager.getSession(sessionId);
+              if (!session) {
+                return sendJson(res, { error: 'Voice session not found' }, 404);
+              }
+              return sendJson(res, {
+                summary: voiceSessionManager.getSummaryContext(sessionId),
+                transcript: session.transcript,
+              });
+            }
+            return sendJson(res, { sessions: voiceSessionManager.listSessions(projectId) });
+          }
+
+          if (url === '/api/voice/session/state' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const { sessionId, language, agentId, voiceName, status, interrupted } = body || {};
+            if (!sessionId || typeof sessionId !== 'string') {
+              return sendJson(res, { error: 'sessionId is required' }, 400);
+            }
+            let session = voiceSessionManager.getSession(sessionId);
+            if (!session) {
+              return sendJson(res, { error: 'Voice session not found' }, 404);
+            }
+            if (typeof language === 'string' && language.trim()) {
+              session = voiceSessionManager.setLanguage(sessionId, language) || session;
+            }
+            if (typeof agentId === 'string' && agentId.trim()) {
+              session = voiceSessionManager.setAgent(sessionId, agentId, voiceName) || session;
+            }
+            if (interrupted === true) {
+              session = voiceSessionManager.recordInterruption(sessionId) || session;
+            }
+            if (typeof status === 'string' && status.trim()) {
+              const allowed: VoiceSessionStatus[] = ['CONNECTED', 'LISTENING', 'THINKING', 'SPEAKING', 'PAUSED', 'ENDED'];
+              const normalizedStatus = status.trim().toUpperCase() as VoiceSessionStatus;
+              if (allowed.includes(normalizedStatus)) {
+                session = voiceSessionManager.setStatus(sessionId, normalizedStatus) || session;
+              }
+            }
+            return sendJson(res, {
+              summary: voiceSessionManager.getSummaryContext(sessionId),
+              transcript: session.transcript,
+            });
+          }
+
+          if (url === '/api/voice/session/end' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const { sessionId } = body || {};
+            if (!sessionId || typeof sessionId !== 'string') {
+              return sendJson(res, { error: 'sessionId is required' }, 400);
+            }
+            const summary = voiceSessionManager.endSession(sessionId);
+            if (!summary) {
+              return sendJson(res, { error: 'Voice session not found' }, 404);
+            }
+            return sendJson(res, { summary });
           }
 
           if (url === '/api/projects/ai-brief' && req.method === 'POST') {
