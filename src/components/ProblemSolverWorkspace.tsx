@@ -7,6 +7,7 @@ import {
   Calculator,
   Check,
   CheckCircle2,
+  Eye,
   Layers,
   Mic,
   MicOff,

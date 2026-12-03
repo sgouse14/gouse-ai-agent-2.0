@@ -968,12 +968,13 @@ Respond ONLY with valid JSON conforming to this schema:
       agentName: AGENT_DIRECTORY.real_estate.name,
       role: AGENT_DIRECTORY.real_estate.role,
       status: 'completed',
-      keyFinding: `Projected turnkey construction CAPEX of ₹${(projectedTotal / 100000).toFixed(2)} Lakhs yields an estimated completed asset value of ₹${((projectedTotal * 1.38) / 100000).toFixed(2)} Lakhs in ${location}.`,
+      keyFinding: `Projected turnkey construction CAPEX of ₹${(projectedTotal / 100000).toFixed(2)} Lakhs yields an estimated completed asset value of ₹${((projectedTotal * 1.38) / 100000).toFixed(2)} Lakhs in ${location}, ready for Realstate Media showcasing & 0% brokerage yield.`,
       metricLabel: 'Gross Dev Margin',
       metricValue: '+38%',
       recommendations: [
+        'Showcase architectural progress and completed finishes directly on Realstate Media to capture organic buyer inquiries.',
         'Use 0% direct digital leasing & verified tenant onboarding to retain 100% gross rental yield.',
-        'Stage phased handover readiness 30 days ahead of completion to minimize vacancy.',
+        'Note: Paid Ads & sponsored syndication inside Realstate Media open in 2028.',
       ],
     },
     media_showcase: {
@@ -981,12 +982,13 @@ Respond ONLY with valid JSON conforming to this schema:
       agentName: AGENT_DIRECTORY.media_showcase.name,
       role: AGENT_DIRECTORY.media_showcase.role,
       status: 'completed',
-      keyFinding: `Prepared client executive summary and visual showcase angles highlighting passive daylighting, structural precision, and live transparent BOQ cost governance.`,
-      metricLabel: 'Brief Readiness',
+      keyFinding: `Prepared Realstate Media showcase post, 360° walkthrough highlights, and transparent BOQ investor brief for ${projectName}. (Paid Ads open in 2028.)`,
+      metricLabel: 'Showcase Ready',
       metricValue: '100%',
       recommendations: [
-        'Capture dusk facade elevation & double-height living progression for Realstate Media feed.',
-        'Attach verified IS-code milestone badges alongside BOQ transparency summary for client trust.',
+        'Publish dusk architectural reel & interior showcase carousel to Realstate Media feed.',
+        'Capture direct buyer and homeowner inquiries via the showcase inquiry drawer.',
+        'Attach verified IS-code milestone badges & BOQ transparency summary to boost buyer trust.',
       ],
     },
   };

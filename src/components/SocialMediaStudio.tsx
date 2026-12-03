@@ -16,7 +16,6 @@ import {
   Film,
   Compass,
   FileText,
-  Megaphone,
   Check,
   CheckCircle2,
   Copy,
@@ -39,13 +38,26 @@ import {
   UserCheck,
   Sofa,
   Sparkles,
+  Lock,
+  Clock,
+  Lamp,
+  Globe,
+  Map as MapIcon,
+  Navigation,
 } from 'lucide-react';
 import {
-  SocialAdManager,
   AdLead,
   LeadStatus,
   INITIAL_AD_LEADS,
 } from './SocialAdManager';
+import { RealEstateMediaAgentPanel } from './RealEstateMediaAgentPanel';
+import { UpcomingMediaAndAdsView } from './UpcomingMediaAndAdsView';
+import { BangaloreSouthShowcaseDirectory } from './BangaloreSouthShowcaseDirectory';
+import { REALSTATE_SYNC_EVENT } from '../utils/realstateMediaStore';
+import {
+  buildGoogleMapsSearchUrl,
+  formatPhoneToWhatsAppDigits,
+} from '../utils/southIndiaGeo';
 
 // Local bundled high-resolution architectural, construction, real estate & material assets
 import villaExteriorImg from '../assets/images/bangalore_house_exterior_1790170528532.jpg';
@@ -72,11 +84,14 @@ export type PosterRole =
   | 'real_estate'
   | 'architect'
   | 'interior_designer'
+  | 'interior_supplier'
   | 'builder'
   | 'material_supplier'
   | 'client';
 
 export type RoleFilter = 'all' | PosterRole;
+
+export type RegionFilter = 'all' | 'bangalore' | 'karnataka' | 'tamil_nadu' | 'telangana' | 'kerala';
 
 export type RealEstateCategory =
   | 'all'
@@ -86,6 +101,7 @@ export type RealEstateCategory =
   | 'land_plots'
   | 'architectural_design'
   | 'interior_fitout'
+  | 'interior_supply'
   | 'turnkey_build'
   | 'materials_supply'
   | 'client_post';
@@ -130,6 +146,7 @@ export interface PropertyStoryHighlight {
   priceTag: string;
   headline: string;
   subline: string;
+  phone: string;
   imageUrl: string;
   category: Exclude<RealEstateCategory, 'all'>;
   postedAgo: string;
@@ -145,6 +162,7 @@ export const ROLE_DIRECTORY: Record<
     shortLabel: string;
     defaultName: string;
     defaultHandle: string;
+    defaultPhone: string;
     avatar: string;
     accentText: string;
     defaultCategory: Exclude<RealEstateCategory, 'all'>;
@@ -155,8 +173,9 @@ export const ROLE_DIRECTORY: Record<
   real_estate: {
     label: 'Real Estate',
     shortLabel: 'Real Estate',
-    defaultName: 'Gouse Real Estate Advisory',
-    defaultHandle: 'gouse_estates_blr',
+    defaultName: 'Realstate Media Properties',
+    defaultHandle: 'realstate_media_blr',
+    defaultPhone: '+91 80 4092 3110',
     avatar: realEstateAvatarImg,
     accentText: 'text-amber-300',
     defaultCategory: 'for_sale',
@@ -166,52 +185,69 @@ export const ROLE_DIRECTORY: Record<
   architect: {
     label: 'Architect',
     shortLabel: 'Architect',
-    defaultName: 'Ar. S. Gouse Design Studio',
-    defaultHandle: 'gouse_architects_studio',
+    defaultName: "ALVI's Architecture & Urban Studios",
+    defaultHandle: 'alvi_arch_interiors_co',
+    defaultPhone: '+91 94489 49831',
     avatar: architectAvatarImg,
     accentText: 'text-sky-400',
     defaultCategory: 'architectural_design',
     defaultStatus: 'Architectural Portfolio',
-    placeholderRate: '₹120 / sq.ft Design',
+    placeholderRate: '₹115 / sq.ft Design',
   },
   interior_designer: {
     label: 'Interior Designer',
     shortLabel: 'Interiors',
-    defaultName: 'Studio Vastu & Interior Atelier',
-    defaultHandle: 'studio_vastu_interiors',
+    defaultName: "ALVI's Luxury Interiors & Studio Vastu",
+    defaultHandle: 'alvi_and_vastu_interiors',
+    defaultPhone: '+91 94803 16424',
     avatar: architectAvatarImg,
     accentText: 'text-fuchsia-300',
     defaultCategory: 'interior_fitout',
     defaultStatus: 'Turnkey Interiors',
-    placeholderRate: '₹1,650 / sq.ft Fit-Out',
+    placeholderRate: '₹1,620 / sq.ft Fit-Out',
+  },
+  interior_supplier: {
+    label: 'Interior Supplier',
+    shortLabel: 'Interior Supplier',
+    defaultName: 'Deccan Marine Ply, Quartz & Lighting Supply',
+    defaultHandle: 'deccan_interior_supply',
+    defaultPhone: '+91 98450 88712',
+    avatar: supplierAvatarImg,
+    accentText: 'text-cyan-300',
+    defaultCategory: 'interior_supply',
+    defaultStatus: 'Interior Materials & Hardware',
+    placeholderRate: '₹118 / sq.ft BWR Ply',
   },
   builder: {
     label: 'Builder',
     shortLabel: 'Builder',
-    defaultName: 'Apex Turnkey Builders & Civil',
-    defaultHandle: 'apex_builders_blr',
+    defaultName: 'Shankar Builders & Southern Turnkey',
+    defaultHandle: 'shankar_southern_builders',
+    defaultPhone: '+91 98455 67890',
     avatar: builderAvatarImg,
     accentText: 'text-emerald-400',
     defaultCategory: 'turnkey_build',
     defaultStatus: 'Turnkey Execution',
-    placeholderRate: '₹2,150 / sq.ft Turnkey',
+    placeholderRate: '₹2,120 / sq.ft Turnkey',
   },
   material_supplier: {
     label: 'Material Supplier',
     shortLabel: 'Material Supplier',
-    defaultName: 'Deccan BuildMart & Stones',
-    defaultHandle: 'deccan_materials_hub',
+    defaultName: 'South City TMT Steel & Deccan Stones',
+    defaultHandle: 'southcity_materials_hub',
+    defaultPhone: '+91 80 2670 4455',
     avatar: supplierAvatarImg,
     accentText: 'text-rose-400',
     defaultCategory: 'materials_supply',
     defaultStatus: 'Material Supply',
-    placeholderRate: '₹185 / sq.ft Supply',
+    placeholderRate: '₹67/kg TMT · ₹365/bag Cement',
   },
   client: {
     label: 'Client',
     shortLabel: 'Client',
     defaultName: 'Rajesh & Priya (Homeowners)',
     defaultHandle: 'rajesh_home_journey',
+    defaultPhone: '+91 99001 64528',
     avatar: realEstateAvatarImg,
     accentText: 'text-violet-400',
     defaultCategory: 'client_post',
@@ -222,14 +258,58 @@ export const ROLE_DIRECTORY: Record<
 
 export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
   {
+    id: 'story-alvi-designbuild',
+    role: 'architect',
+    label: "ALVI's Arch",
+    posterHandle: 'alvi_arch_interiors_co',
+    location: 'Mahalakshmi Layout · Yeshwanthpur BLR 560096',
+    priceTag: '₹115 / sq.ft',
+    headline: "ALVI's Architecture, Interior Designers & Construction Co.",
+    subline:
+      'House 30, 2nd Cross Rd, near Raksha Multi Speciality Hospital, JB Kaval · +91 94489 49831 / +91 94803 16424',
+    phone: '+91 94489 49831',
+    imageUrl: duskVillaCampaignImg,
+    category: 'architectural_design',
+    postedAgo: '25m ago',
+  },
+  {
+    id: 'story-alvi-interiors',
+    role: 'interior_designer',
+    label: "ALVI's Interiors",
+    posterHandle: 'alvi_arch_interiors_co',
+    location: 'Yeshwanthpur Ind. Suburb · Mahalakshmi Layout, BLR',
+    priceTag: '₹1,620 / sq.ft',
+    headline: "ALVI's Fluted Oak, Travertine & Smart Lighting Suites",
+    subline: 'Interior Design · Custom Modular Joinery · 45-Day Turnkey Delivery',
+    phone: '+91 94803 16424',
+    imageUrl: luxuryInteriorLivingImg,
+    category: 'interior_fitout',
+    postedAgo: '45m ago',
+  },
+  {
+    id: 'story-int-sup-ply',
+    role: 'interior_supplier',
+    label: 'Top Interior Supply',
+    posterHandle: 'deccan_interior_supply',
+    location: 'Jigani · Bangalore & Kochi',
+    priceTag: '₹118 / sq.ft',
+    headline: 'IS:710 BWR Marine Ply, Merino Laminates & Hettich Hardware',
+    subline: 'Interior Supplier · HDHMR · Walnut Veneers · Magnetic Track Lights',
+    phone: '+91 98450 88712',
+    imageUrl: modularQuartzKitchenImg,
+    category: 'interior_supply',
+    postedAgo: '1h ago',
+  },
+  {
     id: 'story-re-dusk',
     role: 'real_estate',
     label: 'Dusk Villas',
-    posterHandle: 'gouse_estates_blr',
+    posterHandle: 'realstate_media_blr',
     location: 'Sadashivanagar · Bengaluru',
     priceTag: '₹4.25 Cr',
     headline: 'Cantilevered Concrete & Teak Courtyard Residence',
     subline: 'Real Estate · 4,850 sq.ft · Pool Courtyard · Private Viewing Open',
+    phone: '+91 80 4092 3110',
     imageUrl: duskVillaCampaignImg,
     category: 'for_sale',
     postedAgo: '1h ago',
@@ -243,6 +323,7 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     priceTag: '₹1,650 / sq.ft',
     headline: 'Fluted White Oak Living & Statuario Quartz Kitchen',
     subline: 'Interior Designer · BWP Marine Ply · 2700K Magnetic Track Lighting',
+    phone: '+91 98801 44510',
     imageUrl: luxuryInteriorLivingImg,
     category: 'interior_fitout',
     postedAgo: '2h ago',
@@ -251,11 +332,12 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     id: 'story-re-villas',
     role: 'real_estate',
     label: 'Whitefield',
-    posterHandle: 'gouse_estates_blr',
+    posterHandle: 'realstate_media_blr',
     location: 'Whitefield · Bengaluru',
     priceTag: '₹2.85 Cr',
     headline: '4 BHK Corner Courtyard Villa — Ready for Inspection',
     subline: 'Real Estate · 3,450 sq.ft · East Facing · OC & A-Khata Ready',
+    phone: '+91 80 4092 3115',
     imageUrl: villaExteriorImg,
     category: 'for_sale',
     postedAgo: '2h ago',
@@ -264,11 +346,12 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     id: 'story-arch-facade',
     role: 'architect',
     label: '3D Elevations',
-    posterHandle: 'gouse_architects_studio',
+    posterHandle: 'mindspace_architects_blr',
     location: 'Sadashivanagar · Studio',
     priceTag: 'BIM + GFC',
     headline: 'Tropical Cantilever Facade & Natural Light Courtyard',
     subline: 'Architect · Conceptual 3D to GFC Structural & Interior Package',
+    phone: '+91 80 2224 8192',
     imageUrl: villaElevationImg,
     category: 'architectural_design',
     postedAgo: '3h ago',
@@ -282,6 +365,7 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     priceTag: '₹2,150 / sq.ft',
     headline: 'G+3 RCC Slab Pour & Column Grid Inspection Completed',
     subline: 'Builder · M25 Grade Concrete · Turnkey Villa Construction',
+    phone: '+91 98457 22104',
     imageUrl: siteFramingImg,
     category: 'turnkey_build',
     postedAgo: '5h ago',
@@ -295,6 +379,7 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     priceTag: '₹240 / sq.ft',
     headline: 'Bookmatched Italian Quartzite & Matte Black Sanitary Line',
     subline: 'Material Supplier · Bulk Site Dispatch Across Bengaluru',
+    phone: '+91 98862 55310',
     imageUrl: modernBathImg,
     category: 'materials_supply',
     postedAgo: '6h ago',
@@ -303,11 +388,12 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     id: 'story-re-pg',
     role: 'real_estate',
     label: 'Executive PG',
-    posterHandle: 'gouse_estates_blr',
+    posterHandle: 'realstate_media_blr',
     location: 'HSR Layout Sector 2',
     priceTag: '₹12,500 / mo',
     headline: 'Fully Furnished Co-Living Suites Near Tech Parks',
     subline: 'Real Estate · Single & Twin Occupancy · Zero Brokerage',
+    phone: '+91 80 4092 3120',
     imageUrl: pgBedroomSuiteImg,
     category: 'pg_coliving',
     postedAgo: '8h ago',
@@ -316,11 +402,12 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     id: 'story-supplier-steel',
     role: 'material_supplier',
     label: 'Fe-550D Steel',
-    posterHandle: 'deccan_materials_hub',
+    posterHandle: 'panther_peenya_steel',
     location: 'Peenya Industrial Supply',
     priceTag: '₹68 / kg',
     headline: 'Primary Fe-550D TMT Bars & Ready-Mix M25 Concrete Delivery',
     subline: 'Material Supplier · Lab Certified Mill Test Reports Included',
+    phone: '+91 80 2836 1200',
     imageUrl: rccFramingImg,
     category: 'materials_supply',
     postedAgo: '12h ago',
@@ -334,6 +421,7 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     priceTag: 'Client Handover',
     headline: 'Our Dream G+2 Duplex Completed on Time & Budget',
     subline: 'Client Post · Designed & Built via Realstate Media Network',
+    phone: '+91 99001 64528',
     imageUrl: pgTerraceImg,
     category: 'client_post',
     postedAgo: '10h ago',
@@ -342,13 +430,243 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
 
 export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
   {
+    id: 'eco-alvi-arch-build-south',
+    type: 'photo',
+    posterRole: 'architect',
+    posterName: "ALVI's Architecture, Interior Designers & Construction Company",
+    posterHandle: 'alvi_arch_interiors_co',
+    posterAvatar: realEstateAvatarImg,
+    posterPhone: '+91 94489 49831',
+    title: "ALVI's Design-Build Flagship: Courtyard Villa & Commercial Turnkey",
+    caption:
+      "Featured showcase by ALVI's Architecture, Interior Designers & Construction Company (House 30, 2nd Cross Rd, near Raksha Multi Speciality Hospital, JB Kaval, Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096 · Direct: +91 94489 49831 / +91 94803 16424). Complete end-to-end COA architectural design, BIM coordination, luxury interiors, and fixed-BOQ IS 456 turnkey construction.",
+    url: villaElevationImg,
+    thumbnailUrl: villaElevationImg,
+    galleryUrls: [villaElevationImg, duskVillaCampaignImg, luxuryInteriorLivingImg],
+    aspectRatio: '4:5',
+    platform: 'all',
+    category: 'site_elevation',
+    propertyCategory: 'architectural_design',
+    listingStatus: 'Architecture · Interiors · Build',
+    priceLabel: '₹115/sq.ft Design · ₹2,190/sq.ft Build',
+    location:
+      'House 30, 2nd Cross Rd, near Raksha Multi Speciality Hospital, JB Kaval, Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096',
+    areaSpec: '4,600 sq.ft Design-Build',
+    bhkOrType: 'Full Design-Build Turnkey',
+    facing: 'North-East Corner Plot',
+    possessionStatus: 'Accepting BLR & South India Slots',
+    postedAgo: '25 mins ago',
+    uploadedAt: '2026-12-03',
+    architectAttribution: "ALVI's Architecture, Interior Designers & Construction Company",
+    tags: ['ALVIsArchitecture', 'BangaloreArchitects', 'SouthIndiaTurnkey'],
+    hashtags: ['#ALVIsCompany', '#BangaloreArchitects', '#SouthIndiaBuilders', '#TurnkeyDesignBuild'],
+    likesCount: 642,
+    viewsCount: 9120,
+    liked: true,
+    saved: true,
+    sharesCount: 94,
+    isFeatured: true,
+    comments: [
+      {
+        id: 'c-alvi-1',
+        author: 'shankar_builders_blr',
+        text: "Top architectural detailing by ALVI's team — seamless transition from GFC drawings to interior joinery.",
+        timeAgo: '14m',
+      },
+    ],
+  },
+  {
+    id: 'eco-alvi-luxury-interiors',
+    type: 'photo',
+    posterRole: 'interior_designer',
+    posterName: "ALVI's Architecture, Interior Designers & Construction Company",
+    posterHandle: 'alvi_interiors_blr',
+    posterAvatar: architectAvatarImg,
+    posterPhone: '+91 94803 16424',
+    title: "ALVI's Interior Division: Fluted Walnut Living & Statuario Island",
+    caption:
+      "Bespoke residential & commercial interior execution by ALVI's Interior Designers (Mahalakshmi Layout & Yeshwanthpur Industrial Suburb, Bengaluru 560096 · Direct: +91 94803 16424 / +91 94489 49831) serving Bangalore, Hyderabad & Chennai. Precision CNC modular cabinetry, Italian travertine cladding, warm 2700K lighting, and 45-day handover guarantee.",
+    url: luxuryInteriorLivingImg,
+    thumbnailUrl: luxuryInteriorLivingImg,
+    galleryUrls: [luxuryInteriorLivingImg, modularQuartzKitchenImg],
+    aspectRatio: '4:5',
+    platform: 'all',
+    category: 'interior_design',
+    propertyCategory: 'interior_fitout',
+    listingStatus: 'Luxury Interiors & Joinery',
+    priceLabel: '₹1,620 / sq.ft Turnkey Fit-Out',
+    location: 'Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096',
+    areaSpec: '3,200 sq.ft Interior Suite',
+    bhkOrType: 'Bespoke Villa & Penthouse Interiors',
+    facing: 'BWP Marine Ply + Quartz',
+    possessionStatus: '45-Day Delivery SLA',
+    postedAgo: '45 mins ago',
+    uploadedAt: '2026-12-03',
+    architectAttribution: "ALVI's Interior Designers",
+    tags: ['ALVIsInteriors', 'BangaloreInteriors', 'SouthIndiaDesign'],
+    hashtags: ['#ALVIsInteriors', '#LuxuryInteriorsBLR', '#ModularKitchen', '#SouthIndiaInteriors'],
+    likesCount: 498,
+    viewsCount: 6840,
+    liked: true,
+    saved: true,
+    sharesCount: 71,
+    isFeatured: true,
+    comments: [],
+  },
+  {
+    id: 'eco-south-interior-sup-ply',
+    type: 'photo',
+    posterRole: 'interior_supplier',
+    posterName: 'Deccan Marine Ply, Quartz & Lighting Supply',
+    posterHandle: 'deccan_interior_supply',
+    posterAvatar: supplierAvatarImg,
+    posterPhone: '+91 98450 88712',
+    title: 'Top Interior Supplier Hub: IS:710 BWR Ply, Veneers, Quartz & Hettich Kits',
+    caption:
+      'Direct wholesale supply for South India Interior Designers & Contractors in Bangalore, Mysore, Chennai, Thrissur & Kochi. Century/Greenply IS:710 marine plywood, HDHMR boards, Merino laminates, bookmatched Statuario quartz slabs, Kohler bathware & 2700K magnetic track lighting.',
+    url: modularQuartzKitchenImg,
+    thumbnailUrl: modularQuartzKitchenImg,
+    galleryUrls: [modularQuartzKitchenImg, modernBathImg],
+    aspectRatio: '1:1',
+    platform: 'all',
+    category: 'interior_design',
+    propertyCategory: 'interior_supply',
+    listingStatus: 'Top Interior Supplier',
+    priceLabel: '₹118/sq.ft Ply · Wholesale Hardware',
+    location: 'Jigani & Rajajinagar, Bangalore · Kochi',
+    areaSpec: '45,000 sq.ft Trade Warehouse',
+    bhkOrType: 'Plywood · Quartz · Hardware · Lights',
+    facing: 'Same-Day BLR / 48-Hr South Dispatch',
+    possessionStatus: 'Ready Trade Stock',
+    postedAgo: '1 hr ago',
+    uploadedAt: '2026-12-03',
+    architectAttribution: 'Deccan Interior Supply Network',
+    tags: ['InteriorSuppliers', 'BangalorePlywood', 'SouthIndiaInteriors'],
+    hashtags: ['#TopInteriorSupplier', '#BWRMarinePly', '#StatuarioQuartz', '#HettichHardware'],
+    likesCount: 364,
+    viewsCount: 4890,
+    liked: false,
+    saved: true,
+    sharesCount: 59,
+    isFeatured: true,
+    comments: [],
+  },
+  {
+    id: 'eco-south-builder-shankar',
+    type: 'photo',
+    posterRole: 'builder',
+    posterName: 'Shankar Builders & Southern Turnkey Infra',
+    posterHandle: 'shankar_southern_builders',
+    posterAvatar: builderAvatarImg,
+    posterPhone: '+91 98455 67890',
+    title: 'Bangalore & Mysore Top Builder: G+4 Turnkey RCC & Aluminum Formwork',
+    caption:
+      'Executing high-precision turnkey villas, commercial towers, and co-living blocks across Bellandur ORR, Sarjapur, Mysore, Chennai & Hyderabad. Own batching-plant M30 RMC, digital laser plumb verification, and 10-year structural & waterproofing warranty.',
+    url: siteFramingImg,
+    thumbnailUrl: siteFramingImg,
+    aspectRatio: '16:9',
+    platform: 'all',
+    category: 'slab_casting',
+    propertyCategory: 'turnkey_build',
+    listingStatus: 'Top South India Builder',
+    priceLabel: '₹2,120 / sq.ft Turnkey',
+    location: 'Bellandur ORR, Bangalore & Mysore',
+    areaSpec: '12,400 sq.ft Active Tower',
+    bhkOrType: 'Turnkey Villa & Commercial EPC',
+    facing: 'Own RMC & Bar Yard',
+    possessionStatus: 'Accepting Q1 Turnkey Builds',
+    postedAgo: '2 hrs ago',
+    uploadedAt: '2026-12-03',
+    architectAttribution: 'Shankar Builders & Developers',
+    tags: ['BangaloreBuilders', 'TurnkeyConstruction', 'SouthIndiaEPC'],
+    hashtags: ['#ShankarBuilders', '#BangaloreConstruction', '#TurnkeyVillas', '#SouthIndiaBuilders'],
+    likesCount: 388,
+    viewsCount: 5140,
+    liked: true,
+    saved: false,
+    sharesCount: 52,
+    comments: [],
+  },
+  {
+    id: 'eco-south-material-southcity',
+    type: 'photo',
+    posterRole: 'material_supplier',
+    posterName: 'South City TMT Steel, UltraTech RMC & TerraCraft Hub',
+    posterHandle: 'southcity_materials_hub',
+    posterAvatar: supplierAvatarImg,
+    posterPhone: '+91 80 2670 4455',
+    title: 'South India Master Depot: Tata/JSW Fe-550D Steel, Cement & AAC Blocks',
+    caption:
+      'Direct mill-rate bulk dispatch across Bangalore, Hosur, Chennai, Coimbatore & Hyderabad. Tata Tiscon & JSW Neosteel Fe-550D cut-and-bend bars, UltraTech/ACC cement, M25–M40 RMC transit mixers, VSI washed M-Sand, and TerraCraft eco AAC blocks with MTC certification.',
+    url: rccFramingImg,
+    thumbnailUrl: rccFramingImg,
+    aspectRatio: '16:9',
+    platform: 'all',
+    category: 'slab_casting',
+    propertyCategory: 'materials_supply',
+    listingStatus: 'Top Material Supplier',
+    priceLabel: '₹67/kg Steel · ₹365/bag Cement',
+    location: 'Kalasipalyam, Bangalore · Chennai · Hyderabad',
+    areaSpec: '500+ MT Ready Stockyard',
+    bhkOrType: 'Fe-550D TMT · Cement · AAC · RMC',
+    facing: '24-Hr Crane Unloading',
+    possessionStatus: 'Direct Factory Rate',
+    postedAgo: '2 hrs ago',
+    uploadedAt: '2026-12-03',
+    architectAttribution: 'South City & TerraCraft Network',
+    tags: ['MaterialSuppliersBLR', 'Fe550DSteel', 'SouthIndiaCement'],
+    hashtags: ['#SouthCitySteel', '#MaterialSupplier', '#BangaloreBuilders', '#ChennaiHyderabadSupply'],
+    likesCount: 412,
+    viewsCount: 5620,
+    liked: false,
+    saved: true,
+    sharesCount: 68,
+    comments: [],
+  },
+  {
+    id: 'eco-south-arch-coromandel',
+    type: 'photo',
+    posterRole: 'architect',
+    posterName: 'Coromandel & Deccan Spatial Architects',
+    posterHandle: 'coromandel_architects_south',
+    posterAvatar: architectAvatarImg,
+    posterPhone: '+91 44 2815 6420',
+    title: 'Chennai & Hyderabad Top Architects: Passive Solar Courtyard Towers',
+    caption:
+      'IGBC Platinum residential and commercial architecture studio serving Chennai Anna Salai, Hyderabad Jubilee Hills, Coimbatore & Whitefield Bangalore. Full LOD-400 BIM coordination, thermal facade louvers, and rainwater-integrated masterplans.',
+    url: apartmentTowerImg,
+    thumbnailUrl: apartmentTowerImg,
+    aspectRatio: '4:5',
+    platform: 'all',
+    category: '3d_walkthrough',
+    propertyCategory: 'architectural_design',
+    listingStatus: 'South India Top Architect',
+    priceLabel: '₹110 / sq.ft Design + BIM',
+    location: 'Chennai, Tamil Nadu & Hyderabad, TS',
+    areaSpec: '18,500 sq.ft Mixed-Use',
+    bhkOrType: 'IGBC Platinum Architecture',
+    facing: 'Coastal & Tropical Climate Spec',
+    possessionStatus: 'COA & IGBC Certified',
+    postedAgo: '3 hrs ago',
+    uploadedAt: '2026-12-02',
+    architectAttribution: 'Coromandel & Deccan Spatial',
+    tags: ['ChennaiArchitects', 'HyderabadArchitects', 'BIMDesign'],
+    hashtags: ['#SouthIndiaArchitects', '#ChennaiDesign', '#HyderabadRealEstate', '#IGBCPlatinum'],
+    likesCount: 334,
+    viewsCount: 4410,
+    liked: false,
+    saved: false,
+    sharesCount: 45,
+    comments: [],
+  },
+  {
     id: 'eco-re-dusk-cantilever',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Gouse Real Estate Advisory',
-    posterHandle: 'gouse_estates_blr',
+    posterName: 'Realstate Media Properties',
+    posterHandle: 'realstate_media_blr',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 4092 3110',
     title: 'Sadashivanagar Cantilevered Dusk Residence & Pool Deck',
     caption:
       'Flagship architectural residence now open for private evening inspections. Post-tensioned 2.2m cantilevered glass pavilion, Burma teak soffits, infinity plunge courtyard, and full A-Khata OC documentation.',
@@ -368,7 +686,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     possessionStatus: 'Ready to Move',
     postedAgo: '1 hr ago',
     uploadedAt: '2026-11-25',
-    architectAttribution: 'Gouse Real Estate Advisory',
+    architectAttribution: 'Realstate Media Verified',
     tags: ['LuxuryVilla', 'CantileverArchitecture', 'BengaluruEstates'],
     hashtags: ['#SadashivanagarVilla', '#CantileverArchitecture', '#BengaluruLuxury', '#ReadyToMove'],
     likesCount: 512,
@@ -393,7 +711,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Studio Vastu & Interior Atelier',
     posterHandle: 'studio_vastu_interiors',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 98801 44510',
     title: 'Fluted White Oak Living & Travertine Courtyard Fit-Out',
     caption:
       'Completed turnkey residential interior in Indiranagar. Acoustic fluted oak wall cladding, honed Italian travertine center table, recessed 2700K magnetic track lighting, and BWP marine ply millwork delivered in 45 days with line-item BOQ lock.',
@@ -438,7 +756,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Studio Vastu & Interior Atelier',
     posterHandle: 'studio_vastu_interiors',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 98801 44510',
     title: 'Statuario Quartz Waterfall Island & Walnut Kitchen',
     caption:
       'Custom modular kitchen & utility fit-out featuring 20mm bookmatched Statuario quartz island, Century BWP marine ply carcass, European walnut fluted shutter veneer, soft-close Hettich tandem hardware, and under-cabinet warm LED profiles.',
@@ -473,10 +791,10 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-whitefield-villa',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Gouse Real Estate Advisory',
-    posterHandle: 'gouse_estates_blr',
+    posterName: 'Realstate Media Properties',
+    posterHandle: 'realstate_media_blr',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 4092 3115',
     title: 'Whitefield 4 BHK Contemporary Courtyard Villa',
     caption:
       'Open house this weekend at our newly handed-over 4 BHK contemporary villa in Whitefield. Double-height living atrium, Italian stone flooring, ventilated central courtyard, and private sky terrace built on a 40x60 East-facing plot.',
@@ -495,9 +813,9 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     possessionStatus: 'Ready to Move',
     postedAgo: '2 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Gouse Real Estate Advisory',
+    architectAttribution: 'Realstate Media Verified',
     tags: ['WhitefieldVilla', 'BengaluruRealEstate', 'ReadyToMove'],
-    hashtags: ['#WhitefieldVilla', '#BengaluruRealEstate', '#ReadyToMove', '#GouseEstates'],
+    hashtags: ['#WhitefieldVilla', '#BengaluruRealEstate', '#ReadyToMove', '#RealstateMedia'],
     likesCount: 342,
     viewsCount: 4820,
     liked: false,
@@ -513,7 +831,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
       },
       {
         id: 'c-102',
-        author: 'gouse_estates_blr',
+        author: 'realstate_media_blr',
         text: '40x60 ft (2,400 sq.ft land) with A-Khata and Occupancy Certificate ready. Private tours open 10 AM – 6 PM.',
         timeAgo: '45m',
       },
@@ -523,10 +841,10 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-arch-sadashivanagar',
     type: 'photo',
     posterRole: 'architect',
-    posterName: 'Ar. S. Gouse Design Studio',
-    posterHandle: 'gouse_architects_studio',
+    posterName: 'Mindspace & Ecological Architects',
+    posterHandle: 'mindspace_architects_blr',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 2224 8192',
     title: 'Cantilevered Warm Timber & Glass Villa Elevation',
     caption:
       'Completed architectural concept-to-GFC package for a 50x80 corner residence. Deep sun-shading overhangs reduce west solar gain by 38% while framing private terrace gardens across G+2 floors.',
@@ -545,9 +863,9 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     possessionStatus: 'Design Delivered',
     postedAgo: '3 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Ar. S. Gouse Design Studio',
+    architectAttribution: 'Mindspace & Ecological Architects',
     tags: ['ArchitectureIndia', 'ContemporaryVilla', 'BIMDesign'],
-    hashtags: ['#BengaluruArchitects', '#FacadeDesign', '#BIMWorkflow', '#GouseDesign'],
+    hashtags: ['#BengaluruArchitects', '#FacadeDesign', '#BIMWorkflow', '#RealstateMedia'],
     likesCount: 418,
     viewsCount: 5940,
     liked: true,
@@ -571,7 +889,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Apex Turnkey Builders & Civil',
     posterHandle: 'apex_builders_blr',
     posterAvatar: builderAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 98457 22104',
     title: 'Sarjapur Road — Turnkey G+3 Duplex Structural Handover',
     caption:
       'Milestone update from our Sarjapur turnkey project: M25 RMC roof slab cured, double-height portico columns plumbed to ±3mm laser tolerance, and AAC block masonry underway on level 2.',
@@ -614,7 +932,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Deccan BuildMart & Stones',
     posterHandle: 'deccan_materials_hub',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 98862 55310',
     title: 'Italian Travertine Slabs & Matte Gunmetal Bath Line',
     caption:
       'Fresh container stock ready for builders and interior architects: 18mm honed travertine large-format slabs paired with concealed brushed gunmetal faucets and frameless 10mm toughened shower enclosures.',
@@ -647,10 +965,10 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-indiranagar-tower',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Gouse Real Estate Advisory',
-    posterHandle: 'gouse_estates_blr',
+    posterName: 'Realstate Media Properties',
+    posterHandle: 'realstate_media_blr',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 4092 3118',
     title: 'Indiranagar 100ft Rd — 3 BHK Sky Residence',
     caption:
       'Elevated living overlooking green tree canopies near Indiranagar 100ft Road. Expansive 2,180 sq.ft floorplate with wrap-around sit-out deck, cross-ventilated bedrooms, and 2 covered EV-ready car parks.',
@@ -669,7 +987,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     possessionStatus: 'Ready to Move',
     postedAgo: '9 hrs ago',
     uploadedAt: '2026-11-20',
-    architectAttribution: 'Gouse Real Estate Advisory',
+    architectAttribution: 'Realstate Media Verified',
     tags: ['IndiranagarFlats', '3BHKBengaluru', 'SkyResidence'],
     hashtags: ['#Indiranagar', '#3BHKApartment', '#BengaluruLuxury', '#UrbanHomes'],
     likesCount: 419,
@@ -684,10 +1002,10 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-arch-courtyard-dining',
     type: 'photo',
     posterRole: 'architect',
-    posterName: 'Ar. S. Gouse Design Studio',
-    posterHandle: 'gouse_architects_studio',
+    posterName: 'Biome & Courtyard Design Collective',
+    posterHandle: 'biome_courtyard_arch',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 2353 3878',
     title: 'Biophilic Teakwood Courtyard & Interior Fit-Out',
     caption:
       'Interior architecture showcase: custom fluted teak paneling, skylight dining bay, and acoustic lime-plaster walls crafted for a low-energy family home in Bellandur.',
@@ -706,7 +1024,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     possessionStatus: 'Completed Handover',
     postedAgo: '1 day ago',
     uploadedAt: '2026-11-20',
-    architectAttribution: 'Ar. S. Gouse Design Studio',
+    architectAttribution: 'Biome & Courtyard Design Collective',
     tags: ['InteriorArchitecture', 'BiophilicHome', 'BengaluruDesign'],
     hashtags: ['#InteriorArchitect', '#CourtyardHome', '#BengaluruInteriors', '#CustomMillwork'],
     likesCount: 256,
@@ -720,10 +1038,10 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-sup-steel-rmc',
     type: 'photo',
     posterRole: 'material_supplier',
-    posterName: 'Deccan BuildMart & Stones',
-    posterHandle: 'deccan_materials_hub',
+    posterName: 'Panther Steel & Peenya RMC Yard',
+    posterHandle: 'panther_peenya_steel',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 2836 1200',
     title: 'Fe-550D Primary TMT Rebar & M25 RMC Dispatch',
     caption:
       'Supplying 28 metric tons of primary Fe-550D TMT bars (8mm–25mm) and automated M25 Ready-Mix Concrete batches for G+4 commercial & PG projects across East Bengaluru. Factory test certificates with every trailer.',
@@ -759,7 +1077,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Apex Turnkey Builders & Civil',
     posterHandle: 'apex_builders_blr',
     posterAvatar: builderAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 98457 22104',
     title: 'Electronic City 22-Unit Co-Living & Commercial Frame',
     caption:
       'Structural RCC column grid and perimeter retaining wall completed 11 days ahead of baseline schedule. Open for builder partnerships and investor turnkey contracts on 40x60 / 60x80 plots.',
@@ -794,10 +1112,10 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-hsr-pg',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Gouse Real Estate Advisory',
-    posterHandle: 'gouse_estates_blr',
+    posterName: 'Realstate Media Properties',
+    posterHandle: 'realstate_media_blr',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 80 4092 3120',
     title: 'HSR Sector 2 Executive Co-Living & PG Suites',
     caption:
       'Move-in ready executive suites designed for tech professionals in HSR Layout Sector 2. Orthopedic queen beds, dedicated ergonomic work desk, dual fiber Wi-Fi, biometric access, and rooftop terrace lounge.',
@@ -816,7 +1134,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     possessionStatus: 'Immediate Move-In',
     postedAgo: '3 days ago',
     uploadedAt: '2026-11-17',
-    architectAttribution: 'Gouse Real Estate Advisory',
+    architectAttribution: 'Realstate Media Verified',
     tags: ['HSRLayoutPG', 'CoLivingBengaluru', 'ZeroBrokerage'],
     hashtags: ['#HSRLayoutPG', '#CoLivingBangalore', '#ZeroBrokerage', '#FurnishedSuites'],
     likesCount: 218,
@@ -835,7 +1153,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Rajesh & Priya (Homeowners)',
     posterHandle: 'rajesh_home_journey',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 99001 64528',
     title: 'Client Handover Story: Our 30x40 G+2 Terrace Duplex',
     caption:
       'Thrilled to share our newly handed-over family home! Connected with our Architect, Turnkey Builder, and Italian Stone Supplier right here on Realstate Media. Zero cost overruns and crystal-clear BOQ tracking.',
@@ -865,7 +1183,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     comments: [
       {
         id: 'c-901',
-        author: 'gouse_architects_studio',
+        author: 'alvi_arch_interiors_co',
         text: 'Thank you Rajesh & Priya! Wishing your family wonderful memories in your new terrace lounge.',
         timeAgo: '2h',
       },
@@ -878,7 +1196,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     posterName: 'Karthik Reddy (Plot Owner)',
     posterHandle: 'karthik_devanahalli',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 80739 47241',
+    posterPhone: '+91 98860 33194',
     title: 'Client Requirement: Seeking Architect & Builder for 40x60 Plot',
     caption:
       'Looking for quotes from verified Architects and Turnkey Builders for a modern 3-floor residential + rental floor building in Devanahalli. Structural drawings & BOQ estimate needed within 2 weeks.',
@@ -912,7 +1230,14 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
 // Exported for backward compatibility with any external imports
 export const INITIAL_SOCIAL_MEDIA_ITEMS: SocialMediaItem[] = INITIAL_REAL_ESTATE_POSTS;
 
-type PlatformMode = 'instagram' | 'facebook' | 'dual' | 'virtual_tour' | 'brochure' | 'campaigns';
+type PlatformMode =
+  | 'instagram'
+  | 'facebook'
+  | 'dual'
+  | 'virtual_tour'
+  | 'brochure'
+  | 'directory'
+  | 'ads_2028';
 type IgSubView = 'feed' | 'grid' | 'reels';
 
 interface SocialMediaStudioProps {
@@ -923,6 +1248,71 @@ interface SocialMediaStudioProps {
 const formatCompact = (n: number): string => {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
   return String(n);
+};
+
+const sanitizePartnerPhoneOnPost = (post: RealEstateSocialPost): RealEstateSocialPost => {
+  const defaultMatch = INITIAL_REAL_ESTATE_POSTS.find((d) => d.id === post.id);
+  const rawDigits = (post.posterPhone || '').replace(/\D/g, '');
+  const hasPersonalBranding =
+    /gouse/i.test(post.posterName || '') ||
+    /gouse/i.test(post.posterHandle || '') ||
+    /gouse/i.test(post.architectAttribution || '') ||
+    (post.hashtags || []).some((h) => /gouse/i.test(h)) ||
+    (post.comments || []).some((c) => /gouse/i.test(c.author || ''));
+
+  let nextPost: RealEstateSocialPost = post;
+
+  if (post.id.startsWith('eco-alvi-') && defaultMatch) {
+    nextPost = {
+      ...nextPost,
+      posterPhone: defaultMatch.posterPhone,
+      location: defaultMatch.location,
+      caption: defaultMatch.caption,
+    };
+  }
+
+  if (hasPersonalBranding) {
+    nextPost = {
+      ...nextPost,
+      posterName:
+        defaultMatch?.posterName ||
+        (/gouse/i.test(nextPost.posterName || '')
+          ? ROLE_DIRECTORY[nextPost.posterRole]?.defaultName || 'Realstate Media Properties'
+          : nextPost.posterName),
+      posterHandle:
+        defaultMatch?.posterHandle ||
+        (/gouse/i.test(nextPost.posterHandle || '')
+          ? ROLE_DIRECTORY[nextPost.posterRole]?.defaultHandle || 'realstate_media_blr'
+          : nextPost.posterHandle),
+      architectAttribution:
+        defaultMatch?.architectAttribution ||
+        (/gouse/i.test(nextPost.architectAttribution || '')
+          ? 'Realstate Media Verified'
+          : nextPost.architectAttribution),
+      hashtags:
+        defaultMatch?.hashtags ||
+        (nextPost.hashtags || []).filter((h) => !/gouse/i.test(h)),
+      comments: (nextPost.comments || []).map((c) => ({
+        ...c,
+        author: /gouse_architects_studio/i.test(c.author)
+          ? 'alvi_arch_interiors_co'
+          : /gouse/i.test(c.author)
+          ? 'realstate_media_blr'
+          : c.author,
+      })),
+    };
+  }
+
+  if (!nextPost.posterPhone || rawDigits.includes('8073947241')) {
+    nextPost = {
+      ...nextPost,
+      posterPhone:
+        defaultMatch?.posterPhone ||
+        ROLE_DIRECTORY[nextPost.posterRole]?.defaultPhone ||
+        '+91 94489 49831',
+    };
+  }
+  return nextPost;
 };
 
 export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
@@ -936,7 +1326,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
         if (Array.isArray(parsed) && parsed.length > 0) {
           const existingIds = new Set(parsed.map((p: RealEstateSocialPost) => p.id));
           const missingDefaults = INITIAL_REAL_ESTATE_POSTS.filter((p) => !existingIds.has(p.id));
-          return [...missingDefaults, ...parsed];
+          return [...missingDefaults, ...parsed].map(sanitizePartnerPhoneOnPost);
         }
       }
     } catch {
@@ -948,6 +1338,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+      window.dispatchEvent(new CustomEvent(REALSTATE_SYNC_EVENT));
     } catch {
       // ignore storage quota errors
     }
@@ -969,22 +1360,54 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads));
+      window.dispatchEvent(new CustomEvent(REALSTATE_SYNC_EVENT));
     } catch {
       // ignore
     }
   }, [leads]);
 
+  useEffect(() => {
+    const syncExternal = () => {
+      try {
+        const rawPosts = localStorage.getItem(STORAGE_KEY);
+        if (rawPosts) {
+          const parsed = JSON.parse(rawPosts);
+          if (Array.isArray(parsed)) {
+            const sanitized = parsed.map(sanitizePartnerPhoneOnPost);
+            setPosts((prev) =>
+              JSON.stringify(prev) === JSON.stringify(sanitized) ? prev : sanitized
+            );
+          }
+        }
+        const rawLeads = localStorage.getItem(LEADS_STORAGE_KEY);
+        if (rawLeads) {
+          const parsedLeads = JSON.parse(rawLeads);
+          if (Array.isArray(parsedLeads)) {
+            setLeads((prev) =>
+              JSON.stringify(prev) === JSON.stringify(parsedLeads) ? prev : parsedLeads
+            );
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener(REALSTATE_SYNC_EVENT, syncExternal);
+    return () => window.removeEventListener(REALSTATE_SYNC_EVENT, syncExternal);
+  }, []);
+
   // Active account role (who the user is posting as) + feed filters
   const [activePosterRole, setActivePosterRole] = useState<PosterRole>('real_estate');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<RealEstateCategory>('all');
   const [platformMode, setPlatformMode] = useState<PlatformMode>('instagram');
   const [igSubView, setIgSubView] = useState<IgSubView>('feed');
   const [onlySaved, setOnlySaved] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Boost-as-Ad & In-App Lead Inquiry Modal State
-  const [boostPostTarget, setBoostPostTarget] = useState<RealEstateSocialPost | null>(null);
+  // Direct Post Lead Inquiry & Inquiries Inbox Modal State
+  const [isInquiriesOpen, setIsInquiriesOpen] = useState(false);
   const [inquiryPost, setInquiryPost] = useState<RealEstateSocialPost | null>(null);
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
@@ -1003,8 +1426,9 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   // Full Post Detail / Comments Modal
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
 
-  // Upload / Post Project Modal
+  // Upload / Post Project Modal & On-demand AI Assistant Drawer
   const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [showAiAgentPanel, setShowAiAgentPanel] = useState(false);
 
   // Inline comment drafts & toggles
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -1018,6 +1442,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   const [fbDraftLocation, setFbDraftLocation] = useState(
     activeProject.location || 'Whitefield, Bengaluru'
   );
+  const [fbDraftPhone, setFbDraftPhone] = useState(ROLE_DIRECTORY.real_estate.defaultPhone);
   const [fbDraftCategory, setFbDraftCategory] = useState<Exclude<RealEstateCategory, 'all'>>(
     'for_sale'
   );
@@ -1025,12 +1450,16 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   const [fbShowAttachBar, setFbShowAttachBar] = useState(false);
   const [isDraftingFbAi, setIsDraftingFbAi] = useState(false);
 
+  // Directory Google Map & Search pre-seed when jumping from any feed card
+  const [directorySearchSeed, setDirectorySearchSeed] = useState('');
+
   // Modal New Project Post state
   const [modalRole, setModalRole] = useState<PosterRole>('real_estate');
   const [newCompanyName, setNewCompanyName] = useState(ROLE_DIRECTORY.real_estate.defaultName);
   const [newTitle, setNewTitle] = useState('');
   const [newCaption, setNewCaption] = useState('');
   const [newPrice, setNewPrice] = useState(ROLE_DIRECTORY.real_estate.placeholderRate);
+  const [newPhone, setNewPhone] = useState(ROLE_DIRECTORY.real_estate.defaultPhone);
   const [newLocation, setNewLocation] = useState('Whitefield, Bengaluru');
   const [newAreaSpec, setNewAreaSpec] = useState('2,400 sq.ft');
   const [newSpecType, setNewSpecType] = useState('4 BHK Villa / Project');
@@ -1050,9 +1479,11 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     const meta = ROLE_DIRECTORY[role];
     setNewCompanyName(meta.defaultName);
     setNewPrice(meta.placeholderRate);
+    setNewPhone(meta.defaultPhone);
     setNewCategory(meta.defaultCategory);
     setFbDraftCategory(meta.defaultCategory);
     setFbDraftPrice(meta.placeholderRate);
+    setFbDraftPhone(meta.defaultPhone);
     if (role === 'architect') {
       setNewSpecType('Concept + BIM + GFC');
       setFbDraftImageUrl(villaElevationImg);
@@ -1063,6 +1494,11 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       setFbDraftImageUrl(luxuryInteriorLivingImg);
       setNewMediaUrl(luxuryInteriorLivingImg);
       setNewGalleryUrls([luxuryInteriorLivingImg, modularQuartzKitchenImg]);
+    } else if (role === 'interior_supplier') {
+      setNewSpecType('BWR Marine Ply · Quartz · Hardware · Lighting');
+      setFbDraftImageUrl(modularQuartzKitchenImg);
+      setNewMediaUrl(modularQuartzKitchenImg);
+      setNewGalleryUrls([modularQuartzKitchenImg, modernBathImg]);
     } else if (role === 'builder') {
       setNewSpecType('Turnkey G+2 / Civil Contract');
       setFbDraftImageUrl(siteFramingImg);
@@ -1088,25 +1524,93 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, '');
     return posts.filter((post) => {
       if (onlySaved && !post.saved) return false;
       if (roleFilter !== 'all' && post.posterRole !== roleFilter) return false;
       if (categoryFilter !== 'all' && post.propertyCategory !== categoryFilter) return false;
-      if (platformMode === 'instagram' && igSubView === 'reels' && !post.isReel && post.type !== 'video') {
+      if (regionFilter !== 'all') {
+        const loc = (post.location || '').toLowerCase();
+        if (
+          regionFilter === 'bangalore' &&
+          !loc.includes('bangalore') &&
+          !loc.includes('bengaluru') &&
+          !loc.includes('whitefield') &&
+          !loc.includes('indiranagar') &&
+          !loc.includes('sarjapur') &&
+          !loc.includes('hsr') &&
+          !loc.includes('jigani') &&
+          !loc.includes('peenya') &&
+          !loc.includes('devanahalli') &&
+          !loc.includes('sadashivanagar') &&
+          !loc.includes('koramangala') &&
+          !loc.includes('bellandur') &&
+          !loc.includes('electronic city') &&
+          !loc.includes('yeshwanthpur') &&
+          !loc.includes('mahalakshmi') &&
+          !loc.includes('560096')
+        ) {
+          return false;
+        }
+        if (
+          regionFilter === 'tamil_nadu' &&
+          !loc.includes('chennai') &&
+          !loc.includes('tamil nadu') &&
+          !loc.includes('coimbatore') &&
+          !loc.includes('madurai')
+        ) {
+          return false;
+        }
+        if (
+          regionFilter === 'telangana' &&
+          !loc.includes('hyderabad') &&
+          !loc.includes('telangana')
+        ) {
+          return false;
+        }
+        if (
+          regionFilter === 'karnataka' &&
+          !loc.includes('mysore') &&
+          !loc.includes('mangalore') &&
+          !loc.includes('hubli') &&
+          !loc.includes('karnataka')
+        ) {
+          return false;
+        }
+        if (
+          regionFilter === 'kerala' &&
+          !loc.includes('kochi') &&
+          !loc.includes('kerala') &&
+          !loc.includes('trivandrum')
+        ) {
+          return false;
+        }
+      }
+      if (
+        platformMode === 'instagram' &&
+        igSubView === 'reels' &&
+        !post.isReel &&
+        post.type !== 'video'
+      ) {
         return false;
       }
       if (!q) return true;
+      const phoneMatch =
+        qDigits.length >= 3 && (post.posterPhone || '').replace(/\D/g, '').includes(qDigits);
       return (
+        phoneMatch ||
+        (post.posterPhone || '').toLowerCase().includes(q) ||
         post.title.toLowerCase().includes(q) ||
         post.posterName.toLowerCase().includes(q) ||
         post.posterHandle.toLowerCase().includes(q) ||
         post.location.toLowerCase().includes(q) ||
         post.priceLabel.toLowerCase().includes(q) ||
         post.caption.toLowerCase().includes(q) ||
-        post.bhkOrType.toLowerCase().includes(q)
+        post.bhkOrType.toLowerCase().includes(q) ||
+        post.hashtags.join(' ').toLowerCase().includes(q)
       );
     });
-  }, [posts, roleFilter, categoryFilter, onlySaved, searchQuery, platformMode, igSubView]);
+  }, [posts, roleFilter, regionFilter, categoryFilter, onlySaved, searchQuery, platformMode, igSubView]);
 
   const savedPosts = useMemo(() => posts.filter((p) => p.saved), [posts]);
 
@@ -1116,6 +1620,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       real_estate: posts.filter((p) => p.posterRole === 'real_estate').length,
       architect: posts.filter((p) => p.posterRole === 'architect').length,
       interior_designer: posts.filter((p) => p.posterRole === 'interior_designer').length,
+      interior_supplier: posts.filter((p) => p.posterRole === 'interior_supplier').length,
       builder: posts.filter((p) => p.posterRole === 'builder').length,
       material_supplier: posts.filter((p) => p.posterRole === 'material_supplier').length,
       client: posts.filter((p) => p.posterRole === 'client').length,
@@ -1195,11 +1700,6 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       }
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleBoostPostAsAd = (post: RealEstateSocialPost) => {
-    setBoostPostTarget(post);
-    setPlatformMode('campaigns');
   };
 
   const handleOpenPostInquiry = (post: RealEstateSocialPost) => {
@@ -1309,6 +1809,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       land_plots: 'Land & Plots',
       architectural_design: 'Architecture Project',
       interior_fitout: 'Interior Showcase',
+      interior_supply: 'Interior Supply',
       turnkey_build: 'Builder Site Log',
       materials_supply: 'Material Supply',
       client_post: 'Client Post',
@@ -1322,7 +1823,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       posterName: roleMeta.defaultName,
       posterHandle: roleMeta.defaultHandle,
       posterAvatar: roleMeta.avatar,
-      posterPhone: '+91 80739 47241',
+      posterPhone: fbDraftPhone.trim() || roleMeta.defaultPhone,
       title:
         fbDraftTitle.trim() ||
         `${roleMeta.shortLabel} Update · ${fbDraftLocation.split(',')[0] || 'Bengaluru'}`,
@@ -1396,6 +1897,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       land_plots: 'Land & Plots',
       architectural_design: 'Architecture Project',
       interior_fitout: 'Interior Showcase',
+      interior_supply: 'Interior Supply',
       turnkey_build: 'Builder Site Log',
       materials_supply: 'Material Supply',
       client_post: 'Client Post',
@@ -1415,7 +1917,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       posterName: companyName,
       posterHandle: handle,
       posterAvatar: roleMeta.avatar,
-      posterPhone: '+91 80739 47241',
+      posterPhone: newPhone.trim() || roleMeta.defaultPhone,
       title,
       caption,
       url: primaryUrl,
@@ -1472,7 +1974,16 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     const msg = encodeURIComponent(
       `Hello ${post.posterName} (${roleLabel}), I saw "${post.title}" (${post.priceLabel}, ${post.location}) on Realstate Media and would like project details.`
     );
-    return `https://wa.me/918073947241?text=${msg}`;
+    const digits = formatPhoneToWhatsAppDigits(
+      post.posterPhone || ROLE_DIRECTORY[post.posterRole].defaultPhone
+    );
+    return `https://wa.me/${digits}?text=${msg}`;
+  };
+
+  const handleOpenPostOnDirectoryMap = (post: RealEstateSocialPost) => {
+    const seed = post.posterName.split(' ')[0] || post.location.split(',')[0] || '';
+    setDirectorySearchSeed(seed);
+    setPlatformMode('directory');
   };
 
   const renderMediaFrame = (
@@ -1600,11 +2111,12 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => handleBoostPostAsAd(post)}
-              className="text-xs font-semibold text-amber-300 hover:text-amber-200 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 hover:border-amber-400/60 transition whitespace-nowrap"
-              title="Promote this post in Run Ads Studio"
+              onClick={() => handleOpenPostOnDirectoryMap(post)}
+              title="Pin firm & region on Google Map"
+              className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 px-2 py-1 rounded-lg hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap"
             >
-              Run Ad
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Map</span>
             </button>
             <button
               type="button"
@@ -1707,6 +2219,25 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
             <span className="text-xs font-semibold text-amber-300 tabular-nums whitespace-nowrap shrink-0">
               {post.priceLabel}
             </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5 pb-1 border-b border-slate-800/60">
+            <a
+              href={`tel:${post.posterPhone.replace(/\s+/g, '')}`}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-emerald-200 tabular-nums"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>{post.posterPhone}</span>
+            </a>
+            <a
+              href={buildGoogleMapsSearchUrl(post.posterName, post.location)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 hover:text-sky-300"
+            >
+              <Navigation className="w-3 h-3" />
+              <span>Google Maps</span>
+            </a>
           </div>
 
           <p className="text-slate-300 text-[13px] leading-relaxed">
@@ -1867,25 +2398,38 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <button
-              type="button"
-              onClick={() => handleBoostPostAsAd(post)}
-              className="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-xs font-semibold text-amber-300 transition whitespace-nowrap"
-            >
-              Run Ad
-            </button>
             <a
               href={`tel:${post.posterPhone.replace(/\s+/g, '')}`}
-              className="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-xs font-medium text-slate-200 transition whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-emerald-500/60 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition whitespace-nowrap tabular-nums"
             >
-              Call Desk
+              <Phone className="w-3.5 h-3.5" />
+              <span>Call {post.posterPhone}</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => handleOpenPostOnDirectoryMap(post)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-700 hover:border-sky-500/60 text-xs font-medium text-sky-300 flex items-center gap-1 transition whitespace-nowrap"
+              title="View on Realstate Media Google Map"
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Map</span>
+            </button>
+            <a
+              href={buildGoogleMapsSearchUrl(post.posterName, post.location)}
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-xs font-medium text-slate-300 flex items-center gap-1 transition whitespace-nowrap"
+              title="Open directions in Google Maps"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Directions</span>
             </a>
             <button
               type="button"
               onClick={() => handleOpenPostInquiry(post)}
               className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-semibold transition whitespace-nowrap"
             >
-              {post.posterRole === 'material_supplier'
+              {post.posterRole === 'material_supplier' || post.posterRole === 'interior_supplier'
                 ? 'Request Quote'
                 : post.posterRole === 'architect' || post.posterRole === 'interior_designer'
                 ? 'Book Consult'
@@ -2013,6 +2557,11 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     { id: 'real_estate', label: `Real Estate (${roleCounts.real_estate})`, icon: Home },
     { id: 'architect', label: `Architects (${roleCounts.architect})`, icon: PenTool },
     { id: 'interior_designer', label: `Interiors (${roleCounts.interior_designer})`, icon: Sofa },
+    {
+      id: 'interior_supplier',
+      label: `Interior Suppliers (${roleCounts.interior_supplier})`,
+      icon: Lamp,
+    },
     { id: 'builder', label: `Builders (${roleCounts.builder})`, icon: HardHat },
     {
       id: 'material_supplier',
@@ -2022,115 +2571,146 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     { id: 'client', label: `Clients (${roleCounts.client})`, icon: UserCheck },
   ];
 
+  const regionTabs: { id: RegionFilter; label: string }[] = [
+    { id: 'all', label: 'All Bangalore & South' },
+    { id: 'bangalore', label: 'Bangalore Metro' },
+    { id: 'tamil_nadu', label: 'Chennai / TN' },
+    { id: 'telangana', label: 'Hyderabad / TS' },
+    { id: 'karnataka', label: 'Mysore / Karnataka' },
+    { id: 'kerala', label: 'Kochi / Kerala' },
+  ];
+
   const categoryTabs: { id: RealEstateCategory; label: string }[] = [
     { id: 'all', label: 'All Work' },
     { id: 'for_sale', label: 'For Sale' },
     { id: 'for_rent', label: 'Rent & PG' },
     { id: 'architectural_design', label: 'Architecture & 3D' },
     { id: 'interior_fitout', label: 'Interiors & Modular' },
+    { id: 'interior_supply', label: 'Interior Suppliers' },
     { id: 'turnkey_build', label: 'Builder Turnkey' },
-    { id: 'materials_supply', label: 'Materials & Stones' },
+    { id: 'materials_supply', label: 'Material Suppliers' },
     { id: 'client_post', label: 'Client Stories & Requests' },
   ];
 
   const activeAccount = ROLE_DIRECTORY[activePosterRole];
+  const isFeedMode =
+    platformMode === 'instagram' || platformMode === 'facebook' || platformMode === 'dual';
+  const isTourOrBrochureMode =
+    platformMode === 'virtual_tour' || platformMode === 'brochure';
+  const hasActiveFilters =
+    roleFilter !== 'all' ||
+    regionFilter !== 'all' ||
+    categoryFilter !== 'all' ||
+    onlySaved ||
+    searchQuery.trim().length > 0;
+
+  const feedLayoutControl = (
+    <div className="flex items-center justify-between gap-3 flex-wrap bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto">
+        <span className="text-xs font-medium text-slate-400 mr-1 whitespace-nowrap shrink-0">
+          Layout:
+        </span>
+        {[
+          {
+            id: 'ig-feed',
+            label: 'Feed',
+            active: platformMode === 'instagram' && igSubView === 'feed',
+            onClick: () => {
+              setPlatformMode('instagram');
+              setIgSubView('feed');
+            },
+          },
+          {
+            id: 'ig-grid',
+            label: 'Grid',
+            active: platformMode === 'instagram' && igSubView === 'grid',
+            onClick: () => {
+              setPlatformMode('instagram');
+              setIgSubView('grid');
+            },
+          },
+          {
+            id: 'ig-reels',
+            label: 'Reels',
+            active: platformMode === 'instagram' && igSubView === 'reels',
+            onClick: () => {
+              setPlatformMode('instagram');
+              setIgSubView('reels');
+            },
+          },
+          {
+            id: 'fb-page',
+            label: 'Facebook View',
+            active: platformMode === 'facebook',
+            onClick: () => setPlatformMode('facebook'),
+          },
+          {
+            id: 'dual-view',
+            label: 'Dual Split',
+            active: platformMode === 'dual',
+            onClick: () => setPlatformMode('dual'),
+          },
+        ].map((view) => (
+          <button
+            key={view.id}
+            type="button"
+            onClick={view.onClick}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+              view.active
+                ? 'bg-slate-800 text-white'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            }`}
+          >
+            {view.label}
+          </button>
+        ))}
+      </div>
+
+      <span className="text-xs text-slate-400 tabular-nums whitespace-nowrap">
+        {filteredPosts.length} of {posts.length} showcases
+      </span>
+    </div>
+  );
 
   return (
-    <div className="space-y-6 text-slate-100">
-      {/* Top Studio Header & Role Switcher */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-slate-400 font-medium flex-wrap">
-              <span className="text-white font-semibold">Realstate Media</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-amber-300">Posts &amp; Run Ads Network</span>
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{activeProject.name}</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-1">
-              Realstate Media — Project Posts &amp; Run Ads Studio
+    <div className="space-y-5 text-slate-100">
+      {/* Compact Executive Workspace Header */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-400 font-medium truncate">
+              Realstate Media · {activeProject.name}
+            </p>
+            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5">
+              Realstate Media
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Real Estate, Architects, Interior Designers, Builders, Suppliers, and Clients publish project posts and launch targeted IG, FB &amp; WhatsApp ad campaigns.
+            <p className="text-xs text-slate-400 mt-0.5">
+              Verified architectural showcases, Bangalore &amp; South India partners with Google Map, and direct business inquiries.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {/* Quick Active Role Switcher */}
-            <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
-              <img
-                src={activeAccount.avatar}
-                alt={activeAccount.label}
-                referrerPolicy="no-referrer"
-                className="w-5 h-5 rounded-full object-cover"
-              />
-              <span className="text-[11px] text-slate-400 whitespace-nowrap">Post as:</span>
-              <select
-                value={activePosterRole}
-                onChange={(e) => handleSelectActiveRole(e.target.value as PosterRole)}
-                className="bg-transparent text-xs font-semibold text-white focus:outline-none"
-              >
-                <option value="real_estate" className="bg-slate-900">
-                  Real Estate
-                </option>
-                <option value="architect" className="bg-slate-900">
-                  Architect
-                </option>
-                <option value="interior_designer" className="bg-slate-900">
-                  Interior Designer
-                </option>
-                <option value="builder" className="bg-slate-900">
-                  Builder
-                </option>
-                <option value="material_supplier" className="bg-slate-900">
-                  Material Supplier
-                </option>
-                <option value="client" className="bg-slate-900">
-                  Client
-                </option>
-              </select>
-            </div>
-
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
               type="button"
-              onClick={() => setOnlySaved((v) => !v)}
-              className={`px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 ${
-                onlySaved
-                  ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
-                  : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+              onClick={() => setShowAiAgentPanel((v) => !v)}
+              className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 ${
+                showAiAgentPanel
+                  ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
               }`}
             >
-              <Bookmark className={`w-3.5 h-3.5 ${onlySaved ? 'fill-amber-400 text-amber-400' : ''}`} />
-              <span>Saved ({savedPosts.length})</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI Assistant</span>
             </button>
 
             <button
-              id="btn-social-import-active-project"
+              id="btn-realstate-inquiries"
               type="button"
-              onClick={() => {
-                setModalRole('architect');
-                setNewCompanyName(ROLE_DIRECTORY.architect.defaultName);
-                setNewTitle(`${activeProject.name} — ${activeProject.projectType}`);
-                setNewLocation(activeProject.location || 'Bengaluru');
-                setNewAreaSpec(
-                  activeProject.builtUpAreaSqFt
-                    ? `${activeProject.builtUpAreaSqFt.toLocaleString()} sq.ft`
-                    : '3,200 sq.ft'
-                );
-                setNewSpecType(activeProject.projectType || 'Architectural Project');
-                setNewCategory('architectural_design');
-                setNewCaption(
-                  activeProject.description ||
-                    `Active studio showcase for ${activeProject.name} in ${activeProject.location}. Stage: ${activeProject.status.replace(/_/g, ' ')}. Reach out for drawings, BOQ consultation, or site visit.`
-                );
-                setIsComposerOpen(true);
-              }}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-amber-500/60 text-amber-300 font-semibold text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
-              title="Prefill showcase post from your currently active studio project"
+              onClick={() => setIsInquiriesOpen(true)}
+              className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500/50 text-emerald-300 font-semibold text-xs inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 tabular-nums"
             >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Post Active Project</span>
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Inquiries ({leads.length})</span>
             </button>
 
             <button
@@ -2139,249 +2719,254 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                 setModalRole(activePosterRole);
                 setIsComposerOpen(true);
               }}
-              className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Post Your Project</span>
+              <span>Post Project</span>
             </button>
           </div>
         </div>
 
-        {/* Platform Switcher & Search */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-slate-800">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
-            {[
-              { id: 'instagram', label: 'Instagram Feed', icon: ImageIcon },
-              { id: 'facebook', label: 'Facebook Page', icon: Building2 },
-              { id: 'dual', label: 'Dual IG + FB View', icon: LayoutList },
-              { id: 'virtual_tour', label: '360° Tour', icon: Compass },
-              { id: 'brochure', label: 'PDF Lookbook', icon: FileText },
-              { id: 'campaigns', label: `Run Ads (${leads.length} Leads)`, icon: Megaphone },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = platformMode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setPlatformMode(tab.id as PlatformMode)}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 border ${
-                    isActive
-                      ? tab.id === 'campaigns'
-                        ? 'bg-amber-500 text-slate-950 border-amber-400'
-                        : 'bg-slate-800 border-slate-600 text-white'
-                      : 'bg-transparent border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+        {/* Clean 4-Tab Primary Workspace Navigation */}
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-800 flex-wrap">
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isFeedMode) setPlatformMode('instagram');
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 border ${
+                isFeedMode
+                  ? 'bg-slate-800 border-slate-600 text-white'
+                  : 'bg-transparent border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>Project Feed</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPlatformMode('directory')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 border ${
+                platformMode === 'directory'
+                  ? 'bg-slate-800 border-slate-600 text-white'
+                  : 'bg-transparent border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Partners &amp; Google Map</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isTourOrBrochureMode) setPlatformMode('virtual_tour');
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 border ${
+                isTourOrBrochureMode
+                  ? 'bg-slate-800 border-slate-600 text-white'
+                  : 'bg-transparent border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>360° Tour &amp; Lookbook</span>
+            </button>
+
+            <button
+              id="btn-realstate-upcoming-ads-2028"
+              type="button"
+              onClick={() => setPlatformMode('ads_2028')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 border ${
+                platformMode === 'ads_2028'
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-amber-500/10 border-amber-500/35 text-amber-300 hover:bg-amber-500/20'
+              }`}
+              title="Paid Ads Section is not available now — opening in 2028"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Ads (Upcoming 2028)</span>
+            </button>
           </div>
 
-          {(platformMode === 'instagram' || platformMode === 'facebook' || platformMode === 'dual') && (
-            <div className="relative w-full xl:w-80 shrink-0">
+          {isTourOrBrochureMode && (
+            <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
+              <button
+                type="button"
+                onClick={() => setPlatformMode('virtual_tour')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition whitespace-nowrap ${
+                  platformMode === 'virtual_tour'
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                360° Tour
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlatformMode('brochure')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition whitespace-nowrap ${
+                  platformMode === 'brochure'
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                PDF Lookbook
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Unified Single-Row Search & Filter Bar (Feed Views Only) */}
+        {isFeedMode && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="relative flex-1 min-w-[220px]">
               <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search villas, architects, builders, marble, TMT..."
-                className="w-full bg-slate-950 border border-slate-800 focus:border-slate-600 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none"
+                placeholder="Search ALVI's, firms, cities, marble, TMT, or phone..."
+                className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
               />
             </div>
-          )}
-        </div>
 
-        {/* Stakeholder Role Filter Row + Category Sub-Filter */}
-        {(platformMode === 'instagram' || platformMode === 'facebook' || platformMode === 'dual') && (
-          <div className="space-y-2.5 pt-1">
-            {/* Industry Role Filter */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              {roleTabs.map((rt) => {
-                const Icon = rt.icon;
-                const active = roleFilter === rt.id;
-                return (
-                  <button
-                    key={rt.id}
-                    type="button"
-                    onClick={() => setRoleFilter(rt.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 border ${
-                      active
-                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/50'
-                        : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:border-slate-700'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{rt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <select
+              aria-label="Filter by industry role"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value as RoleFilter)}
+              className="bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none"
+            >
+              {roleTabs.map((rt) => (
+                <option key={rt.id} value={rt.id} className="bg-slate-900">
+                  {rt.label}
+                </option>
+              ))}
+            </select>
 
-            {/* Category Filter */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {categoryTabs.map((cat) => {
-                  const active = categoryFilter === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        if (cat.id === 'for_rent') {
-                          setCategoryFilter(categoryFilter === 'for_rent' ? 'pg_coliving' : 'for_rent');
-                        } else {
-                          setCategoryFilter(cat.id);
-                        }
-                      }}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition whitespace-nowrap shrink-0 ${
-                        active || (cat.id === 'for_rent' && categoryFilter === 'pg_coliving')
-                          ? 'bg-amber-400/15 text-amber-300 border border-amber-400/40'
-                          : 'bg-slate-950/50 text-slate-400 border border-slate-800/80 hover:text-slate-200'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-xs text-slate-400 tabular-nums whitespace-nowrap">
-                Showing {filteredPosts.length} of {posts.length} projects
-              </span>
-            </div>
+            <select
+              aria-label="Filter by region"
+              value={regionFilter}
+              onChange={(e) => setRegionFilter(e.target.value as RegionFilter)}
+              className="bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none"
+            >
+              {regionTabs.map((rg) => (
+                <option key={rg.id} value={rg.id} className="bg-slate-900">
+                  {rg.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by work category"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as RealEstateCategory)}
+              className="bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none"
+            >
+              {categoryTabs.map((cat) => (
+                <option key={cat.id} value={cat.id} className="bg-slate-900">
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setOnlySaved((v) => !v)}
+              className={`px-3 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0 ${
+                onlySaved
+                  ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+              }`}
+            >
+              <Bookmark
+                className={`w-3.5 h-3.5 ${onlySaved ? 'fill-amber-400 text-amber-400' : ''}`}
+              />
+              <span>Saved ({savedPosts.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDirectorySearchSeed(searchQuery);
+                setPlatformMode('directory');
+              }}
+              className="px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition"
+              title="Open Bangalore & South India Partners on Google Map"
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Map View</span>
+            </button>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleFilter('all');
+                  setRegionFilter('all');
+                  setCategoryFilter('all');
+                  setOnlySaved(false);
+                  setSearchQuery('');
+                }}
+                className="px-2.5 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition whitespace-nowrap"
+              >
+                Reset
+              </button>
+            )}
           </div>
         )}
       </div>
 
+      {/* On-Demand Real Estate & Media AI Agent Studio */}
+      {showAiAgentPanel && (
+        <RealEstateMediaAgentPanel
+          activeProject={activeProject}
+          contextSection={platformMode === 'ads_2028' ? 'ads_2028' : 'media'}
+          onOpenSection={(tab) => setPlatformMode(tab)}
+        />
+      )}
+
       {/* ===================================================================== */}
-      {/* VIEW 1: INSTAGRAM MODEL                                                */}
+      {/* VIEW 1: PROJECT SHOWCASE FEED (CARDS / GRID / REELS)                   */}
       {/* ===================================================================== */}
       {platformMode === 'instagram' && (
-        <div className="space-y-6">
-          {/* Instagram Profile + Stories */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div className="flex items-center gap-4 sm:gap-6">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] bg-gradient-to-tr from-amber-500 via-rose-500 to-fuchsia-600 shrink-0">
-                  <img
-                    src={activeAccount.avatar}
-                    alt={activeAccount.defaultName}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full rounded-full object-cover border-4 border-slate-950"
-                  />
-                </div>
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-                      {activeAccount.defaultHandle}
-                    </h2>
-                    <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />
-                    <span className={`text-xs font-semibold ${activeAccount.accentText}`}>
-                      · {activeAccount.label} Account
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm font-medium text-slate-200">
-                    {activeAccount.defaultName} · Realstate Media Network (Real Estate, Architects, Builders, Suppliers &amp; Clients)
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    Bengaluru Verified Hub · Direct Project Posting &amp; Inquiry · +91 80739 47241
-                  </p>
-                </div>
-              </div>
+        <div className="space-y-4">
+          {feedLayoutControl}
 
-              <div className="flex items-center gap-6 sm:gap-8 border-t md:border-t-0 pt-3 md:pt-0 border-slate-800 tabular-nums shrink-0">
-                <div>
-                  <p className="text-lg font-bold text-white">{posts.length}</p>
-                  <p className="text-xs text-slate-400">Projects</p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-white">5 Roles</p>
-                  <p className="text-xs text-slate-400">Verified</p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-white">{savedPosts.length}</p>
-                  <p className="text-xs text-slate-400">Shortlisted</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setModalRole(activePosterRole);
-                    setIsComposerOpen(true);
-                  }}
-                  className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition whitespace-nowrap"
-                >
-                  + Share Project
-                </button>
-              </div>
-            </div>
-
-            {/* Interactive Stories Strip Across All 4 Roles */}
-            <div className="pt-4 border-t border-slate-800">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Story Highlights (Real Estate · Architect · Builder · Supplier · Client)
-                </span>
-                <span className="text-xs text-slate-500">Tap any story circle</span>
-              </div>
-              <div className="flex items-center gap-4 overflow-x-auto pb-1">
-                {STORY_HIGHLIGHTS.map((story, index) => (
-                  <button
-                    key={story.id}
-                    type="button"
-                    onClick={() => setActiveStoryIdx(index)}
-                    className="flex flex-col items-center gap-1.5 group shrink-0 w-24 focus:outline-none"
-                  >
-                    <div className="w-16 h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600 group-hover:scale-105 transition-transform">
-                      <img
-                        src={story.imageUrl}
-                        alt={story.label}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full rounded-full object-cover border-2 border-slate-950"
-                      />
-                    </div>
-                    <span className="text-xs font-medium text-slate-200 group-hover:text-white truncate w-full text-center">
-                      {story.label}
-                    </span>
-                    <span className={`text-[10px] font-medium ${ROLE_DIRECTORY[story.role].accentText} -mt-1`}>
-                      {ROLE_DIRECTORY[story.role].shortLabel}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* IG Sub-View Switcher */}
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2">
-                {[
-                  { id: 'feed', label: 'IG Feed', icon: LayoutList },
-                  { id: 'grid', label: '3-Col Profile Grid', icon: Grid3X3 },
-                  { id: 'reels', label: 'Project Reels', icon: Film },
-                ].map((sub) => {
-                  const Icon = sub.icon;
-                  const active = igSubView === sub.id;
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => setIgSubView(sub.id as IgSubView)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
-                        active
-                          ? 'bg-slate-800 text-white border border-slate-600'
-                          : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{sub.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-xs text-slate-400">
-                Click any project card to inspect full specs, BOQ rate &amp; comments
+          {/* Clean Featured Story Highlights Strip */}
+          <div className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3.5">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-semibold text-slate-300">
+                Featured Highlights
               </span>
+              <span className="text-xs text-slate-500">Tap any highlight for quick details</span>
+            </div>
+            <div className="flex items-center gap-4 overflow-x-auto pb-1">
+              {STORY_HIGHLIGHTS.map((story, index) => (
+                <button
+                  key={story.id}
+                  type="button"
+                  onClick={() => setActiveStoryIdx(index)}
+                  className="flex flex-col items-center gap-1.5 group shrink-0 w-24 focus:outline-none"
+                >
+                  <div className="w-14 h-14 rounded-full p-[2px] bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600 group-hover:scale-105 transition-transform">
+                    <img
+                      src={story.imageUrl}
+                      alt={story.label}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full rounded-full object-cover border-2 border-slate-950"
+                    />
+                  </div>
+                  <span className="text-xs font-medium text-slate-200 group-hover:text-white truncate w-full text-center">
+                    {story.label}
+                  </span>
+                  <span
+                    className={`text-[10px] font-medium ${ROLE_DIRECTORY[story.role].accentText} -mt-1`}
+                  >
+                    {ROLE_DIRECTORY[story.role].shortLabel}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
 
@@ -2529,13 +3114,14 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       {/* VIEW 2: FACEBOOK INDUSTRY PAGE & MARKETPLACE FEED MODEL                */}
       {/* ===================================================================== */}
       {platformMode === 'facebook' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {feedLayoutControl}
           {/* Facebook Cover & Page Banner */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
             <div className="relative h-44 sm:h-56 w-full bg-slate-950">
               <img
                 src={villaExteriorImg}
-                alt="Gouse Construction & Real Estate Community"
+                alt="Realstate Media Community"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -2564,21 +3150,25 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <a
-                    href="tel:+918073947241"
-                    className="px-3.5 py-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-white flex items-center gap-1.5 transition whitespace-nowrap"
+                    href={`tel:${activeAccount.defaultPhone.replace(/\s+/g, '')}`}
+                    className="px-3.5 py-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-white flex items-center gap-1.5 transition whitespace-nowrap tabular-nums"
                   >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>+91 80739 47241</span>
+                    <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{activeAccount.defaultPhone}</span>
                   </a>
                   <a
-                    href="https://wa.me/918073947241?text=Hello%20Gouse%20Hub%2C%20I%20would%20like%20to%20connect%20with%20your%20Real%20Estate%2C%20Architect%2C%20Builder%20or%20Material%20Supplier%20desk."
+                    href={`https://wa.me/${formatPhoneToWhatsAppDigits(
+                      activeAccount.defaultPhone
+                    )}?text=${encodeURIComponent(
+                      `Hello ${activeAccount.defaultName}, I would like to connect regarding your ${activeAccount.label} portfolio in Bangalore & South India.`
+                    )}`}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-semibold transition whitespace-nowrap"
                   >
-                    Message Desk
+                    Message {activeAccount.shortLabel}
                   </a>
                 </div>
               </div>
@@ -2599,7 +3189,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     Create Post As:
                   </span>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {(['real_estate', 'architect', 'interior_designer', 'builder', 'material_supplier', 'client'] as PosterRole[]).map(
+                    {(['real_estate', 'architect', 'interior_designer', 'interior_supplier', 'builder', 'material_supplier', 'client'] as PosterRole[]).map(
                       (r) => {
                         const selected = activePosterRole === r;
                         return (
@@ -2639,6 +3229,8 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                             ? 'Modern 40x60 Villa 3D Elevation & GFC Plan'
                             : activePosterRole === 'interior_designer'
                             ? 'Fluted Oak Living & Statuario Quartz Kitchen'
+                            : activePosterRole === 'interior_supplier'
+                            ? 'BWR Marine Ply, Veneer & Hettich Hardware Wholesale'
                             : activePosterRole === 'builder'
                             ? 'G+2 Turnkey RCC Slab Casting Complete'
                             : activePosterRole === 'material_supplier'
@@ -2664,7 +3256,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                 </div>
 
                 {fbShowAttachBar && (
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-1">
                     <select
                       value={fbDraftCategory}
                       onChange={(e) =>
@@ -2678,6 +3270,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                       <option value="land_plots">Land &amp; Plots</option>
                       <option value="architectural_design">Architecture &amp; 3D</option>
                       <option value="interior_fitout">Interiors &amp; Modular</option>
+                      <option value="interior_supply">Interior Supply (Ply / Lighting)</option>
                       <option value="turnkey_build">Builder Site / Turnkey</option>
                       <option value="materials_supply">Materials Supply</option>
                       <option value="client_post">Client Story / Requirement</option>
@@ -2693,7 +3286,14 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                       type="text"
                       value={fbDraftLocation}
                       onChange={(e) => setFbDraftLocation(e.target.value)}
-                      placeholder="Location"
+                      placeholder="Location (Bangalore / South)"
+                      className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={fbDraftPhone}
+                      onChange={(e) => setFbDraftPhone(e.target.value)}
+                      placeholder="Business Phone (+91 ...)"
                       className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none"
                     />
                     <select
@@ -2780,7 +3380,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   <span className="text-xs text-slate-400">Filter feed</span>
                 </div>
                 <div className="divide-y divide-slate-800">
-                  {(['real_estate', 'architect', 'interior_designer', 'builder', 'material_supplier', 'client'] as PosterRole[]).map(
+                  {(['real_estate', 'architect', 'interior_designer', 'interior_supplier', 'builder', 'material_supplier', 'client'] as PosterRole[]).map(
                     (roleKey) => {
                       const info = ROLE_DIRECTORY[roleKey];
                       const count = roleCounts[roleKey];
@@ -2849,21 +3449,30 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                 )}
               </div>
 
-              {/* Direct Desk */}
+              {/* Direct Partner Line & Google Maps Jump */}
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-white">Direct Project &amp; Supply Desk</h3>
+                <h3 className="text-sm font-semibold text-white">
+                  Partner Direct Line ({activeAccount.shortLabel})
+                </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Connect directly with Real Estate advisors, Architects, Turnkey Civil Builders, and Material Suppliers.
+                  Every listing displays the firm&apos;s or supplier&apos;s own verified business phone across Bangalore &amp; South India.
                 </p>
-                <div className="space-y-1.5 text-xs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>+91 80739 47241</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-3.5 h-3.5 text-slate-400" />
-                    <span>sgouse14@gmail.com</span>
-                  </div>
+                <div className="space-y-2 text-xs text-slate-300">
+                  <a
+                    href={`tel:${activeAccount.defaultPhone.replace(/\s+/g, '')}`}
+                    className="flex items-center gap-2 text-emerald-300 font-semibold hover:underline tabular-nums"
+                  >
+                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                    <span>{activeAccount.defaultPhone}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setPlatformMode('directory')}
+                    className="w-full py-2 px-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                  >
+                    <MapIcon className="w-3.5 h-3.5" />
+                    <span>Open Google Map &amp; Top Partners</span>
+                  </button>
                 </div>
               </div>
             </aside>
@@ -2875,7 +3484,8 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       {/* VIEW 3: DUAL INSTAGRAM + FACEBOOK SPLIT PREVIEW                        */}
       {/* ===================================================================== */}
       {platformMode === 'dual' && dualSelectedPost && (
-        <div className="space-y-5">
+        <div className="space-y-4">
+          {feedLayoutControl}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center gap-2 overflow-x-auto">
             <span className="text-xs font-semibold text-slate-400 px-2 whitespace-nowrap shrink-0">
               Preview Project:
@@ -2933,25 +3543,70 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       {/* ===================================================================== */}
       {/* VIEW 4: SUB-TOOLS (360 VIRTUAL TOUR / LOOKBOOK / ADS)                  */}
       {/* ===================================================================== */}
+      {platformMode === 'directory' && (
+        <BangaloreSouthShowcaseDirectory
+          initialSearchQuery={directorySearchSeed}
+          onFilterFeedByPartner={(query) => {
+            setRoleFilter('all');
+            setRegionFilter('all');
+            setCategoryFilter('all');
+            setSearchQuery(query);
+            setPlatformMode('instagram');
+          }}
+          onInquirePartner={(
+            partnerName,
+            partnerLocation,
+            rateHint,
+            categoryLabel,
+            partnerPhone
+          ) => {
+            const matchedRole: PosterRole = categoryLabel
+              .toLowerCase()
+              .includes('interior supplier')
+              ? 'interior_supplier'
+              : categoryLabel.toLowerCase().includes('interior')
+              ? 'interior_designer'
+              : categoryLabel.toLowerCase().includes('builder')
+              ? 'builder'
+              : categoryLabel.toLowerCase().includes('material')
+              ? 'material_supplier'
+              : 'architect';
+
+            setInquiryPost({
+              ...posts[0],
+              id: `dir-partner-${Date.now()}`,
+              posterName: partnerName,
+              posterPhone: partnerPhone || ROLE_DIRECTORY[matchedRole].defaultPhone,
+              title: `${partnerName} (${categoryLabel})`,
+              location: partnerLocation,
+              priceLabel: rateHint,
+              posterRole: matchedRole,
+            });
+            setInquirySentBanner(false);
+            setInquiryNote(
+              `Requesting quote / consultation from ${partnerName} (${partnerLocation}) · ${rateHint}`
+            );
+          }}
+        />
+      )}
       {platformMode === 'virtual_tour' && (
-        <SocialVirtualTourAndCampaigns activeProject={activeProject} mode="virtual_tour" />
+        <SocialVirtualTourAndCampaigns
+          activeProject={activeProject}
+          mode="virtual_tour"
+          onSwitchSubMode={(next) => setPlatformMode(next)}
+        />
       )}
       {platformMode === 'brochure' && (
-        <SocialVirtualTourAndCampaigns activeProject={activeProject} mode="brochure" />
-      )}
-      {platformMode === 'campaigns' && (
-        <SocialAdManager
+        <SocialVirtualTourAndCampaigns
           activeProject={activeProject}
-          posts={posts}
-          preselectedPost={boostPostTarget}
-          leads={leads}
-          onAddLead={(lead) => setLeads((prev) => [lead, ...prev])}
-          onUpdateLeadStatus={(leadId: string, status: LeadStatus) =>
-            setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)))
-          }
-          onDeleteLead={(leadId: string) =>
-            setLeads((prev) => prev.filter((l) => l.id !== leadId))
-          }
+          mode="brochure"
+          onSwitchSubMode={(next) => setPlatformMode(next)}
+        />
+      )}
+      {platformMode === 'ads_2028' && (
+        <UpcomingMediaAndAdsView
+          activeProject={activeProject}
+          onOpenMediaFeed={() => setPlatformMode('instagram')}
         />
       )}
 
@@ -3056,6 +3711,27 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
               <p className="text-xs text-slate-300">
                 {STORY_HIGHLIGHTS[activeStoryIdx].subline}
               </p>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <a
+                  href={`tel:${STORY_HIGHLIGHTS[activeStoryIdx].phone.replace(/\s+/g, '')}`}
+                  className="inline-flex items-center gap-1.5 font-semibold text-emerald-300 hover:underline tabular-nums"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>{STORY_HIGHLIGHTS[activeStoryIdx].phone}</span>
+                </a>
+                <a
+                  href={buildGoogleMapsSearchUrl(
+                    STORY_HIGHLIGHTS[activeStoryIdx].posterHandle,
+                    STORY_HIGHLIGHTS[activeStoryIdx].location
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sky-300 hover:underline"
+                >
+                  <Navigation className="w-3 h-3" />
+                  <span>Maps</span>
+                </a>
+              </div>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -3068,7 +3744,9 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   View {ROLE_DIRECTORY[STORY_HIGHLIGHTS[activeStoryIdx].role].shortLabel} Posts
                 </button>
                 <a
-                  href={`https://wa.me/918073947241?text=${encodeURIComponent(
+                  href={`https://wa.me/${formatPhoneToWhatsAppDigits(
+                    STORY_HIGHLIGHTS[activeStoryIdx].phone
+                  )}?text=${encodeURIComponent(
                     `Hello, I saw your "${STORY_HIGHLIGHTS[activeStoryIdx].headline}" story (${STORY_HIGHLIGHTS[activeStoryIdx].priceTag}) and want details.`
                   )}`}
                   target="_blank"
@@ -3127,7 +3805,15 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     <p className="text-xs font-semibold text-white truncate">
                       {detailPost.posterName} · {ROLE_DIRECTORY[detailPost.posterRole].label}
                     </p>
-                    <p className="text-[11px] text-slate-400 truncate">{detailPost.location}</p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {detailPost.location} ·{' '}
+                      <a
+                        href={`tel:${detailPost.posterPhone.replace(/\s+/g, '')}`}
+                        className="text-emerald-300 font-semibold hover:underline"
+                      >
+                        {detailPost.posterPhone}
+                      </a>
+                    </p>
                   </div>
                 </div>
                 <button
@@ -3219,16 +3905,15 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDetailPostId(null);
-                        handleBoostPostAsAd(detailPost);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold transition"
+                    <a
+                      href={buildGoogleMapsSearchUrl(detailPost.posterName, detailPost.location)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-700 hover:border-sky-500/60 text-xs font-medium text-sky-300 flex items-center gap-1 transition"
                     >
-                      Run Ad
-                    </button>
+                      <Navigation className="w-3.5 h-3.5" />
+                      <span>Maps</span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
@@ -3287,22 +3972,48 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
             className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold text-white">
-                  Post Your Project to Instagram &amp; Facebook Feeds
+                  Publish Project or Partner Listing
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Choose your role — Real Estate, Architect, Builder, Material Supplier, or Client.
+                  Choose your role and include your direct business phone number.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsComposerOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalRole('architect');
+                    setNewCompanyName(ROLE_DIRECTORY.architect.defaultName);
+                    setNewPhone(ROLE_DIRECTORY.architect.defaultPhone);
+                    setNewTitle(`${activeProject.name} — ${activeProject.projectType}`);
+                    setNewLocation(activeProject.location || 'Bengaluru');
+                    setNewAreaSpec(
+                      activeProject.builtUpAreaSqFt
+                        ? `${activeProject.builtUpAreaSqFt.toLocaleString()} sq.ft`
+                        : '3,200 sq.ft'
+                    );
+                    setNewSpecType(activeProject.projectType || 'Architectural Project');
+                    setNewCategory('architectural_design');
+                    setNewCaption(
+                      activeProject.description ||
+                        `Active showcase for ${activeProject.name} in ${activeProject.location}. Reach out for drawings, BOQ consultation, or site visit.`
+                    );
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 hover:border-amber-400 text-[11px] font-semibold text-amber-300 transition whitespace-nowrap"
+                >
+                  Use Active Project
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsComposerOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
@@ -3311,8 +4022,8 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
                   I am posting as
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {(['real_estate', 'architect', 'interior_designer', 'builder', 'material_supplier', 'client'] as PosterRole[]).map(
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['real_estate', 'architect', 'interior_designer', 'interior_supplier', 'builder', 'material_supplier', 'client'] as PosterRole[]).map(
                     (r) => {
                       const selected = modalRole === r;
                       const info = ROLE_DIRECTORY[r];
@@ -3323,6 +4034,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                           onClick={() => {
                             setModalRole(r);
                             setNewCompanyName(info.defaultName);
+                            setNewPhone(info.defaultPhone);
                             setNewPrice(info.placeholderRate);
                             setNewCategory(info.defaultCategory);
                           }}
@@ -3416,7 +4128,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     required
                     value={newCompanyName}
                     onChange={(e) => setNewCompanyName(e.target.value)}
-                    placeholder="e.g. Studio Gouse Architects"
+                    placeholder="e.g. Apex Design & Construction Co."
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -3465,6 +4177,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     <option value="land_plots">Land &amp; Plots</option>
                     <option value="architectural_design">Architecture &amp; 3D</option>
                     <option value="interior_fitout">Interiors &amp; Modular</option>
+                    <option value="interior_supply">Interior Suppliers</option>
                     <option value="turnkey_build">Builder Turnkey</option>
                     <option value="materials_supply">Materials Supply</option>
                     <option value="client_post">Client Story / Request</option>
@@ -3503,6 +4216,20 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  Business / Partner Direct Phone *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  placeholder="+91 98450 00000"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+                />
               </div>
 
               <div>
@@ -3651,7 +4378,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
                   <p className="text-sm font-semibold text-white">Inquiry Logged to Lead Inbox</p>
                   <p className="text-xs text-slate-400">
-                    Your inquiry is saved under Run Ads · Lead Inbox for {inquiryPost.posterName}.
+                    Your inquiry is saved under Realstate Media Inquiries for {inquiryPost.posterName}.
                   </p>
                 </div>
               ) : (
@@ -3707,6 +4434,95 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
               )}
             </div>
           </form>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* MODAL 5: ORGANIC REALSTATE MEDIA DIRECT INQUIRIES INBOX               */}
+      {/* ===================================================================== */}
+      {isInquiriesOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4"
+          onClick={() => setIsInquiriesOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl"
+          >
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>REALSTATE MEDIA · DIRECT INQUIRIES</span>
+                </p>
+                <h3 className="text-base font-bold text-white">
+                  Direct Showcase Inquiries ({leads.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsInquiriesOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 max-h-[70vh] overflow-y-auto space-y-3">
+              {leads.length === 0 ? (
+                <div className="rounded-lg bg-slate-950 border border-slate-800 p-6 text-center text-xs text-slate-400">
+                  No direct showcase inquiries yet. Click &quot;Inquire&quot; or &quot;Schedule Visit&quot; on any post to capture buyer inquiries.
+                </div>
+              ) : (
+                leads.map((lead) => (
+                  <div
+                    key={lead.id}
+                    className="rounded-xl bg-slate-950 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-white">{lead.leadName}</span>
+                        <span className="text-xs text-sky-400 font-medium">{lead.phone}</span>
+                        <span className="text-[11px] text-slate-500">· {lead.createdAt}</span>
+                      </div>
+                      <p className="text-xs text-amber-300 font-medium truncate">
+                        {lead.campaignName} ({lead.budgetHint})
+                      </p>
+                      <p className="text-xs text-slate-300">{lead.requirement}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={lead.status}
+                        onChange={(e) => {
+                          const nextStatus = e.target.value as LeadStatus;
+                          setLeads((prev) =>
+                            prev.map((l) => (l.id === lead.id ? { ...l, status: nextStatus } : l))
+                          );
+                        }}
+                        className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                      >
+                        <option value="new">New</option>
+                        <option value="contacted">Contacted</option>
+                        <option value="visit_booked">Visit Booked</option>
+                        <option value="quoted">Quoted</option>
+                        <option value="closed">Closed</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLeads((prev) => prev.filter((l) => l.id !== lead.id))
+                        }
+                        title="Delete inquiry"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-900"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

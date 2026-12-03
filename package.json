@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
+    "@types/google.maps": "^3.67.0",
+    "@vis.gl/react-google-maps": "^1.10.2",
     "express": "^4.21.2",
     "firebase": "^13.4.0",
     "jspdf": "^4.2.1",

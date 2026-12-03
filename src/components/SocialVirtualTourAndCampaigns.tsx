@@ -50,11 +50,13 @@ import duskVillaCampaignImg from '../assets/images/dusk_villa_campaign_179560495
 export interface SocialVirtualTourAndCampaignsProps {
   activeProject: Project;
   mode: 'virtual_tour' | 'campaigns' | 'brochure';
+  onSwitchSubMode?: (nextMode: 'virtual_tour' | 'brochure') => void;
 }
 
 export const SocialVirtualTourAndCampaigns: React.FC<SocialVirtualTourAndCampaignsProps> = ({
   activeProject,
   mode,
+  onSwitchSubMode,
 }) => {
   // -------------------------------------------------------------
   // VIRTUAL TOUR & BEFORE/AFTER STATE
@@ -144,7 +146,7 @@ export const SocialVirtualTourAndCampaigns: React.FC<SocialVirtualTourAndCampaig
           x: 45,
           y: 30,
           title: 'Cantilevered Reinforced Balcony Slab',
-          description: 'Post-tensioned cantilevered slab projecting 2.2m with zero visible drop beams, engineered by Ar. S. Gouse Studio.',
+          description: 'Post-tensioned cantilevered slab projecting 2.2m with zero visible drop beams, engineered to IS 456 structural standards.',
           spec: 'IS 456 M30 Concrete · Jindal Fe550D TMT Bars',
         },
       ],
@@ -162,66 +164,59 @@ export const SocialVirtualTourAndCampaigns: React.FC<SocialVirtualTourAndCampaig
   const campaignCopy = {
     instagram: {
       title: 'Instagram 9:16 Vertical Reel Campaign',
-      caption: `✨ Inside ${activeProject.name || 'Prestige Heights Luxury Villa'}: Architecture where biophilic living meets structural precision.
-      
-Designed & executed turnkey by Ar. S. Gouse Studio (+91 80739 47241).
-📐 Features:
+      caption: `Inside ${activeProject.name || 'Prestige Heights Luxury Villa'}: Architecture where biophilic living meets structural precision.
+
+Designed & executed by ALVI's Architecture, Interior Designers & Construction Co. (+91 94489 49831 / +91 94803 16424).
+Features:
 - NBC 2016 Daylit Double-Height Courtyard
 - Zero Contractor Variance with Dynamic BOQ
 - IS 456 M25 Tested Reinforced Concrete Superstructure
-- 100% Vastu Compliant East Facing Entrance
+- Vastu Compliant Design & Natural Ventilation
 
-📍 Located in ${activeProject.location || 'Bangalore'}
-💬 DM or WhatsApp +91 8073947241 for custom architectural consultations & turnkey BOQ breakdowns!
+Location: ${activeProject.location || 'Mahalakshmi Layout, Bengaluru'}
+Call or WhatsApp +91 94489 49831 for architectural consultations & turnkey BOQ breakdowns.
 
-#BangaloreArchitects #LuxuryVilla #TurnkeyConstruction #ArSGouse #IndianArchitecture #BiophilicHome #BIMDesign #ArchitectureLovers`,
+#ALVIsArchitecture #BangaloreArchitects #LuxuryVilla #TurnkeyConstruction #BiophilicHome #BIMDesign`,
     },
     youtube: {
-      title: 'YouTube 4K Lumion Walkthrough Video Description',
+      title: 'YouTube 4K Walkthrough Video Description',
       caption: `Architectural Tour: ${activeProject.name || 'Prestige Heights Villa'} | 4K 60FPS Walkthrough
-Principal Architect: Ar. S. Gouse (CoA Reg: CA/2012/55190)
-Phone / WhatsApp: +91 80739 47241 | Email: sgouse14@gmail.com
+Design-Build Partner: ALVI's Architecture, Interior Designers & Construction Company
+Phone / WhatsApp: +91 94489 49831 / +91 94803 16424
+Office: House 30, 2nd Cross Rd, near Raksha Multi Speciality Hospital, JB Kaval, Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096
 
-⏱️ CHAPTER TIMESTAMPS:
-00:00 - Signature Façade Elevation & Cantilevers
+CHAPTER TIMESTAMPS:
+00:00 - Signature Facade Elevation & Cantilevers
 00:45 - Biophilic Double-Height Living Room
 01:30 - Master Bedroom Suite & Planter Terraces
 02:15 - Rooftop Solar Pergola & Sky Lounge
-03:00 - Structural Details & IS 456 BOQ Audit
-
-Turnkey Consultation by Gouse AI Agent: Complete architectural drawings, 3D Lumion renders, structural auditing, and daily AI site camera verification.`,
+03:00 - Structural Details & IS 456 BOQ Audit`,
     },
     linkedin: {
-      title: 'LinkedIn AEC Thought Leadership & Case Study Post',
-      caption: `Case Study: Overcoming High-Density Urban Setbacks with Solar-Passive Architecture in ${activeProject.location || 'Bangalore'}.
+      title: 'LinkedIn AEC Case Study Post',
+      caption: `Case Study: Solar-Passive Urban Architecture in ${activeProject.location || 'Bengaluru'}.
 
-As urban plot constraints tighten, traditional residential layouts sacrifice natural daylighting and ventilation. In ${activeProject.name || 'our flagship project'}, we implemented:
-
+In ${activeProject.name || 'our flagship project'}, our engineering & design team implemented:
 1. Central Biophilic Courtyard acting as a micro-climate thermal chimney.
 2. Dynamic CPWD-indexed BOQ model locking material procurement before slab casting.
 3. Automated BIM Clash Detection catching MEP duct collisions prior to formwork placement.
 
-Result: 0% rework variance and an estimated 14% reduction in HVAC energy loads.
-
-Lead Architect: Ar. S. Gouse
-Studio Hotline: +91 80739 47241`,
+Design-Build Inquiry: +91 94489 49831 / +91 94803 16424`,
     },
     whatsapp: {
       title: 'WhatsApp Client Lookbook & Brochure Pitch',
-      caption: `Hello! Here is the verified architectural portfolio lookbook for *${activeProject.name || 'Prestige Heights Residence'}*.
+      caption: `Hello! Here is the verified architectural lookbook for *${activeProject.name || 'Prestige Heights Residence'}*.
 
-🏢 Project: ${activeProject.name || 'Luxury Turnkey Villa'}
-📍 Location: ${activeProject.location || 'Bangalore'}
-📐 Built-up Area: ${(activeProject as any).area || (activeProject as any).builtUpArea || 3500} Sq.Ft
-🏗️ Principal Architect: Ar. S. Gouse (+91 80739 47241)
+Project: ${activeProject.name || 'Luxury Turnkey Villa'}
+Location: ${activeProject.location || 'Bengaluru'}
+Built-up Area: ${(activeProject as any).area || (activeProject as any).builtUpArea || 3500} Sq.Ft
+Partner: ALVI's Architecture, Interior Designers & Construction Co. (+91 94489 49831)
 
-Key Highlights:
-✅ 4K Lumion 3D Walkthrough Available
-✅ IS 456 Verified Structural Framing
-✅ Dynamic Floor-by-Floor BOQ Pricing Locked
-✅ 0% Brokerage Direct Consultation
+- 3D Walkthrough Available
+- IS 456 Verified Structural Framing
+- Transparent Floor-by-Floor BOQ
 
-Click here to view the full interactive lookbook or reply to schedule a private site walk!`,
+Reply to schedule a private site walk!`,
     },
   };
 
@@ -255,28 +250,40 @@ Click here to view the full interactive lookbook or reply to schedule a private 
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 p-1.5 rounded-lg shrink-0">
-            <button
-              type="button"
-              onClick={() => setSoundscapeMode(soundscapeMode === 'off' ? 'ambient' : 'off')}
-              className={`px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 font-semibold transition whitespace-nowrap ${
-                soundscapeMode !== 'off'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                  : 'bg-slate-900 text-slate-400 hover:text-white'
-              }`}
-            >
-              {soundscapeMode !== 'off' ? (
-                <>
-                  <Volume2 className="w-4 h-4 text-rose-400" />
-                  <span>Ambient Audio On</span>
-                </>
-              ) : (
-                <>
-                  <VolumeX className="w-4 h-4" />
-                  <span>Audio Muted</span>
-                </>
-              )}
-            </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onSwitchSubMode && (
+              <button
+                type="button"
+                onClick={() => onSwitchSubMode('brochure')}
+                className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-amber-400 text-amber-300 font-semibold text-xs flex items-center gap-1.5 transition whitespace-nowrap"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>PDF Lookbook</span>
+              </button>
+            )}
+            <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 p-1 rounded-lg shrink-0">
+              <button
+                type="button"
+                onClick={() => setSoundscapeMode(soundscapeMode === 'off' ? 'ambient' : 'off')}
+                className={`px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 font-semibold transition whitespace-nowrap ${
+                  soundscapeMode !== 'off'
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    : 'bg-slate-900 text-slate-400 hover:text-white'
+                }`}
+              >
+                {soundscapeMode !== 'off' ? (
+                  <>
+                    <Volume2 className="w-4 h-4 text-rose-400" />
+                    <span>Ambient Audio On</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="w-4 h-4" />
+                    <span>Audio Muted</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -582,14 +589,14 @@ Click here to view the full interactive lookbook or reply to schedule a private 
 
               <div className="absolute bottom-4 left-4 right-4">
                 <div className="text-base font-bold text-white">{activeProject.name || 'Prestige Heights Residence'}</div>
-                <div className="text-xs text-pink-300 font-mono">By Ar. S. Gouse Studio • +91 80739 47241</div>
+                <div className="text-xs text-pink-300 font-mono">ALVI&apos;s Architecture &amp; Turnkey Co. · +91 94489 49831</div>
               </div>
             </div>
 
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Optimized for highest engagement &amp; reach</span>
               <a
-                href={campaignChannel === 'whatsapp' ? 'https://wa.me/918073947241' : 'https://instagram.com'}
+                href={campaignChannel === 'whatsapp' ? 'https://wa.me/919448949831' : 'https://instagram.com'}
                 target="_blank"
                 rel="noreferrer"
                 className="text-pink-400 hover:underline font-bold flex items-center gap-1"
@@ -621,7 +628,7 @@ Click here to view the full interactive lookbook or reply to schedule a private 
             </div>
 
             <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
-              <span>Author: Ar. S. Gouse</span>
+              <span>Platform: Realstate Media</span>
               <span className="text-emerald-400 font-mono">Ready to syndicate</span>
             </div>
           </div>
@@ -650,7 +657,17 @@ Click here to view the full interactive lookbook or reply to schedule a private 
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {onSwitchSubMode && (
+            <button
+              type="button"
+              onClick={() => onSwitchSubMode('virtual_tour')}
+              className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-slate-500 text-slate-200 font-semibold text-xs flex items-center gap-1.5 transition whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5 text-sky-400" />
+              <span>Switch to 360° Tour</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
@@ -668,7 +685,7 @@ Click here to view the full interactive lookbook or reply to schedule a private 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center border-b border-slate-800 pb-8">
           <div className="space-y-4">
             <span className="text-xs font-semibold text-amber-400">
-              Ar. S. Gouse Architecture &amp; Turnkey Studio
+              ALVI&apos;s Architecture, Interior Designers &amp; Construction Company
             </span>
             <h1 className="text-3xl font-bold text-white tracking-tight leading-tight">
               {activeProject.name || 'Prestige Heights Luxury Villa'}
@@ -752,30 +769,36 @@ Click here to view the full interactive lookbook or reply to schedule a private 
           </div>
         </div>
 
-        {/* Architect Contact Footer */}
+        {/* Partner Contact Footer */}
         <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <div className="text-sm font-bold text-white">Ar. S. Gouse Architecture Studio</div>
-            <div className="text-xs text-amber-400 font-mono">Principal Architect &amp; Turnkey Builder</div>
-            <div className="text-[11px] text-slate-400 font-mono">Bangalore Tech Corridor • +91 80739 47241</div>
+            <div className="text-sm font-bold text-white">
+              ALVI&apos;s Architecture, Interior Designers &amp; Construction Company
+            </div>
+            <div className="text-xs text-amber-400">
+              House 30, 2nd Cross Rd, near Raksha Multi Speciality Hospital, JB Kaval, Yeshwanthpur Ind. Suburb, Mahalakshmi Layout, Bengaluru 560096
+            </div>
+            <div className="text-xs text-slate-400 tabular-nums">
+              Direct: +91 94489 49831 / +91 94803 16424
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <a
-              href="https://wa.me/918073947241"
+              href="https://wa.me/919448949831"
               target="_blank"
               rel="noreferrer"
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 transition"
+              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-2 transition whitespace-nowrap"
             >
               <MessageSquare className="w-4 h-4" />
               <span>WhatsApp Direct</span>
             </a>
             <a
-              href="tel:+918073947241"
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 transition"
+              href="tel:+919448949831"
+              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center gap-2 transition tabular-nums whitespace-nowrap"
             >
               <Phone className="w-4 h-4 text-amber-400" />
-              <span>Call Architect</span>
+              <span>+91 94489 49831</span>
             </a>
           </div>
         </div>

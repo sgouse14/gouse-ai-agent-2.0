@@ -69,6 +69,13 @@ export function App() {
 
   // Currency
   const [currency, setCurrency] = useState<CurrencyCode>('INR');
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const handleQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+  }, []);
 
   // Projects State
   const [projects, setProjects] = useState<Project[]>(() => {
@@ -775,7 +782,7 @@ export function App() {
     },
     social: {
       label: 'Realstate Media Studio',
-      summary: 'Architectural marketing reels, listing campaigns, and project handover showcase studios.',
+      summary: 'Architectural marketing reels, multi-role property showcases, 360° tours, and Upcoming Ads (2028).',
     },
   };
 
@@ -902,6 +909,22 @@ export function App() {
 
       {/* Right Main Column: Contextual Top Bar + Viewport + Clean Footer */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
+        {gmpQuotaExceeded && (
+          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950 hover:text-amber-800"
+              >
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
+          </div>
+        )}
         <Header
           activeTab={activeTab}
           activeProject={activeProject}

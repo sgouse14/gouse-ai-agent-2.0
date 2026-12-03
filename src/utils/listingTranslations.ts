@@ -441,19 +441,19 @@ export const PG_LISTINGS_TRANSLATIONS: Record<
     highlights: {
       en: [
         '2,850 sq.ft private duplex with landscaped front lawn & terrace garden',
-        'North-East facing 100% Vastu layout designed by Ar. S. Gouse Studio',
+        'North-East facing 100% Vastu layout designed by verified Realstate Media architects',
         'Direct Cauvery water line + 6000L underground storage sump',
         '5 kVA solar hybrid inverter with battery bank for zero-outage living',
       ],
       hi: [
         '2,850 वर्ग फीट निजी डुप्लेक्स, सुंदर लॉन और टेरेस गार्डन',
-        'वास्तुकार अर. एस. गौस द्वारा डिजाइन किया गया 100% ईशान कोण वास्तु',
+        'सत्यापित पार्टनर आर्किटेक्ट्स द्वारा डिज़ाइन किया गया 100% ईशान कोण वास्तु',
         'प्रत्यक्ष कावेरी जल कनेक्शन और 6000 लीटर भूमिगत संप',
         '5 केवीए सोलर हाइब्रिड इन्वर्टर और बैटरी बैंक',
       ],
       kn: [
         '2,850 ಚ.ಅಡಿ ವಿಸ್ತೀರ್ಣದ ಖಾಸಗಿ ಡ್ಯುಪ್ಲೆಕ್ಸ್ ಮತ್ತು ಸುಂದರ ಉದ್ಯಾನವನ',
-        'ಪ್ರಧಾನ ವಾಸ್ತುಶಿಲ್ಪಿ ಅರ್. ಎಸ್. ಗೌಸ್ ವಿನ್ಯಾಸಗೊಳಿಸಿದ 100% ಈಶಾನ್ಯ ಮುಖ ವಾಸ್ತು',
+        'ಪರಿಶೀಲಿತ ಪಾಲುದಾರ ವಾಸ್ತುಶಿಲ್ಪಿಗಳಿಂದ ವಿನ್ಯಾಸಗೊಳಿಸಿದ 100% ಈಶಾನ್ಯ ಮುಖ ವಾಸ್ತು',
         'ನೇರ ಕಾವೇರಿ ನೀರು ಸರಬರಾಜು ಮತ್ತು 6000 ಲೀಟರ್ ಭೂಗತ ಸಂಪ್',
         '5 kVA ಸೋಲಾರ್ ಹೈಬ್ರಿಡ್ ಇನ್ವರ್ಟರ್ ಮತ್ತು ನಿರಂತರ ವಿದ್ಯುತ್ ಬ್ಯಾಕಪ್',
       ],
@@ -495,19 +495,19 @@ export const BUY_PROPERTIES_TRANSLATIONS: Record<
     },
     highlights: {
       en: [
-        'Architectural design by Ar. S. Gouse with central biophilic courtyard',
+        'Biophilic architectural design with central courtyard by verified partner studio',
         'Double-height living space with imported Italian marble flooring',
         'Zero-clash structural engineering certified to IS 456 standards',
         '0% Broker Commission direct sale with transparent title clearance',
       ],
       hi: [
-        'वास्तुकार अर. एस. गौस द्वारा डिजाइन किया गया बायोफिलिक प्रांगण',
+        'सत्यापित पार्टनर स्टूडियो द्वारा डिज़ाइन किया गया बायोफिलिक प्रांगण',
         'डबल-हाइट लिविंग रूम और इटैलियन मार्बल फ्लोरिंग',
         'आईएस 456 मानकों के तहत प्रमाणित मजबूत स्ट्रक्चर',
         'सीधे आर्किटेक्ट/बिल्डर से 0% ब्रोकरेज खरीद',
       ],
       kn: [
-        'ಪ್ರಧಾನ ವಾಸ್ತುಶಿಲ್ಪಿ ಅರ್. ಎಸ್. ಗೌಸ್ ವಿನ್ಯಾಸಗೊಳಿಸಿದ ನೈಸರ್ಗಿಕ ಪ್ರಾಂಗಣ',
+        'ಪರಿಶೀಲಿತ ಪಾಲುದಾರ ಸ್ಟುಡಿಯೋ ವಿನ್ಯಾಸಗೊಳಿಸಿದ ನೈಸರ್ಗಿಕ ಪ್ರಾಂಗಣ',
         'ಡಬಲ್ ಹೈಟ್ ಹಾಲ್ ಮತ್ತು ಇಟಾಲಿಯನ್ ಮಾರ್ಬಲ್ ನೆಲಹಾಸು',
         'IS 456 ಗುಣಮಟ್ಟದ ಭೂಕಂಪ ನಿರೋಧಕ ಕಾಂಕ್ರೀಟ್ ರಚನೆ',
         '0% ದಲ್ಲಾಳಿ ರಹಿತ ನೇರ ಖರೀದಿ ಮತ್ತು ಕ್ಲಿಯರ್ ಟೈಟಲ್',
@@ -582,19 +582,19 @@ export const BUY_PROPERTIES_TRANSLATIONS: Record<
         '100% Clear Title with 30-year Non-Encumbrance Certificate (EC)',
         '40-foot wide tar road with underground storm drains and BESCOM lines',
         'Direct owner sale with zero brokerage or hidden fees',
-        'Turnkey architectural construction package available with Ar. S. Gouse',
+        'Turnkey architectural construction packages available via verified Realstate Media partners',
       ],
       hi: [
         '30 साल का गैर-भार प्रमाणपत्र (ईसी) और 100% स्पष्ट स्वामित्व',
         '40 फीट चौड़ी डामर सड़क, भूमिगत जल निकासी और बिजली लाइन',
         'सीधे मालिक से बिक्री, शून्य ब्रोकरेज व शून्य छिपे शुल्क',
-        'वास्तुकार अर. एस. गौस के साथ टर्नकी विला निर्माण विकल्प',
+        'सत्यापित पार्टनर आर्किटेक्ट्स और बिल्डर्स के साथ टर्नकी विला निर्माण विकल्प',
       ],
       kn: [
         '30 ವರ್ಷಗಳ ನಿರಾಕ್ಷೇಪಣಾ ಪ್ರಮಾಣಪತ್ರ (EC) ಮತ್ತು 100% ಕ್ಲಿಯರ್ ಟೈಟಲ್',
         '40 ಅಡಿ ಅಗಲದ ಡಾಂಬರು ರಸ್ತೆ, ಭೂಗತ ಚರಂಡಿ ಮತ್ತು ಬೆಸ್ಕಾಂ ಸಂಪರ್ಕ',
         'ನೇರ ಮಾಲೀಕರಿಂದ ಮಾರಾಟ, ಯಾವುದೇ ದಲ್ಲಾಳಿ ಶುಲ್ಕವಿಲ್ಲ',
-        'ವಾಸ್ತುಶಿಲ್ಪಿ ಅರ್. ಎಸ್. ಗೌಸ್ ಅವರಿಂದ ಮನೆ ನಿರ್ಮಾಣ ಮಾರ್ಗದರ್ಶನ',
+        'ಪರಿಶೀಲಿತ ಪಾಲುದಾರ ವಾಸ್ತುಶಿಲ್ಪಿಗಳು ಮತ್ತು ಬಿಲ್ಡರ್‌ಗಳಿಂದ ಮನೆ ನಿರ್ಮಾಣ ಮಾರ್ಗದರ್ಶನ',
       ],
     },
   },

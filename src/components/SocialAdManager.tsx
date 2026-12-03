@@ -29,7 +29,7 @@ import { PROJECT_MEDIA, AVATARS } from '../utils/mediaAssets';
 
 export type CampaignObjective = 'lead_form' | 'whatsapp' | 'site_visit' | 'reach';
 export type AdChannel = 'meta_ig_fb' | 'ig_reels' | 'whatsapp' | 'google_local' | 'linkedin';
-export type CampaignStatus = 'active' | 'paused' | 'ended';
+export type CampaignStatus = 'active' | 'scheduled' | 'paused' | 'ended';
 export type LeadStatus = 'new' | 'contacted' | 'visit_booked' | 'quoted' | 'closed';
 
 export interface AdPostReference {
@@ -55,6 +55,7 @@ export interface AdCampaign {
   objective: CampaignObjective;
   channels: AdChannel[];
   status: CampaignStatus;
+  scheduledStartDate?: string;
   city: string;
   radiusKm: number;
   audiencePersona: string;
@@ -162,7 +163,7 @@ const CTA_OPTIONS = [
   'Chat on WhatsApp',
 ];
 
-const INITIAL_CAMPAIGNS: AdCampaign[] = [
+export const INITIAL_CAMPAIGNS: AdCampaign[] = [
   {
     id: 'camp-villa-launch',
     projectId: 'proj-1',
@@ -186,8 +187,8 @@ const INITIAL_CAMPAIGNS: AdCampaign[] = [
     description: '40x60 East Facing · Direct Inspection',
     ctaLabel: 'Book Site Visit',
     mediaUrl: PROJECT_MEDIA.duskVillaCampaign,
-    posterName: 'Gouse Real Estate Advisory',
-    posterHandle: 'gouse_estates_blr',
+    posterName: 'Realstate Media Properties',
+    posterHandle: 'realstate_media_blr',
     posterAvatar: AVATARS.principal,
     createdAt: '2026-11-18',
   },
@@ -320,10 +321,38 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem(ADS_STORAGE_KEY, JSON.stringify(campaigns));
+      window.dispatchEvent(new CustomEvent('realstate-media-sync'));
     } catch {
       // ignore storage quota
     }
   }, [campaigns]);
+
+  useEffect(() => {
+    const handleExternalSync = () => {
+      try {
+        const raw = localStorage.getItem(ADS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            setCampaigns((prev) =>
+              JSON.stringify(prev) === JSON.stringify(parsed) ? prev : parsed
+            );
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('realstate-media-sync', handleExternalSync);
+    return () => window.removeEventListener('realstate-media-sync', handleExternalSync);
+  }, []);
+
+  const [scheduleMode, setScheduleMode] = useState<'now' | 'scheduled'>('now');
+  const [scheduledDateInput, setScheduledDateInput] = useState<string>(() => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + 4);
+    return dt.toISOString().slice(0, 10);
+  });
 
   // Ad Builder State
   const defaultPost = preselectedPost || posts[0];
@@ -492,6 +521,7 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
   };
 
   const handleLaunchCampaign = () => {
+    const isScheduled = scheduleMode === 'scheduled';
     const newCamp: AdCampaign = {
       id: `camp-${Date.now()}`,
       projectId: activeProject.id,
@@ -499,29 +529,34 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
       name: campaignName.trim() || `${selectedPost?.title || activeProject.name} Ad`,
       objective,
       channels,
-      status: 'active',
+      status: isScheduled ? 'scheduled' : 'active',
+      scheduledStartDate: isScheduled ? scheduledDateInput : undefined,
       city: city.trim() || 'Bengaluru',
       radiusKm,
       audiencePersona,
       dailyBudgetInr,
       durationDays,
-      spentInr: Math.round(dailyBudgetInr * 0.35),
-      impressions: Math.round(forecast.estImpressions * 0.04),
-      clicks: Math.max(8, Math.round(forecast.estClicks * 0.04)),
-      leadsCount: 1,
+      spentInr: isScheduled ? 0 : Math.round(dailyBudgetInr * 0.35),
+      impressions: isScheduled ? 0 : Math.round(forecast.estImpressions * 0.04),
+      clicks: isScheduled ? 0 : Math.max(8, Math.round(forecast.estClicks * 0.04)),
+      leadsCount: isScheduled ? 0 : 1,
       headline: headline.trim() || selectedPost?.title || activeProject.name,
       primaryText: primaryText.trim() || selectedPost?.caption || '',
       description: description.trim() || `${city} · Direct Desk`,
       ctaLabel,
       mediaUrl: selectedPost?.url || PROJECT_MEDIA.duskVillaCampaign,
-      posterName: selectedPost?.posterName || 'Gouse Real Estate Advisory',
-      posterHandle: selectedPost?.posterHandle || 'gouse_estates_blr',
+      posterName: selectedPost?.posterName || 'Realstate Media Properties',
+      posterHandle: selectedPost?.posterHandle || 'realstate_media_blr',
       posterAvatar: selectedPost?.posterAvatar || AVATARS.principal,
       createdAt: new Date().toISOString().slice(0, 10),
     };
 
     setCampaigns((prev) => [newCamp, ...prev]);
-    setLaunchNotice(`Campaign "${newCamp.name}" launched and active.`);
+    setLaunchNotice(
+      isScheduled
+        ? `Campaign "${newCamp.name}" scheduled for ${scheduledDateInput} (also visible in Upcoming).`
+        : `Campaign "${newCamp.name}" launched and active.`
+    );
     setSubTab('campaigns');
     setTimeout(() => setLaunchNotice(null), 5000);
   };
@@ -1146,7 +1181,7 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
                     className="w-8 h-8 rounded-full object-cover border border-white/40"
                   />
                   <div>
-                    <p className="text-xs font-semibold text-white">{selectedPost?.posterHandle || 'gouse_estates_blr'}</p>
+                    <p className="text-xs font-semibold text-white">{selectedPost?.posterHandle || 'realstate_media_blr'}</p>
                     <p className="text-[10px] text-slate-200">Sponsored · {city}</p>
                   </div>
                 </div>
@@ -1169,7 +1204,7 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
                       src={selectedPost?.posterAvatar || AVATARS.principal}
-                      alt={selectedPost?.posterName || 'Studio'}
+                      alt={selectedPost?.posterName || 'Realstate Media'}
                       referrerPolicy="no-referrer"
                       className="w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0"
                     />
@@ -1177,8 +1212,8 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-semibold text-white truncate">
                           {previewFrame === 'fb_lead'
-                            ? selectedPost?.posterName || 'Gouse Real Estate Advisory'
-                            : selectedPost?.posterHandle || 'gouse_estates_blr'}
+                            ? selectedPost?.posterName || 'Realstate Media Properties'
+                            : selectedPost?.posterHandle || 'realstate_media_blr'}
                         </span>
                         <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                       </div>
@@ -1223,13 +1258,55 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
                 {previewFrame === 'ig_feed' && (
                   <p className="px-4 py-3 text-xs text-slate-300 leading-relaxed border-t border-slate-800">
                     <span className="font-semibold text-white mr-1.5">
-                      {selectedPost?.posterHandle || 'gouse_estates_blr'}
+                      {selectedPost?.posterHandle || 'realstate_media_blr'}
                     </span>
                     {primaryText}
                   </p>
                 )}
               </div>
             )}
+
+            {/* Launch Now vs Schedule for Upcoming */}
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-slate-400 font-medium">Campaign Timing</span>
+                <div className="inline-flex items-center gap-1 bg-slate-900 border border-slate-800 p-0.5 rounded-md">
+                  <button
+                    type="button"
+                    onClick={() => setScheduleMode('now')}
+                    className={`px-2.5 py-1 rounded text-[11px] font-semibold transition ${
+                      scheduleMode === 'now'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Launch Immediately
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScheduleMode('scheduled')}
+                    className={`px-2.5 py-1 rounded text-[11px] font-semibold transition ${
+                      scheduleMode === 'scheduled'
+                        ? 'bg-sky-500 text-slate-950'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Schedule Upcoming
+                  </button>
+                </div>
+              </div>
+              {scheduleMode === 'scheduled' && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] text-slate-400">Scheduled Start Date:</span>
+                  <input
+                    type="date"
+                    value={scheduledDateInput}
+                    onChange={(e) => setScheduledDateInput(e.target.value)}
+                    className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-2.5 pt-1">
               <button
@@ -1244,10 +1321,18 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
               <button
                 type="button"
                 onClick={handleLaunchCampaign}
-                className="flex-1 py-2.5 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-2 transition whitespace-nowrap"
+                className={`flex-1 py-2.5 px-4 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 transition whitespace-nowrap ${
+                  scheduleMode === 'scheduled'
+                    ? 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+                    : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                }`}
               >
                 <Megaphone className="w-4 h-4" />
-                <span>Launch Ad Campaign ({formatInr(dailyBudgetInr)}/day)</span>
+                <span>
+                  {scheduleMode === 'scheduled'
+                    ? `Schedule Upcoming Ad (${scheduledDateInput})`
+                    : `Launch Ad Campaign (${formatInr(dailyBudgetInr)}/day)`}
+                </span>
               </button>
             </div>
 
@@ -1345,12 +1430,20 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
                             className={`font-semibold ${
                               camp.status === 'active'
                                 ? 'text-emerald-400'
+                                : camp.status === 'scheduled'
+                                ? 'text-sky-400'
                                 : camp.status === 'paused'
                                 ? 'text-amber-300'
                                 : 'text-slate-400'
                             }`}
                           >
-                            {camp.status === 'active' ? 'Running' : camp.status === 'paused' ? 'Paused' : 'Ended'}
+                            {camp.status === 'active'
+                              ? 'Running'
+                              : camp.status === 'scheduled'
+                              ? `Upcoming (${camp.scheduledStartDate || 'Scheduled'})`
+                              : camp.status === 'paused'
+                              ? 'Paused'
+                              : 'Ended'}
                           </span>
                           <span className="text-slate-600" aria-hidden="true">·</span>
                           <span className="text-slate-400">{OBJECTIVE_LABELS[camp.objective].label}</span>
