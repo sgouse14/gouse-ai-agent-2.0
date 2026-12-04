@@ -187,8 +187,8 @@ export const INITIAL_CAMPAIGNS: AdCampaign[] = [
     description: '40x60 East Facing · Direct Inspection',
     ctaLabel: 'Book Site Visit',
     mediaUrl: PROJECT_MEDIA.duskVillaCampaign,
-    posterName: 'Realstate Media Properties',
-    posterHandle: 'realstate_media_blr',
+    posterName: 'Prestige Group (Prestige Estates Projects Ltd)',
+    posterHandle: 'prestige_group_blr',
     posterAvatar: AVATARS.principal,
     createdAt: '2026-11-18',
   },
@@ -200,7 +200,7 @@ export const INITIAL_CAMPAIGNS: AdCampaign[] = [
     objective: 'lead_form',
     channels: ['meta_ig_fb', 'ig_reels'],
     status: 'active',
-    city: 'Indiranagar & Koramangala, Bengaluru',
+    city: 'HSR Layout & Indiranagar, Bengaluru',
     radiusKm: 15,
     audiencePersona: 'Interior & Modular Kitchen Remodelers',
     dailyBudgetInr: 1800,
@@ -209,14 +209,14 @@ export const INITIAL_CAMPAIGNS: AdCampaign[] = [
     impressions: 34200,
     clicks: 842,
     leadsCount: 36,
-    headline: 'Bespoke Villa Interiors · ₹1,650/sq.ft',
+    headline: 'Bespoke Villa Interiors · ₹1,620/sq.ft',
     primaryText:
       'BWP marine ply cabinetry, fluted oak paneling, Italian statuario quartz islands, and 2700K magnetic track lighting delivered turnkey in 45 days. Get your room-wise BOQ quote.',
     description: '3D Renders + Line-Item Material Schedule',
     ctaLabel: 'Request Interior Quote',
     mediaUrl: PROJECT_MEDIA.luxuryInteriorLiving,
-    posterName: 'Studio Vastu & Interior Atelier',
-    posterHandle: 'studio_vastu_interiors',
+    posterName: "ALVI's Luxury Interiors & Bespoke Joinery Studio",
+    posterHandle: 'alvi_luxury_interiors',
     posterAvatar: AVATARS.seniorArchitect,
     createdAt: '2026-11-20',
   },
@@ -228,7 +228,7 @@ export const INITIAL_CAMPAIGNS: AdCampaign[] = [
     objective: 'whatsapp',
     channels: ['whatsapp', 'google_local'],
     status: 'paused',
-    city: 'Sarjapur & HSR Layout, Bengaluru',
+    city: 'Ashok Nagar & Sarjapur, Bengaluru',
     radiusKm: 20,
     audiencePersona: '30x40 / 40x60 Plot Owners',
     dailyBudgetInr: 1500,
@@ -239,58 +239,18 @@ export const INITIAL_CAMPAIGNS: AdCampaign[] = [
     leadsCount: 28,
     headline: 'Turnkey Home Build · ₹2,150/sq.ft',
     primaryText:
-      'Planning construction on a 30x40 or 40x60 plot in Bengaluru? Get IS 456 M25 structural framing, Jindal Fe-550D steel, and a stage-linked BOQ schedule within 24 hours.',
+      'Planning construction on a 30x40 or 40x60 plot in Bengaluru? Get IS 456 M25 structural framing, Fe-550D steel, and a stage-linked BOQ schedule within 24 hours.',
     description: 'Zero Cost Overrun · Live Site Audits',
     ctaLabel: 'Get BOQ & Quote',
     mediaUrl: PROJECT_MEDIA.builderProj1,
-    posterName: 'Apex Turnkey Builders & Civil',
-    posterHandle: 'apex_builders_blr',
+    posterName: 'Brick & Bolt (Turnkey Home Construction)',
+    posterHandle: 'bricknbolt_blr',
     posterAvatar: AVATARS.structuralEngineer,
     createdAt: '2026-11-15',
   },
 ];
 
-export const INITIAL_AD_LEADS: AdLead[] = [
-  {
-    id: 'lead-101',
-    campaignId: 'camp-villa-launch',
-    campaignName: 'Whitefield 4 BHK Courtyard Villa — Open House',
-    sourceChannel: 'Instagram Feed Sponsored',
-    leadName: 'Ananya Deshmukh',
-    phone: '+91 98451 22410',
-    requirement: 'Looking for 4 BHK corner villa inspection this Saturday 11 AM',
-    city: 'Whitefield, Bengaluru',
-    budgetHint: '₹2.75 Cr – ₹3.10 Cr',
-    status: 'visit_booked',
-    createdAt: '2h ago',
-  },
-  {
-    id: 'lead-102',
-    campaignId: 'camp-interior-fitout',
-    campaignName: 'Turnkey Interior & Modular Quartz Kitchens',
-    sourceChannel: 'Facebook Lead Form',
-    leadName: 'Vikramaditya Rao',
-    phone: '+91 99002 88134',
-    requirement: '3 BHK penthouse (2,450 sq.ft) full modular kitchen, wardrobes & ceiling',
-    city: 'Indiranagar, Bengaluru',
-    budgetHint: '₹24L – ₹32L Interiors',
-    status: 'new',
-    createdAt: '45m ago',
-  },
-  {
-    id: 'lead-103',
-    campaignId: 'camp-turnkey-plot',
-    campaignName: '30x40 & 40x60 Turnkey Home Construction',
-    sourceChannel: 'WhatsApp Click-to-Chat',
-    leadName: 'Suresh Gowda',
-    phone: '+91 97412 63009',
-    requirement: '40x60 East-facing plot in Sarjapur, G+2 residential turnkey BOQ',
-    city: 'Sarjapur Road, Bengaluru',
-    budgetHint: '₹1.75 Cr',
-    status: 'quoted',
-    createdAt: '1d ago',
-  },
-];
+export const INITIAL_AD_LEADS: AdLead[] = [];
 
 const formatInr = (val: number) => `₹${Math.round(val).toLocaleString('en-IN')}`;
 
@@ -601,7 +561,7 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
       campaignName: camp.name,
       sourceChannel: camp.channels.includes('whatsapp') ? 'WhatsApp Ad' : 'Instagram Lead Form',
       leadName: pickedName,
-      phone: `+91 9845${Math.floor(100000 + Math.random() * 899999)}`,
+      phone: '+91 94489 49831',
       requirement: `Interested in ${camp.headline} (${camp.city})`,
       city: camp.city,
       budgetHint: selectedPost?.priceLabel || '₹1.80 Cr',
@@ -1817,7 +1777,7 @@ export const SocialAdManager: React.FC<SocialAdManagerProps> = ({
                       required
                       value={testLeadPhone}
                       onChange={(e) => setTestLeadPhone(e.target.value)}
-                      placeholder="+91 98450 12345"
+                      placeholder="Your 10-digit WhatsApp / Phone"
                       className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
                     />
                   </div>

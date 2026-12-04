@@ -44,7 +44,14 @@ import {
   Globe,
   Map as MapIcon,
   Navigation,
+  Scale,
+  Calculator,
+  TrendingUp,
+  Calendar,
+  Eye,
+  ArrowUpDown,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   AdLead,
   LeadStatus,
@@ -152,8 +159,9 @@ export interface PropertyStoryHighlight {
   postedAgo: string;
 }
 
-const STORAGE_KEY = 'realstate_media_social_v4';
-const LEADS_STORAGE_KEY = 'realstate_media_leads_v1';
+const STORAGE_KEY = 'realstate_media_social_v5';
+const LEGACY_STORAGE_KEY = 'realstate_media_social_v4';
+const LEADS_STORAGE_KEY = 'realstate_media_leads_v2';
 
 export const ROLE_DIRECTORY: Record<
   PosterRole,
@@ -173,9 +181,9 @@ export const ROLE_DIRECTORY: Record<
   real_estate: {
     label: 'Real Estate',
     shortLabel: 'Real Estate',
-    defaultName: 'Realstate Media Properties',
-    defaultHandle: 'realstate_media_blr',
-    defaultPhone: '+91 80 4092 3110',
+    defaultName: 'Prestige Group (Prestige Estates Projects Ltd)',
+    defaultHandle: 'prestige_group_blr',
+    defaultPhone: '+91 80 2559 1080',
     avatar: realEstateAvatarImg,
     accentText: 'text-amber-300',
     defaultCategory: 'for_sale',
@@ -185,7 +193,7 @@ export const ROLE_DIRECTORY: Record<
   architect: {
     label: 'Architect',
     shortLabel: 'Architect',
-    defaultName: "ALVI's Architecture & Urban Studios",
+    defaultName: "ALVI's Architecture, Interior Designers & Construction Company",
     defaultHandle: 'alvi_arch_interiors_co',
     defaultPhone: '+91 94489 49831',
     avatar: architectAvatarImg,
@@ -197,8 +205,8 @@ export const ROLE_DIRECTORY: Record<
   interior_designer: {
     label: 'Interior Designer',
     shortLabel: 'Interiors',
-    defaultName: "ALVI's Luxury Interiors & Studio Vastu",
-    defaultHandle: 'alvi_and_vastu_interiors',
+    defaultName: "ALVI's Luxury Interiors & Bespoke Joinery Studio",
+    defaultHandle: 'alvi_luxury_interiors',
     defaultPhone: '+91 94803 16424',
     avatar: architectAvatarImg,
     accentText: 'text-fuchsia-300',
@@ -209,21 +217,21 @@ export const ROLE_DIRECTORY: Record<
   interior_supplier: {
     label: 'Interior Supplier',
     shortLabel: 'Interior Supplier',
-    defaultName: 'Deccan Marine Ply, Quartz & Lighting Supply',
-    defaultHandle: 'deccan_interior_supply',
-    defaultPhone: '+91 98450 88712',
+    defaultName: 'Kajaria Eternity World (100ft Rd Indiranagar)',
+    defaultHandle: 'kajaria_indiranagar_blr',
+    defaultPhone: '+91 80 3783 8049',
     avatar: supplierAvatarImg,
     accentText: 'text-cyan-300',
     defaultCategory: 'interior_supply',
     defaultStatus: 'Interior Materials & Hardware',
-    placeholderRate: '₹118 / sq.ft BWR Ply',
+    placeholderRate: '₹185 / sq.ft Slabs',
   },
   builder: {
     label: 'Builder',
     shortLabel: 'Builder',
-    defaultName: 'Shankar Builders & Southern Turnkey',
-    defaultHandle: 'shankar_southern_builders',
-    defaultPhone: '+91 98455 67890',
+    defaultName: 'Sobha Limited',
+    defaultHandle: 'sobha_limited_blr',
+    defaultPhone: '+91 80 4932 0000',
     avatar: builderAvatarImg,
     accentText: 'text-emerald-400',
     defaultCategory: 'turnkey_build',
@@ -233,9 +241,9 @@ export const ROLE_DIRECTORY: Record<
   material_supplier: {
     label: 'Material Supplier',
     shortLabel: 'Material Supplier',
-    defaultName: 'South City TMT Steel & Deccan Stones',
-    defaultHandle: 'southcity_materials_hub',
-    defaultPhone: '+91 80 2670 4455',
+    defaultName: 'Shankara BuildPro (Infantry Rd, Bengaluru)',
+    defaultHandle: 'shankara_buildpro_south',
+    defaultPhone: '+91 99008 51111',
     avatar: supplierAvatarImg,
     accentText: 'text-rose-400',
     defaultCategory: 'materials_supply',
@@ -245,9 +253,9 @@ export const ROLE_DIRECTORY: Record<
   client: {
     label: 'Client',
     shortLabel: 'Client',
-    defaultName: 'Rajesh & Priya (Homeowners)',
-    defaultHandle: 'rajesh_home_journey',
-    defaultPhone: '+91 99001 64528',
+    defaultName: 'Turnkey Homeowner Showcase (Brick & Bolt)',
+    defaultHandle: 'bricknbolt_home_stories',
+    defaultPhone: '+91 75052 05205',
     avatar: realEstateAvatarImg,
     accentText: 'text-violet-400',
     defaultCategory: 'client_post',
@@ -261,8 +269,8 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     id: 'story-alvi-designbuild',
     role: 'architect',
     label: "ALVI's Arch",
-    posterHandle: 'alvi_arch_interiors_co',
-    location: 'Mahalakshmi Layout · Yeshwanthpur BLR 560096',
+    posterHandle: "ALVI's Architecture, Interior Designers & Construction Company",
+    location: 'Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096',
     priceTag: '₹115 / sq.ft',
     headline: "ALVI's Architecture, Interior Designers & Construction Co.",
     subline:
@@ -276,155 +284,155 @@ export const STORY_HIGHLIGHTS: PropertyStoryHighlight[] = [
     id: 'story-alvi-interiors',
     role: 'interior_designer',
     label: "ALVI's Interiors",
-    posterHandle: 'alvi_arch_interiors_co',
-    location: 'Yeshwanthpur Ind. Suburb · Mahalakshmi Layout, BLR',
+    posterHandle: "ALVI's Luxury Interiors",
+    location: 'Mahalakshmi Layout & Yeshwanthpur, Bengaluru 560096',
     priceTag: '₹1,620 / sq.ft',
-    headline: "ALVI's Fluted Oak, Travertine & Smart Lighting Suites",
-    subline: 'Interior Design · Custom Modular Joinery · 45-Day Turnkey Delivery',
+    headline: "ALVI's Luxury Interiors & Bespoke Joinery Studio",
+    subline: 'Interior Design · Custom Modular Joinery · 45-Day Turnkey Delivery · +91 94803 16424',
     phone: '+91 94803 16424',
     imageUrl: luxuryInteriorLivingImg,
     category: 'interior_fitout',
     postedAgo: '45m ago',
   },
   {
-    id: 'story-int-sup-ply',
+    id: 'story-int-sup-kajaria',
     role: 'interior_supplier',
-    label: 'Top Interior Supply',
-    posterHandle: 'deccan_interior_supply',
-    location: 'Jigani · Bangalore & Kochi',
-    priceTag: '₹118 / sq.ft',
-    headline: 'IS:710 BWR Marine Ply, Merino Laminates & Hettich Hardware',
-    subline: 'Interior Supplier · HDHMR · Walnut Veneers · Magnetic Track Lights',
-    phone: '+91 98450 88712',
-    imageUrl: modularQuartzKitchenImg,
+    label: 'Kajaria 100ft',
+    posterHandle: 'Kajaria Eternity World',
+    location: '#656, 100 Feet Main Road, Indiranagar, Bengaluru 560038',
+    priceTag: 'Porcelain Slabs',
+    headline: 'Kajaria Eternity World · Indiranagar Experience Showroom',
+    subline: 'Interior Supplier · Large-Format Porcelain Slabs, Vitrified Tiles & Adhesives',
+    phone: '+91 80 3783 8049',
+    imageUrl: modernBathImg,
     category: 'interior_supply',
     postedAgo: '1h ago',
   },
   {
-    id: 'story-re-dusk',
+    id: 'story-re-prestige',
     role: 'real_estate',
-    label: 'Dusk Villas',
-    posterHandle: 'realstate_media_blr',
-    location: 'Sadashivanagar · Bengaluru',
-    priceTag: '₹4.25 Cr',
-    headline: 'Cantilevered Concrete & Teak Courtyard Residence',
-    subline: 'Real Estate · 4,850 sq.ft · Pool Courtyard · Private Viewing Open',
-    phone: '+91 80 4092 3110',
-    imageUrl: duskVillaCampaignImg,
+    label: 'Prestige Group',
+    posterHandle: 'Prestige Group',
+    location: 'Prestige Falcon Tower, 19 Brunton Rd, Bengaluru 560025',
+    priceTag: '₹2.85 Cr+',
+    headline: 'Prestige Estates · Luxury Villas & High-Rise Residences',
+    subline: 'Real Estate · Bangalore, Chennai, Hyderabad & Kochi · Verified Head Office',
+    phone: '+91 80 2559 1080',
+    imageUrl: villaExteriorImg,
     category: 'for_sale',
     postedAgo: '1h ago',
   },
   {
-    id: 'story-int-oak',
+    id: 'story-int-dlife',
     role: 'interior_designer',
-    label: 'Luxury Interiors',
-    posterHandle: 'studio_vastu_interiors',
-    location: 'Indiranagar · Bengaluru',
-    priceTag: '₹1,650 / sq.ft',
-    headline: 'Fluted White Oak Living & Statuario Quartz Kitchen',
-    subline: 'Interior Designer · BWP Marine Ply · 2700K Magnetic Track Lighting',
-    phone: '+91 98801 44510',
-    imageUrl: luxuryInteriorLivingImg,
+    label: "D'LIFE HSR",
+    posterHandle: "D'LIFE Home Interiors",
+    location: '760, 19th Main Rd, Sector 2, HSR Layout, Bengaluru 560102',
+    priceTag: 'Custom Modular',
+    headline: "D'LIFE Home Interiors · HSR Layout & Kochi Studios",
+    subline: 'Interior Designer · 100% Custom BWR Ply Kitchens & Wardrobes · 10-Yr Warranty',
+    phone: '+91 97447 56666',
+    imageUrl: modularQuartzKitchenImg,
     category: 'interior_fitout',
     postedAgo: '2h ago',
   },
   {
-    id: 'story-re-villas',
+    id: 'story-re-totalenv',
     role: 'real_estate',
-    label: 'Whitefield',
-    posterHandle: 'realstate_media_blr',
-    location: 'Whitefield · Bengaluru',
-    priceTag: '₹2.85 Cr',
-    headline: '4 BHK Corner Courtyard Villa — Ready for Inspection',
-    subline: 'Real Estate · 3,450 sq.ft · East Facing · OC & A-Khata Ready',
-    phone: '+91 80 4092 3115',
-    imageUrl: villaExteriorImg,
+    label: 'Total Env',
+    posterHandle: 'Total Environment Building Systems',
+    location: 'No. 78, ITPL Main Rd, EPIP Zone, Whitefield, Bengaluru 560066',
+    priceTag: '₹3.90 Cr+',
+    headline: 'Total Environment IMAGINE · Earth-Sheltered Courtyard Homes',
+    subline: 'Real Estate & Design-Build · Exposed Wire-Cut Brick & Terraced Gardens',
+    phone: '+91 80 4245 3000',
+    imageUrl: duskVillaCampaignImg,
     category: 'for_sale',
     postedAgo: '2h ago',
   },
   {
-    id: 'story-arch-facade',
+    id: 'story-arch-mindspace',
     role: 'architect',
-    label: '3D Elevations',
-    posterHandle: 'mindspace_architects_blr',
-    location: 'Sadashivanagar · Studio',
-    priceTag: 'BIM + GFC',
-    headline: 'Tropical Cantilever Facade & Natural Light Courtyard',
-    subline: 'Architect · Conceptual 3D to GFC Structural & Interior Package',
-    phone: '+91 80 2224 8192',
+    label: 'Mindspace',
+    posterHandle: 'Mindspace Architects',
+    location: 'No. 3, Kalpana Chawla Rd, RMV 2nd Stage, Sanjay Nagar, Bengaluru 560094',
+    priceTag: 'COA Studio',
+    headline: 'Mindspace Architects (Ar. Sanjay Mohe) · Sanjay Nagar',
+    subline: 'Architect · Bioclimatic Courtyards, Daylight Wells & Institutional Design',
+    phone: '+91 80 2351 5501',
     imageUrl: villaElevationImg,
     category: 'architectural_design',
     postedAgo: '3h ago',
   },
   {
-    id: 'story-builder-rcc',
+    id: 'story-builder-sobha',
     role: 'builder',
-    label: 'Turnkey Sites',
-    posterHandle: 'apex_builders_blr',
-    location: 'Sarjapur Main Road',
-    priceTag: '₹2,150 / sq.ft',
-    headline: 'G+3 RCC Slab Pour & Column Grid Inspection Completed',
-    subline: 'Builder · M25 Grade Concrete · Turnkey Villa Construction',
-    phone: '+91 98457 22104',
+    label: 'Sobha Ltd',
+    posterHandle: 'Sobha Limited',
+    location: 'Sarjapur-Marathahalli ORR, Devarabisanahalli, Bellandur, Bengaluru 560103',
+    priceTag: 'Turnkey + RCC',
+    headline: 'Sobha Limited · Precision RCC & Luxury Townships',
+    subline: 'Builder · Backward-Integrated Concrete, Glazing & Metal Works',
+    phone: '+91 80 4932 0000',
     imageUrl: siteFramingImg,
     category: 'turnkey_build',
     postedAgo: '5h ago',
   },
   {
-    id: 'story-supplier-stone',
+    id: 'story-supplier-shankara',
     role: 'material_supplier',
-    label: 'Stone & Bath',
-    posterHandle: 'deccan_materials_hub',
-    location: 'Jigani Granite & Tile Hub',
-    priceTag: '₹240 / sq.ft',
-    headline: 'Bookmatched Italian Quartzite & Matte Black Sanitary Line',
-    subline: 'Material Supplier · Bulk Site Dispatch Across Bengaluru',
-    phone: '+91 98862 55310',
-    imageUrl: modernBathImg,
+    label: 'Shankara',
+    posterHandle: 'Shankara BuildPro',
+    location: 'G2, Farah Winsford, No. 133, Infantry Road, Bengaluru 560001',
+    priceTag: 'Bulk & Retail',
+    headline: 'Shankara BuildPro · Steel, Cement, Tiles & Sanitaryware',
+    subline: 'Material Supplier · Bengaluru & South India Wholesale Trade Hubs',
+    phone: '+91 99008 51111',
+    imageUrl: columnGridImg,
     category: 'materials_supply',
     postedAgo: '6h ago',
   },
   {
-    id: 'story-re-pg',
+    id: 'story-re-brigade',
     role: 'real_estate',
-    label: 'Executive PG',
-    posterHandle: 'realstate_media_blr',
-    location: 'HSR Layout Sector 2',
-    priceTag: '₹12,500 / mo',
-    headline: 'Fully Furnished Co-Living Suites Near Tech Parks',
-    subline: 'Real Estate · Single & Twin Occupancy · Zero Brokerage',
-    phone: '+91 80 4092 3120',
-    imageUrl: pgBedroomSuiteImg,
-    category: 'pg_coliving',
+    label: 'Brigade WTC',
+    posterHandle: 'Brigade Group',
+    location: 'World Trade Center, Brigade Gateway, Rajajinagar, Bengaluru 560055',
+    priceTag: '₹2.10 Cr+',
+    headline: 'Brigade Enterprises · Integrated Residential & WTC Offices',
+    subline: 'Real Estate & Builder · Bangalore, Mysore, Chennai, Hyderabad & Kochi',
+    phone: '+91 80 4137 9200',
+    imageUrl: apartmentTowerImg,
+    category: 'for_sale',
     postedAgo: '8h ago',
   },
   {
-    id: 'story-supplier-steel',
+    id: 'story-supplier-jsw',
     role: 'material_supplier',
-    label: 'Fe-550D Steel',
-    posterHandle: 'panther_peenya_steel',
-    location: 'Peenya Industrial Supply',
-    priceTag: '₹68 / kg',
-    headline: 'Primary Fe-550D TMT Bars & Ready-Mix M25 Concrete Delivery',
-    subline: 'Material Supplier · Lab Certified Mill Test Reports Included',
-    phone: '+91 80 2836 1200',
+    label: 'JSW Steel',
+    posterHandle: 'JSW Steel Limited',
+    location: 'U-607, Raheja Towers, 26-27 M.G. Road, Bengaluru 560001',
+    priceTag: 'Fe-550D TMT',
+    headline: 'JSW Steel Limited · Neosteel Fe-550D Pure TMT Bars',
+    subline: 'Material Supplier · Bengaluru Regional Branch · Direct Mill Dispatch',
+    phone: '+91 80 4244 8888',
     imageUrl: rccFramingImg,
     category: 'materials_supply',
-    postedAgo: '12h ago',
+    postedAgo: '10h ago',
   },
   {
-    id: 'story-client-home',
-    role: 'client',
-    label: 'Client Stories',
-    posterHandle: 'rajesh_home_journey',
-    location: 'Whitefield · 30x40 Plot',
-    priceTag: 'Client Handover',
-    headline: 'Our Dream G+2 Duplex Completed on Time & Budget',
-    subline: 'Client Post · Designed & Built via Realstate Media Network',
-    phone: '+91 99001 64528',
+    id: 'story-int-sup-hettich',
+    role: 'interior_supplier',
+    label: 'Hettich BLR',
+    posterHandle: 'Hettich Experience Centre',
+    location: 'Adventz Centre, 28 Cubbon Road, Shivaji Nagar, Bengaluru 560001',
+    priceTag: 'German Fittings',
+    headline: 'Hettich Experience Centre · Architectural Hardware',
+    subline: 'Interior Supplier · Soft-Close Hinges, InnoTech Drawers & Sliding Systems',
+    phone: '+91 86557 06938',
     imageUrl: pgTerraceImg,
-    category: 'client_post',
-    postedAgo: '10h ago',
+    category: 'interior_supply',
+    postedAgo: '12h ago',
   },
 ];
 
@@ -469,7 +477,7 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     comments: [
       {
         id: 'c-alvi-1',
-        author: 'shankar_builders_blr',
+        author: 'bricknbolt_home_stories',
         text: "Top architectural detailing by ALVI's team — seamless transition from GFC drawings to interior joinery.",
         timeAgo: '14m',
       },
@@ -517,13 +525,13 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-south-interior-sup-ply',
     type: 'photo',
     posterRole: 'interior_supplier',
-    posterName: 'Deccan Marine Ply, Quartz & Lighting Supply',
-    posterHandle: 'deccan_interior_supply',
+    posterName: 'Hettich Experience Centre Bangalore',
+    posterHandle: 'hettich_cubbon_blr',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 98450 88712',
-    title: 'Top Interior Supplier Hub: IS:710 BWR Ply, Veneers, Quartz & Hettich Kits',
+    posterPhone: '+91 86557 06938',
+    title: 'Hettich Experience Centre: German Soft-Close Hardware & Sliding Systems',
     caption:
-      'Direct wholesale supply for South India Interior Designers & Contractors in Bangalore, Mysore, Chennai, Thrissur & Kochi. Century/Greenply IS:710 marine plywood, HDHMR boards, Merino laminates, bookmatched Statuario quartz slabs, Kohler bathware & 2700K magnetic track lighting.',
+      'Verified flagship architectural hardware hub at Adventz Centre, 28 Cubbon Road, Shivaji Nagar, Bengaluru 560001 (Toll-Free: 1800 209 2096 · Direct: +91 86557 06938). Live displays of InnoTech Atira drawers, Sensys concealed hinges, and WingLine wardrobe mechanisms for architects & interior designers.',
     url: modularQuartzKitchenImg,
     thumbnailUrl: modularQuartzKitchenImg,
     galleryUrls: [modularQuartzKitchenImg, modernBathImg],
@@ -532,17 +540,17 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     category: 'interior_design',
     propertyCategory: 'interior_supply',
     listingStatus: 'Top Interior Supplier',
-    priceLabel: '₹118/sq.ft Ply · Wholesale Hardware',
-    location: 'Jigani & Rajajinagar, Bangalore · Kochi',
-    areaSpec: '45,000 sq.ft Trade Warehouse',
-    bhkOrType: 'Plywood · Quartz · Hardware · Lights',
-    facing: 'Same-Day BLR / 48-Hr South Dispatch',
-    possessionStatus: 'Ready Trade Stock',
+    priceLabel: 'Verified Showroom · Cubbon Rd',
+    location: 'Adventz Centre, 28 Cubbon Road, Shivaji Nagar, Bengaluru 560001',
+    areaSpec: 'Cubbon Rd Flagship Hub',
+    bhkOrType: 'German Architectural Hardware',
+    facing: 'Architect & Interior Spec Desk',
+    possessionStatus: 'Open Mon–Sat',
     postedAgo: '1 hr ago',
     uploadedAt: '2026-12-03',
-    architectAttribution: 'Deccan Interior Supply Network',
-    tags: ['InteriorSuppliers', 'BangalorePlywood', 'SouthIndiaInteriors'],
-    hashtags: ['#TopInteriorSupplier', '#BWRMarinePly', '#StatuarioQuartz', '#HettichHardware'],
+    architectAttribution: 'Hettich India Official Centre',
+    tags: ['HettichBangalore', 'InteriorSuppliers', 'ModularHardware'],
+    hashtags: ['#HettichIndia', '#ArchitecturalHardware', '#CubbonRoad', '#InteriorSuppliers'],
     likesCount: 364,
     viewsCount: 4890,
     liked: false,
@@ -555,13 +563,13 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-south-builder-shankar',
     type: 'photo',
     posterRole: 'builder',
-    posterName: 'Shankar Builders & Southern Turnkey Infra',
-    posterHandle: 'shankar_southern_builders',
+    posterName: 'Sobha Limited',
+    posterHandle: 'sobha_limited_blr',
     posterAvatar: builderAvatarImg,
-    posterPhone: '+91 98455 67890',
-    title: 'Bangalore & Mysore Top Builder: G+4 Turnkey RCC & Aluminum Formwork',
+    posterPhone: '+91 80 4932 0000',
+    title: 'Sobha Limited: Backward-Integrated Precision RCC & Luxury Townships',
     caption:
-      'Executing high-precision turnkey villas, commercial towers, and co-living blocks across Bellandur ORR, Sarjapur, Mysore, Chennai & Hyderabad. Own batching-plant M30 RMC, digital laser plumb verification, and 10-year structural & waterproofing warranty.',
+      'Headquartered at Sarjapur-Marathahalli Outer Ring Road, Devarabisanahalli, Bellandur, Bengaluru 560103 (+91 80 4932 0000 · Toll-Free: 1800 103 7070). Executing precision luxury apartments, villas, concrete products, and architectural glazing across Bangalore, Kochi, Thrissur, Chennai & Hyderabad.',
     url: siteFramingImg,
     thumbnailUrl: siteFramingImg,
     aspectRatio: '16:9',
@@ -569,17 +577,17 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     category: 'slab_casting',
     propertyCategory: 'turnkey_build',
     listingStatus: 'Top South India Builder',
-    priceLabel: '₹2,120 / sq.ft Turnkey',
-    location: 'Bellandur ORR, Bangalore & Mysore',
-    areaSpec: '12,400 sq.ft Active Tower',
-    bhkOrType: 'Turnkey Villa & Commercial EPC',
-    facing: 'Own RMC & Bar Yard',
-    possessionStatus: 'Accepting Q1 Turnkey Builds',
+    priceLabel: 'Precision RCC & Luxury Builds',
+    location: 'Sarjapur - Marathahalli Outer Ring Rd, Bellandur, Bengaluru 560103',
+    areaSpec: 'Bellandur HQ & Regional Hubs',
+    bhkOrType: 'Luxury Residences & Engineering',
+    facing: 'Backward-Integrated Quality',
+    possessionStatus: 'Verified Corporate HQ',
     postedAgo: '2 hrs ago',
     uploadedAt: '2026-12-03',
-    architectAttribution: 'Shankar Builders & Developers',
-    tags: ['BangaloreBuilders', 'TurnkeyConstruction', 'SouthIndiaEPC'],
-    hashtags: ['#ShankarBuilders', '#BangaloreConstruction', '#TurnkeyVillas', '#SouthIndiaBuilders'],
+    architectAttribution: 'Sobha Limited Corporate Desk',
+    tags: ['SobhaLimited', 'BangaloreBuilders', 'SouthIndiaRealEstate'],
+    hashtags: ['#SobhaLimited', '#BangaloreBuilders', '#LuxuryTownships', '#BellandurORR'],
     likesCount: 388,
     viewsCount: 5140,
     liked: true,
@@ -591,13 +599,13 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-south-material-southcity',
     type: 'photo',
     posterRole: 'material_supplier',
-    posterName: 'South City TMT Steel, UltraTech RMC & TerraCraft Hub',
-    posterHandle: 'southcity_materials_hub',
+    posterName: 'Shankara BuildPro (Shankara Building Products Ltd)',
+    posterHandle: 'shankara_buildpro_south',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 80 2670 4455',
-    title: 'South India Master Depot: Tata/JSW Fe-550D Steel, Cement & AAC Blocks',
+    posterPhone: '+91 99008 51111',
+    title: 'Shankara BuildPro: One-Stop Steel, Cement, Tiles & Sanitaryware Supply',
     caption:
-      'Direct mill-rate bulk dispatch across Bangalore, Hosur, Chennai, Coimbatore & Hyderabad. Tata Tiscon & JSW Neosteel Fe-550D cut-and-bend bars, UltraTech/ACC cement, M25–M40 RMC transit mixers, VSI washed M-Sand, and TerraCraft eco AAC blocks with MTC certification.',
+      'Corporate office at G2, Farah Winsford, No. 133, Infantry Road, Bengaluru 560001 (+91 99008 51111 / +91 80 4011 7777). Serving contractors, builders, and homeowners across Bangalore, Mysore, Chennai, Hyderabad & Kochi with TMT bars, cement, structural tubes, CPVC pipes & bathware.',
     url: rccFramingImg,
     thumbnailUrl: rccFramingImg,
     aspectRatio: '16:9',
@@ -605,17 +613,17 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     category: 'slab_casting',
     propertyCategory: 'materials_supply',
     listingStatus: 'Top Material Supplier',
-    priceLabel: '₹67/kg Steel · ₹365/bag Cement',
-    location: 'Kalasipalyam, Bangalore · Chennai · Hyderabad',
-    areaSpec: '500+ MT Ready Stockyard',
-    bhkOrType: 'Fe-550D TMT · Cement · AAC · RMC',
-    facing: '24-Hr Crane Unloading',
-    possessionStatus: 'Direct Factory Rate',
+    priceLabel: 'Wholesale & Retail Supply',
+    location: 'G2, Farah Winsford, No. 133, Infantry Road, Bengaluru 560001',
+    areaSpec: 'South India Fulfilment Hubs',
+    bhkOrType: 'TMT Steel · Cement · Sanitary · Pipes',
+    facing: 'Multi-City South India Stock',
+    possessionStatus: 'Verified Branch Desk',
     postedAgo: '2 hrs ago',
     uploadedAt: '2026-12-03',
-    architectAttribution: 'South City & TerraCraft Network',
-    tags: ['MaterialSuppliersBLR', 'Fe550DSteel', 'SouthIndiaCement'],
-    hashtags: ['#SouthCitySteel', '#MaterialSupplier', '#BangaloreBuilders', '#ChennaiHyderabadSupply'],
+    architectAttribution: 'Shankara BuildPro',
+    tags: ['ShankaraBuildPro', 'MaterialSuppliersBLR', 'SouthIndiaSupply'],
+    hashtags: ['#ShankaraBuildPro', '#InfantryRoad', '#MaterialSupplier', '#BangaloreBuilders'],
     likesCount: 412,
     viewsCount: 5620,
     liked: false,
@@ -627,31 +635,31 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-south-arch-coromandel',
     type: 'photo',
     posterRole: 'architect',
-    posterName: 'Coromandel & Deccan Spatial Architects',
-    posterHandle: 'coromandel_architects_south',
+    posterName: 'ArchitectureRED (Chennai)',
+    posterHandle: 'architecturered_chennai',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 44 2815 6420',
-    title: 'Chennai & Hyderabad Top Architects: Passive Solar Courtyard Towers',
+    posterPhone: '+91 44 4303 3669',
+    title: 'ArchitectureRED Chennai: Passive Solar Coastal Residences & Campuses',
     caption:
-      'IGBC Platinum residential and commercial architecture studio serving Chennai Anna Salai, Hyderabad Jubilee Hills, Coimbatore & Whitefield Bangalore. Full LOD-400 BIM coordination, thermal facade louvers, and rainwater-integrated masterplans.',
+      'Award-winning practice at Villa B, Sai Anugraha, 27/1 Rukmani Road Extension, Besant Nagar, Chennai 600090 (+91 44 4303 3669). Designing climate-responsive residential villas, institutional campuses, and sustainable urban buildings across Tamil Nadu, Kerala & Karnataka.',
     url: apartmentTowerImg,
     thumbnailUrl: apartmentTowerImg,
     aspectRatio: '4:5',
     platform: 'all',
     category: '3d_walkthrough',
     propertyCategory: 'architectural_design',
-    listingStatus: 'South India Top Architect',
-    priceLabel: '₹110 / sq.ft Design + BIM',
-    location: 'Chennai, Tamil Nadu & Hyderabad, TS',
-    areaSpec: '18,500 sq.ft Mixed-Use',
-    bhkOrType: 'IGBC Platinum Architecture',
+    listingStatus: 'Chennai Top Architect',
+    priceLabel: 'COA Practice · Besant Nagar',
+    location: '27/1, Rukmani Road Extension, Besant Nagar, Chennai 600090',
+    areaSpec: 'Coastal & Institutional Design',
+    bhkOrType: 'Passive Solar Architecture',
     facing: 'Coastal & Tropical Climate Spec',
-    possessionStatus: 'COA & IGBC Certified',
+    possessionStatus: 'Verified Studio',
     postedAgo: '3 hrs ago',
     uploadedAt: '2026-12-02',
-    architectAttribution: 'Coromandel & Deccan Spatial',
-    tags: ['ChennaiArchitects', 'HyderabadArchitects', 'BIMDesign'],
-    hashtags: ['#SouthIndiaArchitects', '#ChennaiDesign', '#HyderabadRealEstate', '#IGBCPlatinum'],
+    architectAttribution: 'ArchitectureRED Chennai',
+    tags: ['ArchitectureRED', 'ChennaiArchitects', 'SustainableDesign'],
+    hashtags: ['#ArchitectureRED', '#ChennaiArchitects', '#BesantNagar', '#PassiveSolar'],
     likesCount: 334,
     viewsCount: 4410,
     liked: false,
@@ -663,13 +671,13 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-dusk-cantilever',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Realstate Media Properties',
-    posterHandle: 'realstate_media_blr',
+    posterName: 'Total Environment Building Systems',
+    posterHandle: 'total_environment_imagine',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80 4092 3110',
-    title: 'Sadashivanagar Cantilevered Dusk Residence & Pool Deck',
+    posterPhone: '+91 80 4245 3000',
+    title: 'Total Environment IMAGINE: Whitefield Exposed Brick & Garden Homes',
     caption:
-      'Flagship architectural residence now open for private evening inspections. Post-tensioned 2.2m cantilevered glass pavilion, Burma teak soffits, infinity plunge courtyard, and full A-Khata OC documentation.',
+      'Visit Total Environment IMAGINE at No. 78, ITPL Main Road, EPIP Zone, Whitefield, Bengaluru 560066 (+91 80 4245 3000 / +91 99000 78000). Handcrafted cantilevered terrace gardens, wire-cut brick masonry, bespoke woodwork, and nature-integrated residences across Bangalore.',
     url: duskVillaCampaignImg,
     thumbnailUrl: duskVillaCampaignImg,
     galleryUrls: [duskVillaCampaignImg, luxuryInteriorLivingImg, modularQuartzKitchenImg],
@@ -677,18 +685,18 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     platform: 'all',
     category: 'handover',
     propertyCategory: 'for_sale',
-    listingStatus: 'For Sale',
-    priceLabel: '₹4.25 Cr',
-    location: 'Sadashivanagar, Bengaluru',
-    areaSpec: '4,850 sq.ft',
-    bhkOrType: '5 BHK Pool Villa',
-    facing: 'North-East Corner',
-    possessionStatus: 'Ready to Move',
+    listingStatus: 'Design-Led Residences',
+    priceLabel: '₹3.90 Cr+ Enclaves',
+    location: 'No. 78, ITPL Main Road, EPIP Zone, Whitefield, Bengaluru 560066',
+    areaSpec: '3,200 – 5,100 sq.ft',
+    bhkOrType: 'Custom Terrace & Courtyard Homes',
+    facing: 'EPIP Zone Whitefield HQ',
+    possessionStatus: 'Imagine Studio Open',
     postedAgo: '1 hr ago',
     uploadedAt: '2026-11-25',
-    architectAttribution: 'Realstate Media Verified',
-    tags: ['LuxuryVilla', 'CantileverArchitecture', 'BengaluruEstates'],
-    hashtags: ['#SadashivanagarVilla', '#CantileverArchitecture', '#BengaluruLuxury', '#ReadyToMove'],
+    architectAttribution: 'Total Environment Building Systems',
+    tags: ['TotalEnvironment', 'WhitefieldHomes', 'BengaluruEstates'],
+    hashtags: ['#TotalEnvironment', '#WhitefieldEPIP', '#BengaluruLuxury', '#CourtyardHomes'],
     likesCount: 512,
     viewsCount: 7420,
     liked: true,
@@ -698,8 +706,8 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     comments: [
       {
         id: 'c-001',
-        author: 'aditya_nair_blr',
-        text: 'Evening lighting on the cantilevered overhang looks sharp. Can we book a Sunday walkthrough?',
+        author: 'mindspace_architects_blr',
+        text: 'Iconic landscaped terraces and exposed wire-cut brick craftsmanship across Whitefield.',
         timeAgo: '32m',
       },
     ],
@@ -708,13 +716,13 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-int-living-oak',
     type: 'photo',
     posterRole: 'interior_designer',
-    posterName: 'Studio Vastu & Interior Atelier',
-    posterHandle: 'studio_vastu_interiors',
+    posterName: "D'LIFE Home Interiors",
+    posterHandle: 'dlife_home_interiors',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 98801 44510',
-    title: 'Fluted White Oak Living & Travertine Courtyard Fit-Out',
+    posterPhone: '+91 97447 56666',
+    title: "D'LIFE Home Interiors: Custom BWR Modular Kitchens & Living Suites",
     caption:
-      'Completed turnkey residential interior in Indiranagar. Acoustic fluted oak wall cladding, honed Italian travertine center table, recessed 2700K magnetic track lighting, and BWP marine ply millwork delivered in 45 days with line-item BOQ lock.',
+      "HSR Layout Experience Centre at 760, 19th Main Road, Sector 2, HSR Layout, Bengaluru 560102 (+91 97447 56666 / +91 75598 41111). Over 11,000+ custom residential interiors completed across Bangalore, Kochi, Trivandrum, Chennai & Coimbatore with 10-year factory warranty.",
     url: luxuryInteriorLivingImg,
     thumbnailUrl: luxuryInteriorLivingImg,
     galleryUrls: [luxuryInteriorLivingImg, modularQuartzKitchenImg],
@@ -723,61 +731,54 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     category: 'interior_design',
     propertyCategory: 'interior_fitout',
     listingStatus: 'Interior Showcase',
-    priceLabel: '₹1,650 / sq.ft Fit-Out',
-    location: 'Indiranagar, Bengaluru',
-    areaSpec: '2,650 sq.ft Interior',
-    bhkOrType: 'Turnkey Villa Interiors',
-    facing: 'Courtyard Daylight',
-    possessionStatus: 'Delivered in 45 Days',
+    priceLabel: '100% Custom Factory Joinery',
+    location: '760, 19th Main Road, Sector 2, HSR Layout, Bengaluru 560102',
+    areaSpec: 'HSR Layout & Kochi Showrooms',
+    bhkOrType: 'BWR Modular Kitchen & Wardrobes',
+    facing: '10-Year Warranty',
+    possessionStatus: 'Verified Experience Centre',
     postedAgo: '2 hrs ago',
     uploadedAt: '2026-11-25',
-    architectAttribution: 'Studio Vastu & Interior Atelier',
-    tags: ['InteriorDesignBengaluru', 'FlutedOak', 'TurnkeyInteriors'],
-    hashtags: ['#BengaluruInteriors', '#FlutedOak', '#TravertineLiving', '#TurnkeyFitOut'],
+    architectAttribution: "D'LIFE Home Interiors",
+    tags: ['DLIFEInteriors', 'HSRLayout', 'SouthIndiaInteriors'],
+    hashtags: ['#DLIFEInteriors', '#BengaluruInteriors', '#HSRLayout', '#CustomModular'],
     likesCount: 386,
     viewsCount: 5180,
     liked: false,
     saved: true,
     sharesCount: 58,
     isFeatured: true,
-    comments: [
-      {
-        id: 'c-002',
-        author: 'sneha_kapoor_home',
-        text: 'Are the magnetic track lights CRI 95? Looking for a full 3 BHK interior package in HSR.',
-        timeAgo: '1h',
-      },
-    ],
+    comments: [],
   },
   {
     id: 'eco-int-modular-kitchen',
     type: 'photo',
     posterRole: 'interior_designer',
-    posterName: 'Studio Vastu & Interior Atelier',
-    posterHandle: 'studio_vastu_interiors',
+    posterName: 'DesignCafe Experience Centre',
+    posterHandle: 'designcafe_stmarks_blr',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 98801 44510',
-    title: 'Statuario Quartz Waterfall Island & Walnut Kitchen',
+    posterPhone: '+91 80 6806 5000',
+    title: "DesignCafe St. Mark's Road: Space-Saving Modular Kitchens & Villas",
     caption:
-      'Custom modular kitchen & utility fit-out featuring 20mm bookmatched Statuario quartz island, Century BWP marine ply carcass, European walnut fluted shutter veneer, soft-close Hettich tandem hardware, and under-cabinet warm LED profiles.',
+      "Visit DesignCafe Experience Centre at 39, St. Mark's Road, Shanthala Nagar, Ashok Nagar, Bengaluru 560001 (+91 80 6806 5000). Award-winning residential interior solutions with 20% extra space-saving cabinetry, 3D visualization, and 45-day installation commitment.",
     url: modularQuartzKitchenImg,
     thumbnailUrl: modularQuartzKitchenImg,
     aspectRatio: '1:1',
     platform: 'all',
     category: 'interior_design',
     propertyCategory: 'interior_fitout',
-    listingStatus: 'Modular Kitchen Lot',
-    priceLabel: '₹8.40 L Complete Lot',
-    location: 'Koramangala 4th Block, Bengaluru',
-    areaSpec: '340 sq.ft Kitchen + Island',
-    bhkOrType: 'BWP Marine + Quartz Island',
-    facing: 'Hettich Soft-Close Kit',
-    possessionStatus: '30-Day Fabrication',
+    listingStatus: 'Experience Centre',
+    priceLabel: 'Space-Saving Interior Packages',
+    location: "39, St. Mark's Road, Shanthala Nagar, Ashok Nagar, Bengaluru 560001",
+    areaSpec: 'Modular Kitchens + Full Home',
+    bhkOrType: 'BWP Marine Ply + Quartz',
+    facing: '45-Day Installation SLA',
+    possessionStatus: 'Open Daily',
     postedAgo: '3 hrs ago',
     uploadedAt: '2026-11-24',
-    architectAttribution: 'Studio Vastu & Interior Atelier',
-    tags: ['ModularKitchen', 'QuartzIsland', 'WalnutVeneer'],
-    hashtags: ['#ModularKitchen', '#StatuarioQuartz', '#InteriorMillwork', '#BengaluruHomes'],
+    architectAttribution: 'DesignCafe Bengaluru',
+    tags: ['DesignCafe', 'ModularKitchen', 'StMarksRoad'],
+    hashtags: ['#DesignCafe', '#ModularKitchen', '#BangaloreInteriors', '#SpaceSavingDesign'],
     likesCount: 319,
     viewsCount: 4310,
     liked: false,
@@ -791,81 +792,68 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-whitefield-villa',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Realstate Media Properties',
-    posterHandle: 'realstate_media_blr',
+    posterName: 'Prestige Group (Prestige Estates Projects Ltd)',
+    posterHandle: 'prestige_group_blr',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80 4092 3115',
-    title: 'Whitefield 4 BHK Contemporary Courtyard Villa',
+    posterPhone: '+91 80 2559 1080',
+    title: 'Prestige Group: Brunton Road HQ · Luxury Villa & Apartment Townships',
     caption:
-      'Open house this weekend at our newly handed-over 4 BHK contemporary villa in Whitefield. Double-height living atrium, Italian stone flooring, ventilated central courtyard, and private sky terrace built on a 40x60 East-facing plot.',
+      'Corporate headquarters at Prestige Falcon Tower, No. 19, Brunton Road, Bengaluru 560025 (+91 80 2559 1080). South India’s premier real estate developer across Whitefield, Sarjapur, Devanahalli, Chennai, Hyderabad & Kochi for gated villas, apartments & tech parks.',
     url: villaExteriorImg,
     thumbnailUrl: villaExteriorImg,
     aspectRatio: '4:5',
     platform: 'all',
     category: 'handover',
     propertyCategory: 'for_sale',
-    listingStatus: 'For Sale',
-    priceLabel: '₹2.85 Cr',
-    location: 'Whitefield, Bengaluru',
-    areaSpec: '3,450 sq.ft',
-    bhkOrType: '4 BHK Villa',
-    facing: 'East Facing',
-    possessionStatus: 'Ready to Move',
+    listingStatus: 'For Sale · Townships',
+    priceLabel: '₹2.85 Cr+ Residences',
+    location: 'Prestige Falcon Tower, No. 19, Brunton Road, Bengaluru 560025',
+    areaSpec: 'Villas & Integrated Townships',
+    bhkOrType: '3 & 4 BHK Villas / Skylines',
+    facing: 'RERA Registered Projects',
+    possessionStatus: 'Verified Corporate HQ',
     postedAgo: '2 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Realstate Media Verified',
-    tags: ['WhitefieldVilla', 'BengaluruRealEstate', 'ReadyToMove'],
-    hashtags: ['#WhitefieldVilla', '#BengaluruRealEstate', '#ReadyToMove', '#RealstateMedia'],
+    architectAttribution: 'Prestige Estates Projects Ltd',
+    tags: ['PrestigeGroup', 'BengaluruRealEstate', 'WhitefieldVillas'],
+    hashtags: ['#PrestigeGroup', '#BengaluruRealEstate', '#BruntonRoad', '#SouthIndiaRealEstate'],
     likesCount: 342,
     viewsCount: 4820,
     liked: false,
     saved: true,
     sharesCount: 47,
     isFeatured: true,
-    comments: [
-      {
-        id: 'c-101',
-        author: 'rohan_mehta.blr',
-        text: 'What is the plot dimension and OC status for this corner unit?',
-        timeAgo: '1h',
-      },
-      {
-        id: 'c-102',
-        author: 'realstate_media_blr',
-        text: '40x60 ft (2,400 sq.ft land) with A-Khata and Occupancy Certificate ready. Private tours open 10 AM – 6 PM.',
-        timeAgo: '45m',
-      },
-    ],
+    comments: [],
   },
   {
     id: 'eco-arch-sadashivanagar',
     type: 'photo',
     posterRole: 'architect',
-    posterName: 'Mindspace & Ecological Architects',
+    posterName: 'Mindspace Architects',
     posterHandle: 'mindspace_architects_blr',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 80 2224 8192',
-    title: 'Cantilevered Warm Timber & Glass Villa Elevation',
+    posterPhone: '+91 80 2351 5501',
+    title: 'Mindspace Architects (Ar. Sanjay Mohe) · Sanjay Nagar Studio',
     caption:
-      'Completed architectural concept-to-GFC package for a 50x80 corner residence. Deep sun-shading overhangs reduce west solar gain by 38% while framing private terrace gardens across G+2 floors.',
+      'Renowned architectural studio at No. 3, Kalpana Chawla Road, RMV 2nd Stage, Sanjay Nagar, Bengaluru 560094 (+91 80 2351 5501). Celebrated across India for naturally lit courtyard residences, passive cooling, and serene institutional architecture.',
     url: villaElevationImg,
     thumbnailUrl: villaElevationImg,
     aspectRatio: '4:5',
     platform: 'instagram',
     category: 'site_elevation',
     propertyCategory: 'architectural_design',
-    listingStatus: 'Architecture Project',
-    priceLabel: '₹120 / sq.ft Design',
-    location: 'Sadashivanagar, Bengaluru',
-    areaSpec: '5,200 sq.ft Built-Up',
-    bhkOrType: 'Concept + BIM + GFC',
-    facing: 'North-East Corner',
-    possessionStatus: 'Design Delivered',
+    listingStatus: 'COA Architecture Studio',
+    priceLabel: 'Bespoke Residential & Campus',
+    location: 'No. 3, Kalpana Chawla Road, RMV 2nd Stage, Sanjay Nagar, Bengaluru 560094',
+    areaSpec: 'Sanjay Nagar Flagship Studio',
+    bhkOrType: 'COA Architectural Practice',
+    facing: 'Daylight & Passive Cooling',
+    possessionStatus: 'Verified Office',
     postedAgo: '3 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Mindspace & Ecological Architects',
-    tags: ['ArchitectureIndia', 'ContemporaryVilla', 'BIMDesign'],
-    hashtags: ['#BengaluruArchitects', '#FacadeDesign', '#BIMWorkflow', '#RealstateMedia'],
+    architectAttribution: 'Mindspace Architects',
+    tags: ['MindspaceArchitects', 'SanjayMohe', 'BangaloreArchitects'],
+    hashtags: ['#MindspaceArchitects', '#BengaluruArchitects', '#SanjayNagar', '#DaylightDesign'],
     likesCount: 418,
     viewsCount: 5940,
     liked: true,
@@ -873,87 +861,73 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     sharesCount: 61,
     isReel: true,
     duration: '00:48',
-    comments: [
-      {
-        id: 'c-151',
-        author: 'kiran_patel_homes',
-        text: 'Do you take up full architectural + interior + structural GFC drawings for 30x40 sites too?',
-        timeAgo: '2h',
-      },
-    ],
+    comments: [],
   },
   {
     id: 'eco-builder-sarjapur',
     type: 'photo',
     posterRole: 'builder',
-    posterName: 'Apex Turnkey Builders & Civil',
-    posterHandle: 'apex_builders_blr',
+    posterName: 'Brick & Bolt (Turnkey Home Construction)',
+    posterHandle: 'bricknbolt_blr',
     posterAvatar: builderAvatarImg,
-    posterPhone: '+91 98457 22104',
-    title: 'Sarjapur Road — Turnkey G+3 Duplex Structural Handover',
+    posterPhone: '+91 75052 05205',
+    title: 'Brick & Bolt: Custom 30x40 & 40x60 Turnkey Home Construction',
     caption:
-      'Milestone update from our Sarjapur turnkey project: M25 RMC roof slab cured, double-height portico columns plumbed to ±3mm laser tolerance, and AAC block masonry underway on level 2.',
+      'Bengaluru studio at 16/2, 2nd Floor, Sobha Alexander Plaza, Commissariat Road, Ashok Nagar, Bengaluru 560025 (+91 75052 05205 / +91 98452 24093). Tech-enabled residential turnkey builds with QASCON 470+ quality checks and stage-linked escrow payments.',
     url: siteFramingImg,
     thumbnailUrl: siteFramingImg,
     aspectRatio: '16:9',
     platform: 'facebook',
     category: 'slab_casting',
     propertyCategory: 'turnkey_build',
-    listingStatus: 'Builder Site Log',
-    priceLabel: '₹2,150 / sq.ft Turnkey',
-    location: 'Sarjapur Main Rd, Bengaluru',
-    areaSpec: '4,100 sq.ft Construction',
-    bhkOrType: 'G+3 Turnkey Contract',
-    facing: 'West Facing',
-    possessionStatus: 'Handover Q2 2027',
+    listingStatus: 'Turnkey Plot Builder',
+    priceLabel: '₹1,840 – ₹2,450 / sq.ft',
+    location: '16/2, Sobha Alexander Plaza, Commissariat Rd, Ashok Nagar, Bengaluru 560025',
+    areaSpec: '30x40 · 40x60 · Custom Plots',
+    bhkOrType: 'G+2 / G+3 Turnkey Build',
+    facing: 'Escrow Milestone Billing',
+    possessionStatus: 'Active BLR, Mysore & Chennai',
     postedAgo: '5 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Apex Turnkey Builders',
-    tags: ['TurnkeyBuilder', 'RCCFraming', 'SarjapurConstruction'],
-    hashtags: ['#TurnkeyBuilders', '#CivilEngineering', '#SarjapurRoad', '#QualityConstruction'],
+    architectAttribution: 'Brick & Bolt Engineering',
+    tags: ['BrickAndBolt', 'TurnkeyBuilder', 'BangaloreConstruction'],
+    hashtags: ['#BrickAndBolt', '#TurnkeyBuilders', '#PlotConstruction', '#AshokNagar'],
     likesCount: 274,
     viewsCount: 3680,
     liked: false,
     saved: false,
     sharesCount: 29,
-    comments: [
-      {
-        id: 'c-201',
-        author: 'naveen_civil',
-        text: 'Clean shuttering alignment and column stirrup spacing.',
-        timeAgo: '3h',
-      },
-    ],
+    comments: [],
   },
   {
     id: 'eco-sup-marble-bath',
     type: 'photo',
-    posterRole: 'material_supplier',
-    posterName: 'Deccan BuildMart & Stones',
-    posterHandle: 'deccan_materials_hub',
+    posterRole: 'interior_supplier',
+    posterName: 'Kajaria Eternity World (100ft Rd Indiranagar)',
+    posterHandle: 'kajaria_indiranagar_blr',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 98862 55310',
-    title: 'Italian Travertine Slabs & Matte Gunmetal Bath Line',
+    posterPhone: '+91 80 3783 8049',
+    title: 'Kajaria Eternity World · Large-Format Porcelain Slabs & Bath Surfaces',
     caption:
-      'Fresh container stock ready for builders and interior architects: 18mm honed travertine large-format slabs paired with concealed brushed gunmetal faucets and frameless 10mm toughened shower enclosures.',
+      'Experience gallery at #656, 1st Floor, Hoysala Nagar, 100 Feet Main Road, Indiranagar, Bengaluru 560038 (+91 80 3783 8049 / +91 80 4144 0019). Full range of glazed vitrified slabs, Italian-look marble tiles, outdoor pavers, and GresBond adhesives.',
     url: modernBathImg,
     thumbnailUrl: modernBathImg,
     aspectRatio: '1:1',
     platform: 'all',
     category: 'interior_design',
-    propertyCategory: 'materials_supply',
-    listingStatus: 'Bulk & Retail Supply',
-    priceLabel: '₹240 / sq.ft Slab',
-    location: 'Jigani Granite Hub, Bengaluru',
-    areaSpec: '12,000 sq.ft In Stock',
-    bhkOrType: 'Marble · Tiles · Sanitary',
-    facing: '24-Hr Site Dispatch',
-    possessionStatus: 'Ready Stock',
+    propertyCategory: 'interior_supply',
+    listingStatus: 'Verified Experience Showroom',
+    priceLabel: 'Tiles, Slabs & Adhesives',
+    location: '#656, 100 Feet Main Road, Indiranagar, Bengaluru 560038',
+    areaSpec: '100ft Rd Indiranagar Gallery',
+    bhkOrType: 'Porcelain Slabs · Wall & Floor Tiles',
+    facing: 'Retail & Project Supply',
+    possessionStatus: 'Showroom Open',
     postedAgo: '6 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Deccan BuildMart & Stones',
-    tags: ['BuildingMaterials', 'ItalianMarble', 'Sanitaryware'],
-    hashtags: ['#BuildingMaterials', '#JiganiMarble', '#InteriorSuppliers', '#ArchitectTrade'],
+    architectAttribution: 'Kajaria Ceramics Limited',
+    tags: ['KajariaEternity', 'Indiranagar100ft', 'InteriorSupply'],
+    hashtags: ['#KajariaEternity', '#Indiranagar', '#PorcelainSlabs', '#InteriorSuppliers'],
     likesCount: 309,
     viewsCount: 4120,
     liked: false,
@@ -965,31 +939,31 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-indiranagar-tower',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Realstate Media Properties',
-    posterHandle: 'realstate_media_blr',
+    posterName: 'Brigade Group (Brigade Enterprises Ltd)',
+    posterHandle: 'brigade_group_wtc',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80 4092 3118',
-    title: 'Indiranagar 100ft Rd — 3 BHK Sky Residence',
+    posterPhone: '+91 80 4137 9200',
+    title: 'Brigade Group · World Trade Center Campus, Bengaluru Townships',
     caption:
-      'Elevated living overlooking green tree canopies near Indiranagar 100ft Road. Expansive 2,180 sq.ft floorplate with wrap-around sit-out deck, cross-ventilated bedrooms, and 2 covered EV-ready car parks.',
+      'Headquartered at World Trade Center, Brigade Gateway Campus, Dr. Rajkumar Road, Malleswaram-Rajajinagar, Bengaluru 560055 (+91 80 4137 9200 · Toll-Free: 1800 102 9480). Landmark residential enclaves, Grade-A workspaces, and plotted communities across South India.',
     url: apartmentTowerImg,
     thumbnailUrl: apartmentTowerImg,
     aspectRatio: '4:5',
     platform: 'facebook',
     category: '3d_walkthrough',
     propertyCategory: 'for_sale',
-    listingStatus: 'For Sale',
-    priceLabel: '₹2.10 Cr',
-    location: 'Indiranagar, Bengaluru',
-    areaSpec: '2,180 sq.ft',
-    bhkOrType: '3 BHK + Study',
-    facing: 'North Facing',
-    possessionStatus: 'Ready to Move',
+    listingStatus: 'For Sale · Residences & Offices',
+    priceLabel: '₹2.10 Cr+ Enclaves',
+    location: 'World Trade Center, Brigade Gateway, Rajajinagar, Bengaluru 560055',
+    areaSpec: 'BLR, Mysore, Chennai & Kochi',
+    bhkOrType: 'Apartments, Villas & Offices',
+    facing: 'IGBC Certified Campuses',
+    possessionStatus: 'Verified Corporate HQ',
     postedAgo: '9 hrs ago',
     uploadedAt: '2026-11-20',
-    architectAttribution: 'Realstate Media Verified',
-    tags: ['IndiranagarFlats', '3BHKBengaluru', 'SkyResidence'],
-    hashtags: ['#Indiranagar', '#3BHKApartment', '#BengaluruLuxury', '#UrbanHomes'],
+    architectAttribution: 'Brigade Enterprises Ltd',
+    tags: ['BrigadeGroup', 'WTCBangalore', 'SouthIndiaRealEstate'],
+    hashtags: ['#BrigadeGroup', '#BrigadeGateway', '#BengaluruHomes', '#SouthIndiaDeveloper'],
     likesCount: 419,
     viewsCount: 6250,
     liked: true,
@@ -1002,31 +976,31 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-arch-courtyard-dining',
     type: 'photo',
     posterRole: 'architect',
-    posterName: 'Biome & Courtyard Design Collective',
-    posterHandle: 'biome_courtyard_arch',
+    posterName: 'Biome Environmental Solutions',
+    posterHandle: 'biome_solutions_blr',
     posterAvatar: architectAvatarImg,
-    posterPhone: '+91 80 2353 3878',
-    title: 'Biophilic Teakwood Courtyard & Interior Fit-Out',
+    posterPhone: '+91 80 4167 2790',
+    title: 'Biome Environmental Solutions: Ecological Courtyard & Mud-Block Homes',
     caption:
-      'Interior architecture showcase: custom fluted teak paneling, skylight dining bay, and acoustic lime-plaster walls crafted for a low-energy family home in Bellandur.',
+      'Ecological architecture office at No. 15, 1st Floor, 1st Main, 1st Block, BEL Layout, Vidyaranyapura, Bengaluru 560097 (+91 80 4167 2790 / +91 80 2364 4690). Pioneers in rainwater harvesting, CSEB earth-block masonry, and passive cooling architecture.',
     url: courtyardDiningImg,
     thumbnailUrl: courtyardDiningImg,
     aspectRatio: '16:9',
     platform: 'all',
     category: 'interior_design',
     propertyCategory: 'architectural_design',
-    listingStatus: 'Interior Architecture',
-    priceLabel: '₹1,650 / sq.ft Interiors',
-    location: 'Bellandur, Bengaluru',
-    areaSpec: '1,680 sq.ft Interior',
-    bhkOrType: 'Turnkey Interior Fitout',
-    facing: 'Skylight Atrium',
-    possessionStatus: 'Completed Handover',
+    listingStatus: 'Ecological Architecture',
+    priceLabel: 'Earth & Biophilic Design',
+    location: 'No. 15, 1st Main, BEL Layout, Vidyaranyapura, Bengaluru 560097',
+    areaSpec: '600+ Ecological Structures',
+    bhkOrType: 'Sustainable Residence Design',
+    facing: 'Rainwater & CSEB Earth Spec',
+    possessionStatus: 'Verified Practice',
     postedAgo: '1 day ago',
     uploadedAt: '2026-11-20',
-    architectAttribution: 'Biome & Courtyard Design Collective',
-    tags: ['InteriorArchitecture', 'BiophilicHome', 'BengaluruDesign'],
-    hashtags: ['#InteriorArchitect', '#CourtyardHome', '#BengaluruInteriors', '#CustomMillwork'],
+    architectAttribution: 'Biome Environmental Solutions',
+    tags: ['BiomeSolutions', 'EcologicalArchitecture', 'Vidyaranyapura'],
+    hashtags: ['#BiomeSolutions', '#EcologicalDesign', '#BengaluruArchitects', '#SustainableHomes'],
     likesCount: 256,
     viewsCount: 3420,
     liked: false,
@@ -1038,13 +1012,13 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-sup-steel-rmc',
     type: 'photo',
     posterRole: 'material_supplier',
-    posterName: 'Panther Steel & Peenya RMC Yard',
-    posterHandle: 'panther_peenya_steel',
+    posterName: 'JSW Steel Limited (Bengaluru Branch)',
+    posterHandle: 'jsw_steel_bengaluru',
     posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 80 2836 1200',
-    title: 'Fe-550D Primary TMT Rebar & M25 RMC Dispatch',
+    posterPhone: '+91 80 4244 8888',
+    title: 'JSW Steel Bengaluru: Neosteel Fe-550D TMT Rebars & Structural Steel',
     caption:
-      'Supplying 28 metric tons of primary Fe-550D TMT bars (8mm–25mm) and automated M25 Ready-Mix Concrete batches for G+4 commercial & PG projects across East Bengaluru. Factory test certificates with every trailer.',
+      'Bengaluru regional branch at U-607, 6th Floor, Raheja Towers, 26-27 M.G. Road, Bengaluru 560001 (+91 80 4244 8888 · Toll-Free: 1800 225 225). Pure virgin-ore Fe-550D seismic-grade reinforcement bars, colour-coated sheets & structural steel.',
     url: rccFramingImg,
     thumbnailUrl: rccFramingImg,
     aspectRatio: '16:9',
@@ -1052,17 +1026,17 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     category: 'slab_casting',
     propertyCategory: 'materials_supply',
     listingStatus: 'Structural Supply',
-    priceLabel: '₹68 / kg Steel · ₹4,950 / m³ RMC',
-    location: 'Peenya & Whitefield Depot',
-    areaSpec: 'MOQ 2 Tons / 6 m³',
-    bhkOrType: 'TMT Steel + RMC Supply',
-    facing: 'Same-Day Transit Mixer',
-    possessionStatus: 'Direct Mill Rate',
+    priceLabel: 'JSW Neosteel Fe-550D',
+    location: 'U-607, Raheja Towers, 26-27 M.G. Road, Bengaluru 560001',
+    areaSpec: 'Regional Mill Supply Desk',
+    bhkOrType: 'Fe-550D TMT + Coated Sheets',
+    facing: 'BIS IS:1786 Certified',
+    possessionStatus: 'Official Branch Office',
     postedAgo: '1 day ago',
     uploadedAt: '2026-11-19',
-    architectAttribution: 'Deccan BuildMart & Stones',
-    tags: ['TMTSteel', 'RMCConcrete', 'BuildersSupply'],
-    hashtags: ['#TMTSteel', '#ReadyMixConcrete', '#MaterialSupplier', '#BengaluruBuilders'],
+    architectAttribution: 'JSW Steel Limited',
+    tags: ['JSWSteel', 'Fe550DTMT', 'MaterialSupplier'],
+    hashtags: ['#JSWNeosteel', '#Fe550D', '#MaterialSupplier', '#MGRoadBangalore'],
     likesCount: 192,
     viewsCount: 2740,
     liked: false,
@@ -1074,31 +1048,31 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-builder-column-grid',
     type: 'photo',
     posterRole: 'builder',
-    posterName: 'Apex Turnkey Builders & Civil',
-    posterHandle: 'apex_builders_blr',
+    posterName: 'Casagrand Premier Builder Limited',
+    posterHandle: 'casagrand_south',
     posterAvatar: builderAvatarImg,
-    posterPhone: '+91 98457 22104',
-    title: 'Electronic City 22-Unit Co-Living & Commercial Frame',
+    posterPhone: '+91 44 4411 1111',
+    title: 'Casagrand Premier Builder: Chennai, Coimbatore, Hyderabad & Bengaluru',
     caption:
-      'Structural RCC column grid and perimeter retaining wall completed 11 days ahead of baseline schedule. Open for builder partnerships and investor turnkey contracts on 40x60 / 60x80 plots.',
+      'Corporate office at 5th Floor, NPL Devi, New No. 111, L.B. Road, Thiruvanmiyur, Chennai 600041 (+91 44 4411 1111 / +91 99629 44444). South India residential communities, villas, and high-rise RCC developments across Tamil Nadu, Karnataka & Telangana.',
     url: columnGridImg,
     thumbnailUrl: columnGridImg,
     aspectRatio: '1:1',
     platform: 'instagram',
     category: 'slab_casting',
     propertyCategory: 'turnkey_build',
-    listingStatus: 'Commercial Builder',
-    priceLabel: '₹1,980 / sq.ft Grey Structure',
-    location: 'Electronic City Phase 1',
-    areaSpec: '6,800 sq.ft Structure',
-    bhkOrType: 'G+4 Commercial / PG Build',
-    facing: 'Corner Plot Execution',
-    possessionStatus: 'On-Time Milestone',
+    listingStatus: 'South India Builder',
+    priceLabel: 'Villas & High-Rise Builds',
+    location: 'No. 111, L.B. Road, Thiruvanmiyur, Chennai 600041',
+    areaSpec: 'Chennai · Bengaluru · Hyderabad',
+    bhkOrType: 'Villa Enclaves & Towers',
+    facing: 'RERA Approved Communities',
+    possessionStatus: 'Verified Corporate HQ',
     postedAgo: '2 days ago',
     uploadedAt: '2026-11-18',
-    architectAttribution: 'Apex Turnkey Builders',
-    tags: ['CommercialBuilder', 'RCCStructure', 'ElectronicCity'],
-    hashtags: ['#StructuralBuild', '#PGConstruction', '#TurnkeyContractor', '#BengaluruCivil'],
+    architectAttribution: 'Casagrand Premier Builder Ltd',
+    tags: ['Casagrand', 'ChennaiBuilders', 'SouthIndiaConstruction'],
+    hashtags: ['#Casagrand', '#ChennaiRealEstate', '#BangaloreBuilders', '#SouthIndiaHomes'],
     likesCount: 184,
     viewsCount: 2390,
     liked: false,
@@ -1112,31 +1086,31 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-re-hsr-pg',
     type: 'photo',
     posterRole: 'real_estate',
-    posterName: 'Realstate Media Properties',
-    posterHandle: 'realstate_media_blr',
+    posterName: 'Puravankara Limited',
+    posterHandle: 'puravankara_ulsoor',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 80 4092 3120',
-    title: 'HSR Sector 2 Executive Co-Living & PG Suites',
+    posterPhone: '+91 80 4455 5555',
+    title: 'Puravankara & Provident: Bengaluru, Kochi, Chennai & Hyderabad Homes',
     caption:
-      'Move-in ready executive suites designed for tech professionals in HSR Layout Sector 2. Orthopedic queen beds, dedicated ergonomic work desk, dual fiber Wi-Fi, biometric access, and rooftop terrace lounge.',
+      'Headquarters at #130/1, Ulsoor Road, Bengaluru 560042 (+91 80 4455 5555 / +91 80 6772 4000). Luxury Purva residences, Provident homes, and Purva Land plotted developments across South India.',
     url: pgBedroomSuiteImg,
     thumbnailUrl: pgBedroomSuiteImg,
     aspectRatio: '1:1',
     platform: 'instagram',
     category: 'interior_design',
-    propertyCategory: 'pg_coliving',
-    listingStatus: 'PG & Co-Living',
-    priceLabel: '₹12,500 / mo',
-    location: 'HSR Layout Sector 2, Bengaluru',
-    areaSpec: '280 sq.ft Suite',
-    bhkOrType: 'Executive Single / Twin',
-    facing: 'North-East Ventilation',
-    possessionStatus: 'Immediate Move-In',
+    propertyCategory: 'land_plots',
+    listingStatus: 'Apartments & Plotted Land',
+    priceLabel: 'Homes & Plotted Enclaves',
+    location: '#130/1, Ulsoor Road, Bengaluru 560042',
+    areaSpec: 'South India Portfolio',
+    bhkOrType: '2/3 BHK & Residential Plots',
+    facing: 'RERA Approved',
+    possessionStatus: 'Verified Head Office',
     postedAgo: '3 days ago',
     uploadedAt: '2026-11-17',
-    architectAttribution: 'Realstate Media Verified',
-    tags: ['HSRLayoutPG', 'CoLivingBengaluru', 'ZeroBrokerage'],
-    hashtags: ['#HSRLayoutPG', '#CoLivingBangalore', '#ZeroBrokerage', '#FurnishedSuites'],
+    architectAttribution: 'Puravankara Limited',
+    tags: ['Puravankara', 'UlsoorRoad', 'BengaluruRealEstate'],
+    hashtags: ['#Puravankara', '#BengaluruHomes', '#SouthIndiaPlots', '#Ulsoor'],
     likesCount: 218,
     viewsCount: 3190,
     liked: false,
@@ -1150,79 +1124,37 @@ export const INITIAL_REAL_ESTATE_POSTS: RealEstateSocialPost[] = [
     id: 'eco-client-handover',
     type: 'photo',
     posterRole: 'client',
-    posterName: 'Rajesh & Priya (Homeowners)',
-    posterHandle: 'rajesh_home_journey',
+    posterName: "ALVI's Client Handover Desk",
+    posterHandle: 'alvi_client_handovers',
     posterAvatar: realEstateAvatarImg,
-    posterPhone: '+91 99001 64528',
-    title: 'Client Handover Story: Our 30x40 G+2 Terrace Duplex',
+    posterPhone: '+91 94489 49831',
+    title: "Verified Client Handover: Mahalakshmi Layout & Yeshwanthpur Terrace Duplex",
     caption:
-      'Thrilled to share our newly handed-over family home! Connected with our Architect, Turnkey Builder, and Italian Stone Supplier right here on Realstate Media. Zero cost overruns and crystal-clear BOQ tracking.',
+      "Completed homeowner handover coordinated through ALVI's Architecture, Interior Designers & Construction Company (Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096 · Direct: +91 94489 49831 / +91 94803 16424). Architectural design, BOQ civil execution, and interior joinery under one roof.",
     url: pgTerraceImg,
     thumbnailUrl: pgTerraceImg,
     aspectRatio: '4:5',
     platform: 'all',
     category: 'client_post' as any,
     propertyCategory: 'client_post',
-    listingStatus: 'Client Handover Review',
-    priceLabel: '₹1.38 Cr Total Build',
-    location: 'Brookefield, Bengaluru',
-    areaSpec: '2,850 sq.ft Duplex',
-    bhkOrType: 'Homeowner Showcase',
+    listingStatus: 'Client Handover Story',
+    priceLabel: '₹115 Design · ₹2,190/sq.ft Build',
+    location:
+      'House 30, 2nd Cross Rd, Yeshwanthpur Industrial Suburb, Mahalakshmi Layout, Bengaluru 560096',
+    areaSpec: '30x40 G+2 Duplex Handover',
+    bhkOrType: 'Homeowner Design-Build Story',
     facing: 'East Facing',
-    possessionStatus: 'Moved In',
+    possessionStatus: 'Handed Over',
     postedAgo: '4 hrs ago',
     uploadedAt: '2026-11-21',
-    architectAttribution: 'Client Verified Story',
-    tags: ['ClientReview', 'DreamHomeBengaluru', 'TurnkeySuccess'],
-    hashtags: ['#ClientShowcase', '#HomeownerReview', '#DreamHome', '#RealstateMedia'],
+    architectAttribution: "ALVI's Architecture, Interior Designers & Construction Company",
+    tags: ['ClientHandover', 'ALVIsCompany', 'TurnkeySuccess'],
+    hashtags: ['#ClientShowcase', '#ALVIsArchitecture', '#DreamHomeBLR', '#RealstateMedia'],
     likesCount: 294,
     viewsCount: 3820,
     liked: true,
     saved: false,
     sharesCount: 38,
-    comments: [
-      {
-        id: 'c-901',
-        author: 'alvi_arch_interiors_co',
-        text: 'Thank you Rajesh & Priya! Wishing your family wonderful memories in your new terrace lounge.',
-        timeAgo: '2h',
-      },
-    ],
-  },
-  {
-    id: 'eco-client-plot-req',
-    type: 'photo',
-    posterRole: 'client',
-    posterName: 'Karthik Reddy (Plot Owner)',
-    posterHandle: 'karthik_devanahalli',
-    posterAvatar: supplierAvatarImg,
-    posterPhone: '+91 98860 33194',
-    title: 'Client Requirement: Seeking Architect & Builder for 40x60 Plot',
-    caption:
-      'Looking for quotes from verified Architects and Turnkey Builders for a modern 3-floor residential + rental floor building in Devanahalli. Structural drawings & BOQ estimate needed within 2 weeks.',
-    url: villaElevationImg,
-    thumbnailUrl: villaElevationImg,
-    aspectRatio: '16:9',
-    platform: 'facebook',
-    category: 'client_post' as any,
-    propertyCategory: 'client_post',
-    listingStatus: 'Client Requirement',
-    priceLabel: 'Budget ₹1.85 Cr',
-    location: 'Devanahalli, North Bengaluru',
-    areaSpec: '2,400 sq.ft Plot',
-    bhkOrType: 'Client Build Request',
-    facing: 'North Facing Plot',
-    possessionStatus: 'Ready to Start',
-    postedAgo: '1 day ago',
-    uploadedAt: '2026-11-20',
-    architectAttribution: 'Client Requirement Post',
-    tags: ['ClientRequirement', 'ArchitectNeeded', 'BuilderQuotes'],
-    hashtags: ['#ClientRequirement', '#LookingForArchitect', '#Devanahalli', '#RealstateMedia'],
-    likesCount: 127,
-    viewsCount: 1890,
-    liked: false,
-    saved: false,
-    sharesCount: 14,
     comments: [],
   },
 ];
@@ -1239,6 +1171,7 @@ type PlatformMode =
   | 'directory'
   | 'ads_2028';
 type IgSubView = 'feed' | 'grid' | 'reels';
+type FeedSortBy = 'featured' | 'likes' | 'views' | 'price_asc' | 'price_desc';
 
 interface SocialMediaStudioProps {
   activeProject: Project;
@@ -1250,8 +1183,90 @@ const formatCompact = (n: number): string => {
   return String(n);
 };
 
+const parsePriceToInr = (priceLabel: string): number | null => {
+  const lower = (priceLabel || '').toLowerCase().replace(/,/g, '');
+  const match = lower.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return null;
+  const val = parseFloat(match[1]);
+  if (!Number.isFinite(val)) return null;
+  if (lower.includes('cr')) return val * 10_000_000;
+  if (/\bl\b|lakh|lac/.test(lower)) return val * 100_000;
+  return val;
+};
+
+const estimateTotalPropertyInr = (priceLabel: string, areaSpec: string): number => {
+  const lower = (priceLabel || '').toLowerCase().replace(/,/g, '');
+  const parsed = parsePriceToInr(priceLabel);
+  if (!parsed) return 12_500_000;
+  if (lower.includes('/ sq') || lower.includes('/sqft') || lower.includes('per sq')) {
+    const areaMatch = (areaSpec || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+    const sqft = areaMatch ? parseFloat(areaMatch[1]) : 2400;
+    const total = parsed * (sqft >= 300 ? sqft : 2400);
+    return Math.max(2_500_000, Math.round(total));
+  }
+  if (lower.includes('/ mo')) {
+    // Convert monthly rent into implied asset valuation (~3.5% yield) for reference
+    return Math.max(4_500_000, Math.round((parsed * 12) / 0.035));
+  }
+  return parsed >= 500_000 ? Math.round(parsed) : 12_500_000;
+};
+
+const formatInrCompact = (amount: number): string => {
+  if (amount >= 10_000_000) return `₹${(amount / 10_000_000).toFixed(2)} Cr`;
+  if (amount >= 100_000) return `₹${(amount / 100_000).toFixed(2)} L`;
+  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+};
+
+const LEGACY_FAKE_DIGITS = new Set([
+  '8073947241',
+  '918073947241',
+  '8040923110',
+  '918040923110',
+  '8040923115',
+  '918040923115',
+  '8040923118',
+  '918040923118',
+  '8040923120',
+  '918040923120',
+  '9845088712',
+  '919845088712',
+  '9845567890',
+  '919845567890',
+  '8026704455',
+  '918026704455',
+  '4428156420',
+  '914428156420',
+  '9880144510',
+  '919880144510',
+  '8022248192',
+  '918022248192',
+  '9845722104',
+  '919845722104',
+  '9886255310',
+  '919886255310',
+  '8023533878',
+  '918023533878',
+  '8028361200',
+  '918028361200',
+  '9900164528',
+  '919900164528',
+  '9886033194',
+  '919886033194',
+]);
+
 const sanitizePartnerPhoneOnPost = (post: RealEstateSocialPost): RealEstateSocialPost => {
   const defaultMatch = INITIAL_REAL_ESTATE_POSTS.find((d) => d.id === post.id);
+  if (defaultMatch) {
+    return {
+      ...post,
+      posterName: defaultMatch.posterName,
+      posterHandle: defaultMatch.posterHandle,
+      posterPhone: defaultMatch.posterPhone,
+      location: defaultMatch.location,
+      architectAttribution: defaultMatch.architectAttribution,
+    };
+  }
+
   const rawDigits = (post.posterPhone || '').replace(/\D/g, '');
   const hasPersonalBranding =
     /gouse/i.test(post.posterName || '') ||
@@ -1262,54 +1277,30 @@ const sanitizePartnerPhoneOnPost = (post: RealEstateSocialPost): RealEstateSocia
 
   let nextPost: RealEstateSocialPost = post;
 
-  if (post.id.startsWith('eco-alvi-') && defaultMatch) {
-    nextPost = {
-      ...nextPost,
-      posterPhone: defaultMatch.posterPhone,
-      location: defaultMatch.location,
-      caption: defaultMatch.caption,
-    };
-  }
-
   if (hasPersonalBranding) {
     nextPost = {
       ...nextPost,
-      posterName:
-        defaultMatch?.posterName ||
-        (/gouse/i.test(nextPost.posterName || '')
-          ? ROLE_DIRECTORY[nextPost.posterRole]?.defaultName || 'Realstate Media Properties'
-          : nextPost.posterName),
-      posterHandle:
-        defaultMatch?.posterHandle ||
-        (/gouse/i.test(nextPost.posterHandle || '')
-          ? ROLE_DIRECTORY[nextPost.posterRole]?.defaultHandle || 'realstate_media_blr'
-          : nextPost.posterHandle),
-      architectAttribution:
-        defaultMatch?.architectAttribution ||
-        (/gouse/i.test(nextPost.architectAttribution || '')
-          ? 'Realstate Media Verified'
-          : nextPost.architectAttribution),
-      hashtags:
-        defaultMatch?.hashtags ||
-        (nextPost.hashtags || []).filter((h) => !/gouse/i.test(h)),
+      posterName: /gouse/i.test(nextPost.posterName || '')
+        ? ROLE_DIRECTORY[nextPost.posterRole]?.defaultName || 'Prestige Group'
+        : nextPost.posterName,
+      posterHandle: /gouse/i.test(nextPost.posterHandle || '')
+        ? ROLE_DIRECTORY[nextPost.posterRole]?.defaultHandle || 'prestige_group_blr'
+        : nextPost.posterHandle,
+      architectAttribution: /gouse/i.test(nextPost.architectAttribution || '')
+        ? 'Realstate Media Verified'
+        : nextPost.architectAttribution,
+      hashtags: (nextPost.hashtags || []).filter((h) => !/gouse/i.test(h)),
       comments: (nextPost.comments || []).map((c) => ({
         ...c,
-        author: /gouse_architects_studio/i.test(c.author)
-          ? 'alvi_arch_interiors_co'
-          : /gouse/i.test(c.author)
-          ? 'realstate_media_blr'
-          : c.author,
+        author: /gouse/i.test(c.author) ? 'alvi_arch_interiors_co' : c.author,
       })),
     };
   }
 
-  if (!nextPost.posterPhone || rawDigits.includes('8073947241')) {
+  if (!nextPost.posterPhone || LEGACY_FAKE_DIGITS.has(rawDigits)) {
     nextPost = {
       ...nextPost,
-      posterPhone:
-        defaultMatch?.posterPhone ||
-        ROLE_DIRECTORY[nextPost.posterRole]?.defaultPhone ||
-        '+91 94489 49831',
+      posterPhone: ROLE_DIRECTORY[nextPost.posterRole]?.defaultPhone || '+91 94489 49831',
     };
   }
   return nextPost;
@@ -1324,9 +1315,34 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((p: RealEstateSocialPost) => p.id));
+          const validDefaultIds = new Set(INITIAL_REAL_ESTATE_POSTS.map((p) => p.id));
+          const customOrValid = parsed.filter(
+            (p: RealEstateSocialPost) =>
+              p.id.startsWith('eco-user-') ||
+              p.id.startsWith('eco-modal-') ||
+              p.id.startsWith('eco-agent-') ||
+              validDefaultIds.has(p.id)
+          );
+          const existingIds = new Set(customOrValid.map((p: RealEstateSocialPost) => p.id));
           const missingDefaults = INITIAL_REAL_ESTATE_POSTS.filter((p) => !existingIds.has(p.id));
-          return [...missingDefaults, ...parsed].map(sanitizePartnerPhoneOnPost);
+          return [...missingDefaults, ...customOrValid].map(sanitizePartnerPhoneOnPost);
+        }
+      }
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyParsed = JSON.parse(legacyRaw);
+        if (Array.isArray(legacyParsed)) {
+          const customLegacy = legacyParsed
+            .filter(
+              (p: RealEstateSocialPost) =>
+                p.id?.startsWith('eco-user-') ||
+                p.id?.startsWith('eco-modal-') ||
+                p.id?.startsWith('eco-agent-')
+            )
+            .map(sanitizePartnerPhoneOnPost);
+          if (customLegacy.length > 0) {
+            return [...customLegacy, ...INITIAL_REAL_ESTATE_POSTS];
+          }
         }
       }
     } catch {
@@ -1405,6 +1421,11 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   const [igSubView, setIgSubView] = useState<IgSubView>('feed');
   const [onlySaved, setOnlySaved] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<FeedSortBy>('featured');
+
+  // Side-by-side Comparison Matrix (up to 3 showcases)
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
 
   // Direct Post Lead Inquiry & Inquiries Inbox Modal State
   const [isInquiriesOpen, setIsInquiriesOpen] = useState(false);
@@ -1412,6 +1433,10 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
   const [inquiryNote, setInquiryNote] = useState('');
+  const [visitSlot, setVisitSlot] = useState('Weekend Morning (10 AM – 1 PM)');
+  const [visitDate, setVisitDate] = useState(() =>
+    new Date(Date.now() + 86_400_000 * 2).toISOString().slice(0, 10)
+  );
   const [inquirySentBanner, setInquirySentBanner] = useState(false);
 
   // Carousel slide tracking per post
@@ -1423,8 +1448,13 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   // Story Viewer modal
   const [activeStoryIdx, setActiveStoryIdx] = useState<number | null>(null);
 
-  // Full Post Detail / Comments Modal
+  // Full Post Detail / Comments + EMI Estimator Modal
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
+  const [detailModalTab, setDetailModalTab] = useState<'overview' | 'calculator'>('overview');
+  const [emiPriceInr, setEmiPriceInr] = useState<number>(15_000_000);
+  const [emiDownPct, setEmiDownPct] = useState<number>(20);
+  const [emiRate, setEmiRate] = useState<number>(8.65);
+  const [emiYears, setEmiYears] = useState<number>(20);
 
   // Upload / Post Project Modal & On-demand AI Assistant Drawer
   const [isComposerOpen, setIsComposerOpen] = useState(false);
@@ -1525,7 +1555,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const qDigits = q.replace(/\D/g, '');
-    return posts.filter((post) => {
+    const list = posts.filter((post) => {
       if (onlySaved && !post.saved) return false;
       if (roleFilter !== 'all' && post.posterRole !== roleFilter) return false;
       if (categoryFilter !== 'all' && post.propertyCategory !== categoryFilter) return false;
@@ -1610,9 +1640,47 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
         post.hashtags.join(' ').toLowerCase().includes(q)
       );
     });
-  }, [posts, roleFilter, regionFilter, categoryFilter, onlySaved, searchQuery, platformMode, igSubView]);
+
+    if (sortBy === 'featured') return list;
+    return [...list].sort((a, b) => {
+      if (sortBy === 'likes') return (b.likesCount || 0) - (a.likesCount || 0);
+      if (sortBy === 'views') return (b.viewsCount || 0) - (a.viewsCount || 0);
+      const pa = parsePriceToInr(a.priceLabel);
+      const pb = parsePriceToInr(b.priceLabel);
+      if (pa === null && pb === null) return 0;
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      return sortBy === 'price_asc' ? pa - pb : pb - pa;
+    });
+  }, [posts, roleFilter, regionFilter, categoryFilter, onlySaved, searchQuery, platformMode, igSubView, sortBy]);
 
   const savedPosts = useMemo(() => posts.filter((p) => p.saved), [posts]);
+
+  const feedSummaryStats = useMemo(() => {
+    let totalLikes = 0;
+    let totalViews = 0;
+    for (const p of filteredPosts) {
+      totalLikes += p.likesCount || 0;
+      totalViews += p.viewsCount || 0;
+    }
+    return { totalLikes, totalViews };
+  }, [filteredPosts]);
+
+  const comparePosts = useMemo(
+    () =>
+      compareIds
+        .map((id) => posts.find((p) => p.id === id))
+        .filter((p): p is RealEstateSocialPost => Boolean(p)),
+    [compareIds, posts]
+  );
+
+  const toggleCompare = (postId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(postId)) return prev.filter((id) => id !== postId);
+      if (prev.length >= 3) return [...prev.slice(1), postId];
+      return [...prev, postId];
+    });
+  };
 
   const roleCounts = useMemo(() => {
     return {
@@ -1636,6 +1704,38 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     () => (detailPostId ? posts.find((p) => p.id === detailPostId) || null : null),
     [posts, detailPostId]
   );
+
+  useEffect(() => {
+    if (!detailPost) return;
+    setDetailModalTab('overview');
+    setEmiPriceInr(estimateTotalPropertyInr(detailPost.priceLabel, detailPost.areaSpec));
+  }, [detailPostId]);
+
+  const emiMetrics = useMemo(() => {
+    const downPayment = Math.round(emiPriceInr * (emiDownPct / 100));
+    const principal = Math.max(0, emiPriceInr - downPayment);
+    const monthlyRate = emiRate / 12 / 100;
+    const months = Math.max(12, emiYears * 12);
+    const emi =
+      monthlyRate > 0
+        ? (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) /
+          (Math.pow(1 + monthlyRate, months) - 1)
+        : principal / months;
+    const totalPayable = emi * months;
+    const totalInterest = Math.max(0, totalPayable - principal);
+    const stampDutyEst = Math.round(emiPriceInr * 0.066); // Karnataka ~5.6% stamp + 1% reg
+    const fiveYearValue = Math.round(emiPriceInr * Math.pow(1.085, 5));
+    const monthlyRentalEst = Math.round((emiPriceInr * 0.034) / 12);
+    return {
+      downPayment,
+      principal,
+      emi: Math.round(emi),
+      totalInterest: Math.round(totalInterest),
+      stampDutyEst,
+      fiveYearValue,
+      monthlyRentalEst,
+    };
+  }, [emiPriceInr, emiDownPct, emiRate, emiYears]);
 
   // Engagement Handlers
   const toggleLike = (id: string) => {
@@ -1705,22 +1805,29 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   const handleOpenPostInquiry = (post: RealEstateSocialPost) => {
     setInquiryPost(post);
     setInquirySentBanner(false);
+    setVisitSlot(
+      post.posterRole === 'material_supplier' || post.posterRole === 'interior_supplier'
+        ? 'BOQ & Rate Card Quote Only'
+        : 'Weekend Morning (10 AM – 1 PM)'
+    );
     setInquiryNote(`Interested in "${post.title}" (${post.priceLabel}) at ${post.location}`);
   };
 
   const handleSubmitPostInquiry = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inquiryPost || !inquiryName.trim() || !inquiryPhone.trim()) return;
+    const scheduleTag = visitDate ? `${visitSlot} on ${visitDate}` : visitSlot;
+    const baseNote = inquiryNote.trim() || `Requested details for ${inquiryPost.title}`;
     const newLead: AdLead = {
       id: `lead-post-${Date.now()}`,
       campaignName: inquiryPost.title,
       sourceChannel: `Organic Post (${ROLE_DIRECTORY[inquiryPost.posterRole].shortLabel})`,
       leadName: inquiryName.trim(),
       phone: inquiryPhone.trim(),
-      requirement: inquiryNote.trim() || `Requested details for ${inquiryPost.title}`,
+      requirement: `${baseNote} · Slot: ${scheduleTag}`,
       city: inquiryPost.location,
       budgetHint: inquiryPost.priceLabel,
-      status: 'new',
+      status: visitSlot.includes('Quote') ? 'new' : 'visit_booked',
       createdAt: 'Just now',
     };
     setLeads((prev) => [newLead, ...prev]);
@@ -1969,10 +2076,13 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     setIsComposerOpen(false);
   };
 
-  const whatsappInquiryUrl = (post: RealEstateSocialPost) => {
+  const whatsappInquiryUrl = (post: RealEstateSocialPost, includeSchedule = false) => {
     const roleLabel = ROLE_DIRECTORY[post.posterRole].label;
+    const schedulePart = includeSchedule
+      ? ` Preferred slot: ${visitSlot}${visitDate ? ` (${visitDate})` : ''}.`
+      : '';
     const msg = encodeURIComponent(
-      `Hello ${post.posterName} (${roleLabel}), I saw "${post.title}" (${post.priceLabel}, ${post.location}) on Realstate Media and would like project details.`
+      `Hello ${post.posterName} (${roleLabel}), I saw "${post.title}" (${post.priceLabel}, ${post.location}) on Realstate Media and would like project details.${schedulePart}`
     );
     const digits = formatPhoneToWhatsAppDigits(
       post.posterPhone || ROLE_DIRECTORY[post.posterRole].defaultPhone
@@ -2200,16 +2310,37 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => toggleSave(post.id)}
-            aria-label="Save project"
-            className="text-slate-300 hover:text-amber-400 transition"
-          >
-            <Bookmark
-              className={`w-5 h-5 ${post.saved ? 'fill-amber-400 text-amber-400' : ''}`}
-            />
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => toggleCompare(post.id)}
+              aria-label="Compare showcase"
+              title={
+                compareIds.includes(post.id)
+                  ? 'Remove from compare matrix'
+                  : 'Add to side-by-side compare (up to 3)'
+              }
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition ${
+                compareIds.includes(post.id)
+                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+                  : 'border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>{compareIds.includes(post.id) ? 'Comparing' : 'Compare'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleSave(post.id)}
+              aria-label="Save project"
+              className="text-slate-300 hover:text-amber-400 transition"
+            >
+              <Bookmark
+                className={`w-5 h-5 ${post.saved ? 'fill-amber-400 text-amber-400' : ''}`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Caption & Specs */}
@@ -2422,8 +2553,21 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
               title="Open directions in Google Maps"
             >
               <Navigation className="w-3.5 h-3.5" />
-              <span>Directions</span>
+              <span>Google Maps</span>
             </a>
+            <button
+              type="button"
+              onClick={() => toggleCompare(post.id)}
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition whitespace-nowrap ${
+                compareIds.includes(post.id)
+                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+                  : 'border-slate-700 hover:border-slate-500 text-slate-300'
+              }`}
+              title="Compare side-by-side (up to 3)"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>{compareIds.includes(post.id) ? 'Added' : 'Compare'}</span>
+            </button>
             <button
               type="button"
               onClick={() => handleOpenPostInquiry(post)}
@@ -2666,9 +2810,49 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
         ))}
       </div>
 
-      <span className="text-xs text-slate-400 tabular-nums whitespace-nowrap">
-        {filteredPosts.length} of {posts.length} showcases
-      </span>
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="hidden sm:flex items-center gap-3 text-xs text-slate-400 tabular-nums border-r border-slate-800 pr-3">
+          <span className="inline-flex items-center gap-1" title="Total filtered views">
+            <Eye className="w-3.5 h-3.5 text-sky-400" />
+            {formatCompact(feedSummaryStats.totalViews)} views
+          </span>
+          <span className="inline-flex items-center gap-1" title="Total filtered likes">
+            <Heart className="w-3.5 h-3.5 text-rose-400" />
+            {formatCompact(feedSummaryStats.totalLikes)} likes
+          </span>
+        </div>
+
+        <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+          <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+          <select
+            aria-label="Sort showcases"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as FeedSortBy)}
+            className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs font-medium text-white focus:outline-none focus:border-sky-500"
+          >
+            <option value="featured">Sort: Featured</option>
+            <option value="likes">Most Liked</option>
+            <option value="views">Most Viewed</option>
+            <option value="price_asc">Rate / Budget: Low → High</option>
+            <option value="price_desc">Rate / Budget: High → Low</option>
+          </select>
+        </label>
+
+        {comparePosts.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsCompareOpen(true)}
+            className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap tabular-nums"
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>Compare ({comparePosts.length}/3)</span>
+          </button>
+        )}
+
+        <span className="text-xs text-slate-400 tabular-nums whitespace-nowrap">
+          {filteredPosts.length} of {posts.length} showcases
+        </span>
+      </div>
     </div>
   );
 
@@ -3770,27 +3954,101 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
           onClick={() => setDetailPostId(null)}
         >
           <div
-            className="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-[1.2fr_1fr] max-h-[90vh]"
+            className="w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-[1.15fr_1fr] max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-slate-950 flex items-center justify-center min-h-[280px] max-h-[55vh] md:max-h-[90vh]">
-              {detailPost.type === 'video' ? (
-                <video
-                  src={detailPost.url}
-                  poster={detailPost.thumbnailUrl || villaExteriorImg}
-                  controls
-                  autoPlay
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <img
-                  src={detailPost.url}
-                  alt={detailPost.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain"
-                />
-              )}
-            </div>
+            {(() => {
+              const detailSlides =
+                detailPost.galleryUrls && detailPost.galleryUrls.length > 1
+                  ? detailPost.galleryUrls
+                  : [detailPost.url];
+              const activeDetailIdx = Math.min(
+                slideIndices[detailPost.id] || 0,
+                detailSlides.length - 1
+              );
+              const activeDetailUrl = detailSlides[activeDetailIdx] || detailPost.url;
+
+              return (
+                <div className="bg-slate-950 flex flex-col justify-between min-h-[280px] max-h-[55vh] md:max-h-[90vh]">
+                  <div className="relative flex-1 flex items-center justify-center overflow-hidden min-h-[220px]">
+                    {detailPost.type === 'video' ? (
+                      <video
+                        src={detailPost.url}
+                        poster={detailPost.thumbnailUrl || villaExteriorImg}
+                        controls
+                        autoPlay
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <img
+                        src={activeDetailUrl}
+                        alt={detailPost.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+
+                    {detailSlides.length > 1 && detailPost.type !== 'video' && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Previous photo"
+                          onClick={() =>
+                            setSlideIndices((prev) => ({
+                              ...prev,
+                              [detailPost.id]:
+                                (activeDetailIdx - 1 + detailSlides.length) % detailSlides.length,
+                            }))
+                          }
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/80 hover:bg-slate-900 text-white flex items-center justify-center border border-white/20"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Next photo"
+                          onClick={() =>
+                            setSlideIndices((prev) => ({
+                              ...prev,
+                              [detailPost.id]: (activeDetailIdx + 1) % detailSlides.length,
+                            }))
+                          }
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/80 hover:bg-slate-900 text-white flex items-center justify-center border border-white/20"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {detailSlides.length > 1 && detailPost.type !== 'video' && (
+                    <div className="px-3 py-2.5 border-t border-slate-800/80 bg-slate-950 flex items-center gap-2 overflow-x-auto">
+                      {detailSlides.map((slideUrl, idx) => (
+                        <button
+                          key={`detail-thumb-${detailPost.id}-${idx}`}
+                          type="button"
+                          onClick={() =>
+                            setSlideIndices((prev) => ({ ...prev, [detailPost.id]: idx }))
+                          }
+                          className={`w-14 h-10 rounded-md overflow-hidden border shrink-0 transition ${
+                            idx === activeDetailIdx
+                              ? 'border-sky-400 ring-1 ring-sky-400'
+                              : 'border-slate-800 opacity-65 hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={slideUrl}
+                            alt={`${detailPost.title} view ${idx + 1}`}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="flex flex-col border-t md:border-t-0 md:border-l border-slate-800 max-h-[90vh]">
               <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
@@ -3809,7 +4067,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                       {detailPost.location} ·{' '}
                       <a
                         href={`tel:${detailPost.posterPhone.replace(/\s+/g, '')}`}
-                        className="text-emerald-300 font-semibold hover:underline"
+                        className="text-emerald-300 font-semibold hover:underline tabular-nums"
                       >
                         {detailPost.posterPhone}
                       </a>
@@ -3825,64 +4083,213 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                 </button>
               </div>
 
+              {/* Detail Modal Sub-Tab Bar */}
+              <div className="px-4 py-2 border-b border-slate-800 bg-slate-950/60 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDetailModalTab('overview')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    detailModalTab === 'overview'
+                      ? 'bg-slate-800 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Specs &amp; Comments ({detailPost.comments.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailModalTab('calculator')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                    detailModalTab === 'calculator'
+                      ? 'bg-sky-500/15 text-sky-300 border border-sky-500/40'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>EMI, Stamp Duty &amp; ROI</span>
+                </button>
+              </div>
+
               <div className="p-4 overflow-y-auto flex-1 space-y-4">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-base font-bold text-white">{detailPost.title}</h3>
-                    <span className="text-base font-bold text-amber-300 tabular-nums shrink-0">
-                      {detailPost.priceLabel}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mt-3 p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                {detailModalTab === 'overview' ? (
+                  <>
                     <div>
-                      <span className="text-slate-500 block">Scope / Config</span>
-                      <span className="text-slate-200 font-medium">{detailPost.bhkOrType}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block">Scale / Quantity</span>
-                      <span className="text-slate-200 font-medium tabular-nums">
-                        {detailPost.areaSpec}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block">Specification</span>
-                      <span className="text-slate-200 font-medium">{detailPost.facing}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block">Status</span>
-                      <span className="text-slate-200 font-medium">
-                        {detailPost.possessionStatus}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed">{detailPost.caption}</p>
-                <p className="text-xs text-sky-400">{detailPost.hashtags.join(' ')}</p>
-
-                <div className="pt-2 border-t border-slate-800 space-y-2.5">
-                  <p className="text-xs font-semibold text-slate-400">
-                    Comments ({detailPost.comments.length})
-                  </p>
-                  {detailPost.comments.length === 0 ? (
-                    <p className="text-xs text-slate-500">No comments yet. Ask a question below.</p>
-                  ) : (
-                    detailPost.comments.map((c) => (
-                      <div key={c.id} className="text-xs text-slate-300 flex justify-between gap-2">
-                        <p>
-                          <span className="font-semibold text-white mr-1.5">{c.author}</span>
-                          {c.text}
-                        </p>
-                        <span className="text-slate-500 shrink-0">{c.timeAgo}</span>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-base font-bold text-white">{detailPost.title}</h3>
+                        <span className="text-base font-bold text-amber-300 tabular-nums shrink-0">
+                          {detailPost.priceLabel}
+                        </span>
                       </div>
-                    ))
-                  )}
-                </div>
+                      <div className="grid grid-cols-2 gap-2 mt-3 p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                        <div>
+                          <span className="text-slate-500 block">Scope / Config</span>
+                          <span className="text-slate-200 font-medium">{detailPost.bhkOrType}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Scale / Quantity</span>
+                          <span className="text-slate-200 font-medium tabular-nums">
+                            {detailPost.areaSpec}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Specification</span>
+                          <span className="text-slate-200 font-medium">{detailPost.facing}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Status</span>
+                          <span className="text-slate-200 font-medium">
+                            {detailPost.possessionStatus}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">{detailPost.caption}</p>
+                    <p className="text-xs text-sky-400">{detailPost.hashtags.join(' ')}</p>
+
+                    <div className="pt-2 border-t border-slate-800 space-y-2.5">
+                      <p className="text-xs font-semibold text-slate-400">
+                        Comments ({detailPost.comments.length})
+                      </p>
+                      {detailPost.comments.length === 0 ? (
+                        <p className="text-xs text-slate-500">No comments yet. Ask a question below.</p>
+                      ) : (
+                        detailPost.comments.map((c) => (
+                          <div key={c.id} className="text-xs text-slate-300 flex justify-between gap-2">
+                            <p>
+                              <span className="font-semibold text-white mr-1.5">{c.author}</span>
+                              {c.text}
+                            </p>
+                            <span className="text-slate-500 shrink-0">{c.timeAgo}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                            Estimated Total Project / Property Outlay
+                          </p>
+                          <p className="text-lg font-bold text-white tabular-nums">
+                            {formatInrCompact(emiPriceInr)}
+                          </p>
+                        </div>
+                        <span className="text-[11px] text-amber-300 font-medium tabular-nums">
+                          Listing: {detailPost.priceLabel}
+                        </span>
+                      </div>
+
+                      <input
+                        type="range"
+                        min={2_000_000}
+                        max={120_000_000}
+                        step={250_000}
+                        value={Math.min(120_000_000, Math.max(2_000_000, emiPriceInr))}
+                        onChange={(e) => setEmiPriceInr(Number(e.target.value))}
+                        className="w-full accent-sky-400"
+                      />
+
+                      <div className="grid grid-cols-3 gap-2.5 text-xs">
+                        <div>
+                          <div className="flex justify-between text-slate-400 mb-1">
+                            <span>Down</span>
+                            <span className="text-white font-semibold tabular-nums">{emiDownPct}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={10}
+                            max={60}
+                            step={5}
+                            value={emiDownPct}
+                            onChange={(e) => setEmiDownPct(Number(e.target.value))}
+                            className="w-full accent-emerald-400"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-slate-400 mb-1">
+                            <span>Rate</span>
+                            <span className="text-white font-semibold tabular-nums">{emiRate}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={7.5}
+                            max={12}
+                            step={0.15}
+                            value={emiRate}
+                            onChange={(e) => setEmiRate(Number(e.target.value))}
+                            className="w-full accent-sky-400"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-slate-400 mb-1">
+                            <span>Tenure</span>
+                            <span className="text-white font-semibold tabular-nums">{emiYears} yrs</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={5}
+                            max={30}
+                            step={1}
+                            value={emiYears}
+                            onChange={(e) => setEmiYears(Number(e.target.value))}
+                            className="w-full accent-amber-400"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div className="rounded-xl bg-slate-950 border border-slate-800 p-3">
+                        <span className="text-slate-400 block">Monthly EMI</span>
+                        <span className="text-base font-bold text-emerald-400 tabular-nums">
+                          ₹{emiMetrics.emi.toLocaleString('en-IN')}/mo
+                        </span>
+                        <span className="text-[11px] text-slate-500 block mt-0.5 tabular-nums">
+                          Loan: {formatInrCompact(emiMetrics.principal)}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-slate-950 border border-slate-800 p-3">
+                        <span className="text-slate-400 block">Est. Stamp Duty &amp; Reg</span>
+                        <span className="text-base font-bold text-amber-300 tabular-nums">
+                          {formatInrCompact(emiMetrics.stampDutyEst)}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block mt-0.5">
+                          ~6.6% Karnataka benchmark
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-slate-950 border border-slate-800 p-3">
+                        <span className="text-slate-400 flex items-center gap-1">
+                          <TrendingUp className="w-3.5 h-3.5 text-sky-400" />
+                          <span>5-Yr Projected Value</span>
+                        </span>
+                        <span className="text-base font-bold text-sky-300 tabular-nums">
+                          {formatInrCompact(emiMetrics.fiveYearValue)}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block mt-0.5">
+                          At 8.5% South India corridor CAGR
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-slate-950 border border-slate-800 p-3">
+                        <span className="text-slate-400 block">Est. Monthly Rental</span>
+                        <span className="text-base font-bold text-white tabular-nums">
+                          ₹{emiMetrics.monthlyRentalEst.toLocaleString('en-IN')}/mo
+                        </span>
+                        <span className="text-[11px] text-slate-500 block mt-0.5 tabular-nums">
+                          Total Interest: {formatInrCompact(emiMetrics.totalInterest)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="p-4 border-t border-slate-800 space-y-3 bg-slate-950/60">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => toggleLike(detailPost.id)}
@@ -3902,6 +4309,18 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                     >
                       <Share2 className="w-4 h-4" />
                       <span>{copiedId === detailPost.id ? 'Copied' : 'Share'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(detailPost.id)}
+                      className={`flex items-center gap-1 text-xs font-medium ${
+                        compareIds.includes(detailPost.id)
+                          ? 'text-emerald-300'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      <Scale className="w-4 h-4" />
+                      <span>{compareIds.includes(detailPost.id) ? 'Comparing' : 'Compare'}</span>
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
@@ -4227,7 +4646,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   required
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="+91 98450 00000"
+                  placeholder="+91 94489 49831"
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
@@ -4401,12 +4820,42 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                       required
                       value={inquiryPhone}
                       onChange={(e) => setInquiryPhone(e.target.value)}
-                      placeholder="+91 98450 12345"
+                      placeholder="+91 94489 49831"
                       className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-xs text-slate-300 mb-1">
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 text-sky-400" />
+                          <span>Preferred Date</span>
+                        </span>
+                      </label>
+                      <input
+                        type="date"
+                        value={visitDate}
+                        onChange={(e) => setVisitDate(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-300 mb-1">Consultation / Visit Slot</label>
+                      <select
+                        value={visitSlot}
+                        onChange={(e) => setVisitSlot(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+                      >
+                        <option value="Weekend Morning (10 AM – 1 PM)">Weekend Morning (10 AM – 1 PM)</option>
+                        <option value="Weekday Afternoon (2 PM – 5 PM)">Weekday Afternoon (2 PM – 5 PM)</option>
+                        <option value="Evening Site Slot (5 PM – 7 PM)">Evening Site Slot (5 PM – 7 PM)</option>
+                        <option value="360° Live Video Walkthrough">360° Live Video Walkthrough</option>
+                        <option value="BOQ & Rate Card Quote Only">BOQ &amp; Rate Card Quote Only</option>
+                      </select>
+                    </div>
+                  </div>
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Requirement / Visit Date</label>
+                    <label className="block text-xs text-slate-300 mb-1">Requirement / Notes</label>
                     <textarea
                       rows={2}
                       value={inquiryNote}
@@ -4416,7 +4865,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   </div>
                   <div className="flex items-center gap-2 pt-1">
                     <a
-                      href={whatsappInquiryUrl(inquiryPost)}
+                      href={whatsappInquiryUrl(inquiryPost, true)}
                       target="_blank"
                       rel="noreferrer"
                       className="px-3.5 py-2 rounded-lg border border-slate-700 hover:border-emerald-500 text-xs font-semibold text-emerald-300 whitespace-nowrap"
@@ -4427,7 +4876,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                       type="submit"
                       className="flex-1 py-2 px-4 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold"
                     >
-                      Send Inquiry
+                      Book &amp; Send Inquiry
                     </button>
                   </div>
                 </>
@@ -4521,6 +4970,263 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   </div>
                 ))
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* FLOATING COMPARE DOCK (UP TO 3 SHOWCASES)                             */}
+      {/* ===================================================================== */}
+      <AnimatePresence>
+        {comparePosts.length > 0 && !isCompareOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl px-4 py-2.5 shadow-2xl flex items-center justify-between gap-3 flex-wrap"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Scale className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-1.5 overflow-x-auto">
+                {comparePosts.map((cp) => (
+                  <div
+                    key={`dock-${cp.id}`}
+                    className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 max-w-[165px]"
+                  >
+                    <img
+                      src={cp.thumbnailUrl || cp.url}
+                      alt={cp.title}
+                      referrerPolicy="no-referrer"
+                      className="w-5 h-5 rounded object-cover shrink-0"
+                    />
+                    <span className="truncate">{cp.title}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(cp.id)}
+                      aria-label={`Remove ${cp.title} from compare`}
+                      className="text-slate-500 hover:text-rose-400 shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 ml-auto">
+              <button
+                type="button"
+                onClick={() => setCompareIds([])}
+                className="text-xs text-slate-400 hover:text-white px-2 py-1"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCompareOpen(true)}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition whitespace-nowrap tabular-nums"
+              >
+                Compare ({comparePosts.length}/3)
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ===================================================================== */}
+      {/* MODAL 6: SIDE-BY-SIDE PROPERTY & PARTNER COMPARISON MATRIX            */}
+      {/* ===================================================================== */}
+      {isCompareOpen && comparePosts.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4"
+          onClick={() => setIsCompareOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+          >
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
+                  <Scale className="w-3.5 h-3.5" />
+                  <span>REALSTATE MEDIA · SIDE-BY-SIDE COMPARE MATRIX</span>
+                </p>
+                <h3 className="text-base font-bold text-white">
+                  Comparing {comparePosts.length} Showcases
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareIds([]);
+                    setIsCompareOpen(false);
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:text-white"
+                >
+                  Clear All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCompareOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-auto p-5">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800">
+                    <th className="py-3 pr-4 text-slate-400 font-semibold w-40 align-top">
+                      Parameter
+                    </th>
+                    {comparePosts.map((cp) => (
+                      <th key={`cmp-head-${cp.id}`} className="py-3 px-3 min-w-[220px] align-top">
+                        <div className="space-y-2">
+                          <div className="relative aspect-[16/10] rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
+                            <img
+                              src={cp.thumbnailUrl || cp.url}
+                              alt={cp.title}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleCompare(cp.id);
+                                if (comparePosts.length <= 1) setIsCompareOpen(false);
+                              }}
+                              aria-label="Remove item"
+                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-950/85 text-slate-300 hover:text-rose-400 flex items-center justify-center border border-slate-700"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <p className="text-sm font-bold text-white leading-snug">{cp.title}</p>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Partner / Firm</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-firm-${cp.id}`} className="py-2.5 px-3 text-slate-200 font-semibold">
+                        {cp.posterName}
+                        <span className={`block text-[11px] font-medium ${ROLE_DIRECTORY[cp.posterRole].accentText}`}>
+                          {ROLE_DIRECTORY[cp.posterRole].label}
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Rate / Budget</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-price-${cp.id}`} className="py-2.5 px-3 text-amber-300 font-bold text-sm tabular-nums">
+                        {cp.priceLabel}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Area / Scale</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-area-${cp.id}`} className="py-2.5 px-3 text-slate-200 tabular-nums">
+                        {cp.areaSpec}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Scope / Config</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-bhk-${cp.id}`} className="py-2.5 px-3 text-slate-200">
+                        {cp.bhkOrType}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Location</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-loc-${cp.id}`} className="py-2.5 px-3 text-slate-300">
+                        {cp.location}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Specification</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-spec-${cp.id}`} className="py-2.5 px-3 text-slate-300">
+                        {cp.facing}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Readiness</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-status-${cp.id}`} className="py-2.5 px-3 text-slate-300">
+                        {cp.possessionStatus}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Reach &amp; Likes</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-reach-${cp.id}`} className="py-2.5 px-3 text-slate-300 tabular-nums">
+                        {(cp.viewsCount || 0).toLocaleString()} views · {(cp.likesCount || 0).toLocaleString()} likes
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-slate-400 font-medium">Direct Phone</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-phone-${cp.id}`} className="py-2.5 px-3 tabular-nums">
+                        <a
+                          href={`tel:${cp.posterPhone.replace(/\s+/g, '')}`}
+                          className="inline-flex items-center gap-1 text-emerald-300 font-semibold hover:underline"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>{cp.posterPhone}</span>
+                        </a>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 text-slate-400 font-medium">Quick Actions</td>
+                    {comparePosts.map((cp) => (
+                      <td key={`cmp-act-${cp.id}`} className="py-3 px-3">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCompareOpen(false);
+                              handleOpenPostOnDirectoryMap(cp);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-700 hover:border-sky-500 text-sky-300 font-medium inline-flex items-center gap-1"
+                          >
+                            <MapIcon className="w-3.5 h-3.5" />
+                            <span>Map</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCompareOpen(false);
+                              handleOpenPostInquiry(cp);
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold"
+                          >
+                            Inquire
+                          </button>
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

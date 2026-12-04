@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   FolderPlus,
   Sparkles,
@@ -310,6 +311,51 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     });
   };
 
+  const handleCycleMilestoneStatus = (milestoneId: string) => {
+    const currentMilestones = activeProject.milestones || [];
+    const target = currentMilestones.find((m) => m.id === milestoneId);
+    if (!target) return;
+
+    const nextStatusMap: Record<
+      'upcoming' | 'in_progress' | 'completed' | 'delayed',
+      { status: 'upcoming' | 'in_progress' | 'completed' | 'delayed'; progressPercent: number }
+    > = {
+      upcoming: { status: 'in_progress', progressPercent: Math.max(target.progressPercent || 0, 50) },
+      delayed: { status: 'in_progress', progressPercent: Math.max(target.progressPercent || 0, 65) },
+      in_progress: { status: 'completed', progressPercent: 100 },
+      completed: { status: 'upcoming', progressPercent: 0 },
+    };
+
+    const next = nextStatusMap[target.status] || { status: 'in_progress', progressPercent: 50 };
+    const updatedMilestones = currentMilestones.map((ms) =>
+      ms.id === milestoneId
+        ? {
+            ...ms,
+            status: next.status,
+            progressPercent: next.progressPercent,
+            isClientSignedOff: next.status === 'completed',
+          }
+        : ms
+    );
+
+    onUpdateProject({
+      ...activeProject,
+      milestones: updatedMilestones,
+      updatedAt: new Date().toISOString(),
+      auditLogs: [
+        {
+          id: `log-ms-${Date.now()}`,
+          projectId: activeProject.id,
+          actor: 'Project Workspace',
+          action: 'Milestone Status Updated',
+          details: `Stage ${target.stageNumber} (${target.title}) updated to "${next.status.replace('_', ' ')}" (${next.progressPercent}%)`,
+          timestamp: new Date().toISOString(),
+        },
+        ...(activeProject.auditLogs || []),
+      ],
+    });
+  };
+
   const handleDraftProjectBriefWithAi = async (mode: 'create' | 'edit') => {
     setIsDraftingBrief(true);
     try {
@@ -587,14 +633,32 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         </div>
 
         {/* Interactive Project Phase Pipeline Bar */}
-        <div className="pt-3 border-t border-slate-800/70">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className="pt-3 border-t border-slate-800/70 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-slate-400">
               Lifecycle Stage
             </span>
             <span className="text-[11px] font-mono text-slate-500">
               Contingency Reserve: <strong className="text-slate-200 tabular-nums">{activeProject.contingencyPercent ?? 10}%</strong>
             </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400"
+              initial={false}
+              animate={{
+                width: `${Math.round(
+                  ((Math.max(
+                    0,
+                    PROJECT_STATUS_STAGES.findIndex((s) => s.id === activeProject.status)
+                  ) +
+                    1) /
+                    PROJECT_STATUS_STAGES.length) *
+                    100
+                )}%`,
+              }}
+              transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+            />
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             {PROJECT_STATUS_STAGES.map((stage, idx) => {
@@ -623,6 +687,96 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             })}
           </div>
         </div>
+
+        {/* Framer Motion Milestone Progress Bars (Project Details) */}
+        {activeProject.milestones && activeProject.milestones.length > 0 && (() => {
+          const milestonesList = activeProject.milestones || [];
+          const overallPct = Math.round(
+            milestonesList.reduce((sum, m) => sum + (m.progressPercent || 0), 0) /
+              Math.max(1, milestonesList.length)
+          );
+          return (
+            <div className="pt-4 border-t border-slate-800/70 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-semibold text-white">Milestone Delivery Progress</span>
+                  <span className="text-slate-400 tabular-nums">
+                    {milestonesList.filter((m) => m.status === 'completed').length}/{milestonesList.length} stages completed
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="text-slate-400 hidden sm:inline">Click any stage status to update</span>
+                  <span className="font-mono font-bold text-emerald-400 tabular-nums">
+                    {overallPct}%
+                  </span>
+                </div>
+              </div>
+
+              <div className="h-2 w-full rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-sky-400 to-emerald-400"
+                  initial={false}
+                  animate={{ width: `${overallPct}%` }}
+                  transition={{ type: 'spring', stiffness: 110, damping: 18, mass: 0.9 }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {milestonesList.map((ms) => {
+                  const pct = Math.min(100, Math.max(0, ms.progressPercent || 0));
+                  const barColor =
+                    ms.status === 'completed'
+                      ? '#10b981'
+                      : ms.status === 'delayed'
+                      ? '#f43f5e'
+                      : ms.status === 'in_progress'
+                      ? '#fbbf24'
+                      : '#475569';
+                  return (
+                    <button
+                      key={ms.id}
+                      type="button"
+                      onClick={() => handleCycleMilestoneStatus(ms.id)}
+                      title="Click to cycle milestone status"
+                      className="text-left p-3 rounded-lg bg-slate-950/75 border border-slate-800/90 hover:border-slate-600 transition-colors space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-slate-400 font-medium tabular-nums">
+                          Stage 0{ms.stageNumber}
+                        </span>
+                        <span
+                          className={`capitalize font-semibold ${
+                            ms.status === 'completed'
+                              ? 'text-emerald-400'
+                              : ms.status === 'delayed'
+                              ? 'text-rose-400'
+                              : ms.status === 'in_progress'
+                              ? 'text-amber-300'
+                              : 'text-slate-400'
+                          }`}
+                        >
+                          {ms.status.replace('_', ' ')} · <span className="tabular-nums">{pct}%</span>
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-white truncate">{ms.title}</div>
+                      <div className="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
+                        <motion.div
+                          className="h-full rounded-full"
+                          initial={false}
+                          animate={{
+                            width: `${pct}%`,
+                            backgroundColor: barColor,
+                          }}
+                          transition={{ type: 'spring', stiffness: 120, damping: 19 }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 4-Column Project KPI Summary */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-slate-800/80">
@@ -1734,6 +1888,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
       {/* Tab: Project Audit Log & Documents */}
       {activeTab === 'audit_files' && (
+        <div className="space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Documents Repository */}
           <section className="lg:col-span-5 rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-4">
@@ -1848,6 +2003,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               </div>
             )}
           </section>
+        </div>
         </div>
       )}
 

@@ -47,6 +47,20 @@ const LOCATION_CENTROIDS: Array<{ match: string; coords: LatLngPoint }> = [
   { match: 'brookefield', coords: { lat: 12.9662, lng: 77.7171 } },
   { match: 'jayamahal', coords: { lat: 13.0005, lng: 77.5956 } },
   { match: 'residency road', coords: { lat: 12.9718, lng: 77.6048 } },
+  { match: 'sanjay nagar', coords: { lat: 13.0345, lng: 77.5772 } },
+  { match: 'vidyaranyapura', coords: { lat: 13.0774, lng: 77.5594 } },
+  { match: 'vasanth nagar', coords: { lat: 12.9927, lng: 77.5867 } },
+  { match: 'shankarapuram', coords: { lat: 12.9504, lng: 77.5707 } },
+  { match: 'basavanagudi', coords: { lat: 12.9406, lng: 77.5738 } },
+  { match: 'brunton road', coords: { lat: 12.9718, lng: 77.6144 } },
+  { match: 'ulsoor', coords: { lat: 12.9765, lng: 77.6203 } },
+  { match: 'ashok nagar', coords: { lat: 12.9688, lng: 77.6064 } },
+  { match: 'infantry road', coords: { lat: 12.9799, lng: 77.5994 } },
+  { match: 'cubbon road', coords: { lat: 12.9788, lng: 77.6031 } },
+  { match: 'tasker town', coords: { lat: 12.9826, lng: 77.6034 } },
+  { match: 'race course road', coords: { lat: 12.9822, lng: 77.5812 } },
+  { match: 'm.g. road', coords: { lat: 12.9746, lng: 77.6096 } },
+  { match: 'mg road', coords: { lat: 12.9746, lng: 77.6096 } },
 
   // South India Major Hubs
   { match: 'mysore', coords: { lat: 12.2958, lng: 76.6394 } },
@@ -58,6 +72,8 @@ const LOCATION_CENTROIDS: Array<{ match: string; coords: LatLngPoint }> = [
   { match: 'udupi', coords: { lat: 13.3409, lng: 74.7421 } },
   { match: 'ballari', coords: { lat: 15.1394, lng: 76.9214 } },
 
+  { match: 'besant nagar', coords: { lat: 13.0003, lng: 80.2667 } },
+  { match: 'thiruvanmiyur', coords: { lat: 12.9866, lng: 80.2588 } },
   { match: 'chennai', coords: { lat: 13.0827, lng: 80.2707 } },
   { match: 'coimbatore', coords: { lat: 11.0168, lng: 76.9558 } },
   { match: 'madurai', coords: { lat: 9.9252, lng: 78.1198 } },
@@ -67,6 +83,7 @@ const LOCATION_CENTROIDS: Array<{ match: string; coords: LatLngPoint }> = [
   { match: 'erode', coords: { lat: 11.341, lng: 77.7172 } },
   { match: 'puducherry', coords: { lat: 11.9416, lng: 79.8083 } },
 
+  { match: 'banjara hills', coords: { lat: 17.4193, lng: 78.4487 } },
   { match: 'hyderabad', coords: { lat: 17.385, lng: 78.4867 } },
   { match: 'nacharam', coords: { lat: 17.4326, lng: 78.5546 } },
   { match: 'madhapur', coords: { lat: 17.4486, lng: 78.3908 } },

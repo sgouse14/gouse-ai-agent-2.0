@@ -43,6 +43,15 @@ import {
   generateMediaAdKit,
 } from './server/apiService';
 import { runSuperAgentOrchestration } from './server/superAgentService';
+import { runClaritySearchEngine } from './server/claritySearchService.ts';
+import {
+  getBackendEnginesStatusSnapshot,
+  runDualCyberQuantumSweep,
+  runGousiyaPlanCyberAudit,
+  runQuantumCyberClarity,
+  type QuantumProbePreset,
+} from './server/quantumCyberEngine.ts';
+import { gousiyaFullProtectionEngine } from './server/gousiyaFullProtectionEngine.ts';
 import { voiceSessionManager, type VoiceSessionStatus } from './server/voiceSessionManager.ts';
 
 function createSecurityDevSubApp() {
@@ -562,6 +571,154 @@ function apiMiddlewarePlugin() {
             }
             const data = await searchProfessionalsWithGoogle(params);
             return sendJson(res, data);
+          }
+
+          if (url === '/api/backend/engines-status' && req.method === 'GET') {
+            return sendJson(res, getBackendEnginesStatusSnapshot());
+          }
+
+          if (url === '/api/search/clarity' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            try {
+              const result = await runClaritySearchEngine(body || {});
+              return sendJson(res, result);
+            } catch (err: any) {
+              const statusCode = Number(err?.statusCode) || 502;
+              return sendJson(
+                res,
+                { error: err?.message || 'Clarity Search Engine request failed.' },
+                statusCode,
+              );
+            }
+          }
+
+          if (url === '/api/cyber/quantum-sweep' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const allowedPresets = new Set<QuantumProbePreset>([
+              'none',
+              'sqli',
+              'xss',
+              'ssrf',
+              'prompt_injection',
+              'path_traversal',
+              'pdf_exploit',
+              'clean_sample',
+            ]);
+            const rawPreset = typeof body?.probePreset === 'string' ? body.probePreset.trim() : 'none';
+            const probePreset: QuantumProbePreset = allowedPresets.has(rawPreset as QuantumProbePreset)
+              ? (rawPreset as QuantumProbePreset)
+              : 'none';
+            const sandboxProbeHex =
+              typeof body?.sandboxProbeHex === 'string' &&
+              /^[0-9a-fA-F]{2,8192}$/.test(body.sandboxProbeHex.trim())
+                ? body.sandboxProbeHex.trim()
+                : undefined;
+            const runStressBenchmark = body?.runStressBenchmark === true;
+            try {
+              const report = await runDualCyberQuantumSweep({
+                probePreset,
+                sandboxProbeHex,
+                runStressBenchmark,
+              });
+              return sendJson(res, report);
+            } catch (err: any) {
+              return sendJson(res, { error: err?.message || 'Dual-Cyber Quantum Sweep failed.' }, 400);
+            }
+          }
+
+          if (url === '/api/cyber/quantum-clarity' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const allowedPresets = new Set<QuantumProbePreset>([
+              'none',
+              'sqli',
+              'xss',
+              'ssrf',
+              'prompt_injection',
+              'path_traversal',
+              'pdf_exploit',
+              'clean_sample',
+            ]);
+            const rawPreset = typeof body?.probePreset === 'string' ? body.probePreset.trim() : 'none';
+            const probePreset: QuantumProbePreset = allowedPresets.has(rawPreset as QuantumProbePreset)
+              ? (rawPreset as QuantumProbePreset)
+              : 'none';
+            const query = typeof body?.query === 'string' ? body.query.trim().slice(0, 600) : '';
+            try {
+              const clarity = await runQuantumCyberClarity({ query, probePreset });
+              return sendJson(res, clarity);
+            } catch (err: any) {
+              const statusCode = Number(err?.statusCode) || 502;
+              return sendJson(
+                res,
+                { error: err?.message || 'Quantum Cyber AI Clarity failed.' },
+                statusCode,
+              );
+            }
+          }
+
+          if (url === '/api/cyber/gousiya/plan-ledger' && req.method === 'GET') {
+            return sendJson(res, gousiyaFullProtectionEngine.getPlanProtectionLedger());
+          }
+
+          if (url === '/api/cyber/gousiya/plan-seal' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const planName = typeof body?.planName === 'string' ? body.planName.trim() : '';
+            if (!planName) {
+              return sendJson(res, { error: 'planName is required to seal the architectural plan.' }, 400);
+            }
+            try {
+              const report = await runGousiyaPlanCyberAudit({
+                planId: typeof body?.planId === 'string' ? body.planId : `plan-${Date.now()}`,
+                planName,
+                projectType: typeof body?.projectType === 'string' ? body.projectType : undefined,
+                location: typeof body?.location === 'string' ? body.location : undefined,
+                floorsCount: typeof body?.floorsCount === 'number' ? body.floorsCount : undefined,
+                totalBuiltUpAreaSqFt:
+                  typeof body?.totalBuiltUpAreaSqFt === 'number' ? body.totalBuiltUpAreaSqFt : undefined,
+                milestoneCount: typeof body?.milestoneCount === 'number' ? body.milestoneCount : undefined,
+                cadFileName: typeof body?.cadFileName === 'string' ? body.cadFileName : undefined,
+                contingencyPercent:
+                  typeof body?.contingencyPercent === 'number' ? body.contingencyPercent : undefined,
+                planNotes: typeof body?.planNotes === 'string' ? body.planNotes : undefined,
+              });
+              return sendJson(res, report);
+            } catch (err: any) {
+              return sendJson(res, { error: err?.message || 'Gousiya Plan Seal failed.' }, 400);
+            }
+          }
+
+          if (url === '/api/cyber/gousiya/plan-verify' && req.method === 'POST') {
+            const body = await getRequestBody(req);
+            const planName = typeof body?.planName === 'string' ? body.planName.trim() : '';
+            const expectedSha3Digest =
+              typeof body?.expectedSha3Digest === 'string' ? body.expectedSha3Digest.trim() : '';
+            if (!planName || !expectedSha3Digest) {
+              return sendJson(
+                res,
+                { error: 'planName and expectedSha3Digest are required for plan integrity verification.' },
+                400,
+              );
+            }
+            try {
+              const report = await runGousiyaPlanCyberAudit({
+                planId: typeof body?.planId === 'string' ? body.planId : `plan-${Date.now()}`,
+                planName,
+                projectType: typeof body?.projectType === 'string' ? body.projectType : undefined,
+                location: typeof body?.location === 'string' ? body.location : undefined,
+                floorsCount: typeof body?.floorsCount === 'number' ? body.floorsCount : undefined,
+                totalBuiltUpAreaSqFt:
+                  typeof body?.totalBuiltUpAreaSqFt === 'number' ? body.totalBuiltUpAreaSqFt : undefined,
+                milestoneCount: typeof body?.milestoneCount === 'number' ? body.milestoneCount : undefined,
+                cadFileName: typeof body?.cadFileName === 'string' ? body.cadFileName : undefined,
+                contingencyPercent:
+                  typeof body?.contingencyPercent === 'number' ? body.contingencyPercent : undefined,
+                planNotes: typeof body?.planNotes === 'string' ? body.planNotes : undefined,
+                expectedSha3Digest,
+              });
+              return sendJson(res, report);
+            } catch (err: any) {
+              return sendJson(res, { error: err?.message || 'Gousiya Plan Verification failed.' }, 400);
+            }
           }
 
           if (url === '/api/materials/live-prices') {

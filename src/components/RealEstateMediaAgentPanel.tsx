@@ -181,7 +181,7 @@ export const RealEstateMediaAgentPanel: React.FC<RealEstateMediaAgentPanelProps>
       posterHandle:
         agentFocus === 'real_estate' ? 'realstate_media_blr' : 'realstate_design_blr',
       posterAvatar: agentFocus === 'real_estate' ? AVATARS.principal : AVATARS.seniorArchitect,
-      posterPhone: agentFocus === 'real_estate' ? '+91 80 4092 3110' : '+91 94489 49831',
+      posterPhone: agentFocus === 'real_estate' ? '+91 80 2559 1080' : '+91 94489 49831',
       title: draft.headline,
       caption: draft.summary,
       url: PROJECT_MEDIA.duskVillaCampaign,

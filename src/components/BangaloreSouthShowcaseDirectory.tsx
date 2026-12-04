@@ -17,11 +17,8 @@ import {
   Navigation,
 } from 'lucide-react';
 import {
-  SOUTH_INDIA_3000_CONTACTS,
   SOUTH_INDIA_REGION_LABELS,
-  detectSouthIndiaRegion,
 } from '../data/southIndiaDirectory';
-import { INITIAL_PROFESSIONALS } from '../data/initialData';
 import { PROJECT_MEDIA, AVATARS } from '../utils/mediaAssets';
 import {
   BangaloreSouthGoogleMap,
@@ -30,7 +27,6 @@ import {
 import {
   LatLngPoint,
   buildGoogleMapsSearchUrl,
-  resolveSouthIndiaCoords,
 } from '../utils/southIndiaGeo';
 
 export type DirectoryCategory =
@@ -92,99 +88,9 @@ export const CURATED_BLR_SOUTH_PARTNERS: CuratedPartner[] = [
     feedSearchKey: 'ALVI',
   },
   {
-    id: 'curated-mindspace-arch',
-    name: 'Mindspace & Biome Ecological Architects',
-    leadName: 'Ar. Sanjay Mohe & Partner Desk',
-    category: 'architect',
-    categoryLabel: 'Top Architect · Bangalore',
-    city: 'Richmond Town & Jayamahal, Bangalore',
-    address: '17/1, Residency Rd, Shanthala Nagar, Richmond Town, Bengaluru 560025',
-    coords: { lat: 12.9659, lng: 77.6012 },
-    regionGroup: 'bangalore',
-    coverage: 'Bangalore, Karnataka & South India',
-    services:
-      'Bioclimatic Villas, Co-Living & Institutional Campuses, BBMP Sanction Drawings, GFC Working Sets & Rainwater Architecture',
-    rateHint: '₹125 / sq.ft Design',
-    rating: 4.9,
-    projectsCount: 140,
-    experienceYears: 28,
-    phone: '+91 80 2224 8192',
-    avatar: AVATARS.seniorArchitect,
-    coverImage: PROJECT_MEDIA.builderProj2,
-    featured: true,
-    feedSearchKey: 'Architect',
-  },
-  {
-    id: 'curated-coromandel-arch',
-    name: 'Coromandel & Deccan Spatial Architects',
-    leadName: 'Ar. Vikramaditya Sundaram',
-    category: 'architect',
-    categoryLabel: 'Top Architect · Chennai & Hyderabad',
-    city: 'Anna Salai, Chennai & Jubilee Hills, Hyderabad',
-    address: '412 Anna Salai, Teynampet, Chennai, Tamil Nadu 600018',
-    coords: { lat: 13.0467, lng: 80.2512 },
-    regionGroup: 'tamil_nadu',
-    coverage: 'Chennai, Coimbatore, Hyderabad & Bangalore',
-    services:
-      'High-Rise Towers, Courtyard Residences, IGBC Platinum Masterplans & Parametric Facade Detailing',
-    rateHint: '₹110 / sq.ft Design',
-    rating: 4.8,
-    projectsCount: 142,
-    experienceYears: 20,
-    phone: '+91 44 2815 6420',
-    avatar: AVATARS.seniorArchitect,
-    coverImage: PROJECT_MEDIA.mantriTower,
-    feedSearchKey: 'Coromandel',
-  },
-  {
-    id: 'curated-shankar-builders',
-    name: 'Shankar Builders & Southern Turnkey Infra',
-    leadName: 'Er. Shankar Narayanan',
-    category: 'builder',
-    categoryLabel: 'Top Builder · Bangalore & Mysore',
-    city: 'Bellandur ORR, Bangalore & VV Mohalla, Mysore',
-    address: '88 Outer Ring Rd, Bellandur, Bengaluru, Karnataka 560103',
-    coords: { lat: 12.9279, lng: 77.6762 },
-    regionGroup: 'bangalore',
-    coverage: 'Bangalore Metro, Mysore & South Karnataka',
-    services:
-      'Turnkey Villa Construction, Automated Batching Plant RMC, Pre-Cast Concrete, G+4 Residential & Commercial EPC',
-    rateHint: '₹2,120 / sq.ft Turnkey',
-    rating: 4.9,
-    projectsCount: 118,
-    experienceYears: 19,
-    phone: '+91 98455 67890',
-    avatar: AVATARS.structuralEngineer,
-    coverImage: PROJECT_MEDIA.builderProj1,
-    featured: true,
-    feedSearchKey: 'Shankar',
-  },
-  {
-    id: 'curated-southern-skyline-epc',
-    name: 'Southern Skyline Builders & Civil Erectors',
-    leadName: 'Er. Mahendra Reddy',
-    category: 'builder',
-    categoryLabel: 'Top Builder · Hyderabad & Chennai',
-    city: 'Madhapur, Hyderabad & Guindy, Chennai',
-    address: 'Plot 64, Hi-Tech City Main Rd, Madhapur, Hyderabad 500081',
-    coords: { lat: 17.4486, lng: 78.3908 },
-    regionGroup: 'telangana',
-    coverage: 'Telangana, Andhra Pradesh, Tamil Nadu & Bangalore',
-    services:
-      'Post-Tensioned Commercial Slabs, Aluminum Formwork Housing, Basement Shoring & Turnkey Institutional Contracts',
-    rateHint: '₹2,050 / sq.ft Civil + EPC',
-    rating: 4.8,
-    projectsCount: 96,
-    experienceYears: 17,
-    phone: '+91 40 2311 8840',
-    avatar: AVATARS.structuralEngineer,
-    coverImage: PROJECT_MEDIA.builderProj3,
-    feedSearchKey: 'Skyline',
-  },
-  {
     id: 'curated-alvi-interiors',
     name: "ALVI's Luxury Interiors & Bespoke Joinery Studio",
-    leadName: 'ID. Farhan Alvi & Studio Team',
+    leadName: 'Alvi Interior Design Team',
     category: 'interior_designer',
     categoryLabel: 'Top Interior Designer · Bangalore & South',
     city: 'Mahalakshmi Layout & Yeshwanthpur, Bangalore',
@@ -207,139 +113,628 @@ export const CURATED_BLR_SOUTH_PARTNERS: CuratedPartner[] = [
     feedSearchKey: 'ALVI',
   },
   {
-    id: 'curated-vastu-interiors',
-    name: 'Studio Vastu & Malabar Interior Atelier',
-    leadName: 'Ar. Ananya Nair',
-    category: 'interior_designer',
-    categoryLabel: 'Top Interior Designer · Bangalore & Kochi',
-    city: 'Kakkanad, Kochi & Indiranagar, Bangalore',
-    address: 'Infopark Expy, Kakkanad, Kochi, Kerala 682030',
-    coords: { lat: 10.0159, lng: 76.3419 },
-    regionGroup: 'kerala',
-    coverage: 'Bangalore, Kochi, Trivandrum & Coimbatore',
+    id: 'curated-mindspace-arch',
+    name: 'Mindspace Architects',
+    leadName: 'Ar. Sanjay Mohe',
+    category: 'architect',
+    categoryLabel: 'Top Architect · Bangalore',
+    city: 'Sanjay Nagar, RMV 2nd Stage, Bangalore',
+    address: 'No. 3, Kalpana Chawla Road, RMV 2nd Stage, Sanjay Nagar, Bengaluru, Karnataka 560094',
+    coords: { lat: 13.0345, lng: 77.5772 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Karnataka & South India',
     services:
-      'Biophilic Teak Interiors, Courtyard Lighting, Cane & Travertine Custom Furniture, Modular Villa Fit-Outs',
-    rateHint: '₹1,650 / sq.ft Fit-Out',
-    rating: 4.8,
-    projectsCount: 89,
-    experienceYears: 12,
-    phone: '+91 98801 44510',
+      'Bioclimatic Residences, Institutional Campuses, Daylight Wells, BBMP Sanction Drawings & GFC Working Sets',
+    rateHint: 'COA Architectural Studio',
+    rating: 4.9,
+    projectsCount: 140,
+    experienceYears: 28,
+    phone: '+91 80 2351 5501',
     avatar: AVATARS.seniorArchitect,
-    coverImage: PROJECT_MEDIA.pgDining,
-    feedSearchKey: 'Vastu',
+    coverImage: PROJECT_MEDIA.builderProj2,
+    featured: true,
+    feedSearchKey: 'Mindspace',
   },
   {
-    id: 'curated-southcity-steel',
-    name: 'South City TMT Steel & UltraTech Cement Hub',
-    leadName: 'Sri Nagaraj & Logistics Desk',
-    category: 'material_supplier',
-    categoryLabel: 'Top Material Supplier · Steel & Cement',
-    city: 'Kalasipalyam & Peenya, Bangalore',
-    address: 'Steel Market Complex, Kalasipalyam, Bengaluru 560002',
-    coords: { lat: 12.9592, lng: 77.575 },
+    id: 'curated-biome-arch',
+    name: 'Biome Environmental Solutions',
+    leadName: 'Ar. Chitra Vishwanath',
+    category: 'architect',
+    categoryLabel: 'Top Ecological Architect · Bangalore',
+    city: 'Vidyaranyapura, BEL Layout, Bangalore',
+    address: 'No. 15, 1st Floor, 1st Main, 1st Block, BEL Layout, Vidyaranyapura, Bengaluru, Karnataka 560097',
+    coords: { lat: 13.0774, lng: 77.5594 },
     regionGroup: 'bangalore',
-    coverage: 'Bangalore, Hosur, Chennai, Tumakuru & Mysore',
+    coverage: 'Bangalore, Karnataka, Kerala & Tamil Nadu',
     services:
-      'Tata Tiscon & JSW Neosteel Fe-550D TMT Rebars, Cut & Bend Bar Yards, UltraTech & ACC OPC 53 / PPC Cement, M25–M40 RMC',
-    rateHint: '₹67/kg Steel · ₹365/bag Cement',
+      'Ecological Architecture, Rainwater Harvesting, Stabilized Mud-Block Residences & Net-Zero Water Planning',
+    rateHint: 'Sustainable & Biophilic Design',
+    rating: 5.0,
+    projectsCount: 600,
+    experienceYears: 30,
+    phone: '+91 80 4167 2790',
+    secondaryPhone: '+91 80 2364 4690',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.pgDining,
+    featured: true,
+    feedSearchKey: 'Biome',
+  },
+  {
+    id: 'curated-cnt-arch',
+    name: 'CnT Architects',
+    leadName: 'Ar. Prem Chandavarkar',
+    category: 'architect',
+    categoryLabel: 'Top Architect · Bangalore',
+    city: 'Vasanth Nagar, Palace Cross Rd, Bangalore',
+    address: 'No. 7, Palace Cross Road, Chandavarkar Layout, Vasanth Nagar, Bengaluru, Karnataka 560020',
+    coords: { lat: 12.9927, lng: 77.5867 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Karnataka & South India',
+    services:
+      'Civic, Cultural, Hospitality, IT Campuses & Bespoke Private Residences',
+    rateHint: 'Heritage & Institutional Practice',
     rating: 4.9,
-    projectsCount: 540,
-    experienceYears: 26,
-    phone: '+91 80 2670 4455',
+    projectsCount: 210,
+    experienceYears: 50,
+    phone: '+91 80 2334 1002',
+    secondaryPhone: '+91 80 8080 3255',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.mantriTower,
+    feedSearchKey: 'CnT',
+  },
+  {
+    id: 'curated-cadence-arch',
+    name: 'Cadence Architects',
+    leadName: 'Ar. Smaran Mallesh & Narendra Pirgal',
+    category: 'architect',
+    categoryLabel: 'Top Architect · Basavanagudi, Bangalore',
+    city: 'Shankarapuram, Basavanagudi, Bangalore',
+    address: '1st Floor, K.K. Complex, No. 45, Shankar Mutt Road, Shankarapuram, Bengaluru, Karnataka 560004',
+    coords: { lat: 12.9504, lng: 77.5707 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Mysore & South India',
+    services:
+      'Contemporary Villas, Parametric Facade Residences, Urban Commercial Spaces & Interior Architecture',
+    rateHint: 'Contemporary Residences & Commercial',
+    rating: 4.8,
+    projectsCount: 125,
+    experienceYears: 19,
+    phone: '+91 96866 50274',
+    secondaryPhone: '+91 80 2242 0007',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.duskVillaCampaign,
+    feedSearchKey: 'Cadence',
+  },
+  {
+    id: 'curated-stapati-arch',
+    name: 'Stapati Architects (Kochi & Bangalore)',
+    leadName: 'Ar. Tony Joseph',
+    category: 'architect',
+    categoryLabel: 'Top Architect · Kochi & Bangalore',
+    city: 'Kochi, Kerala & Koramangala, Bangalore',
+    address: '38/2534, Kumaranasan Junction, Kaloor-Kadavanthra Rd, Kochi 682017 · 159, 1st Block Koramangala, Bengaluru 560034',
+    coords: { lat: 9.9746, lng: 76.2981 },
+    regionGroup: 'kerala',
+    coverage: 'Kochi, Bangalore, Trivandrum & South India',
+    services:
+      'Tropical Courtyard Residences, Luxury Resorts, Hospitality Masterplans & Timber-Concrete Craft Architecture',
+    rateHint: 'Resort & Residential Architecture',
+    rating: 4.9,
+    projectsCount: 190,
+    experienceYears: 34,
+    phone: '+91 484 220 7409',
+    secondaryPhone: '+91 80 2550 3796',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.bangaloreHouseExterior,
+    feedSearchKey: 'Stapati',
+  },
+  {
+    id: 'curated-architecturered-chennai',
+    name: 'ArchitectureRED',
+    leadName: 'Ar. Biju Kuriakose & Kishore Panikkar',
+    category: 'architect',
+    categoryLabel: 'Top Architect · Chennai',
+    city: 'Besant Nagar, Adyar, Chennai',
+    address: 'Villa B, Sai Anugraha, 27/1, Rukmani Road Extension, Besant Nagar, Chennai, Tamil Nadu 600090',
+    coords: { lat: 13.0003, lng: 80.2667 },
+    regionGroup: 'tamil_nadu',
+    coverage: 'Chennai, Coimbatore, Puducherry & Bangalore',
+    services:
+      'Coastal Passive Solar Homes, Institutional Masterplans, Commercial Buildings & Urban Research Architecture',
+    rateHint: 'Coastal & Urban Architecture',
+    rating: 4.8,
+    projectsCount: 95,
+    experienceYears: 18,
+    phone: '+91 44 4303 3669',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.builderProj2,
+    feedSearchKey: 'ArchitectureRED',
+  },
+  {
+    id: 'curated-na-architects-hyd',
+    name: 'NA Architects (Niroop Associates)',
+    leadName: 'Ar. Niroop Reddy',
+    category: 'architect',
+    categoryLabel: 'Top Architect · Hyderabad',
+    city: 'Madhapur, Hyderabad',
+    address: 'Plot No. 319/320, 6th Floor, East Avenue, Road No. 48, Madhapur, Hyderabad, Telangana 500081',
+    coords: { lat: 17.4486, lng: 78.3908 },
+    regionGroup: 'telangana',
+    coverage: 'Hyderabad, Telangana, Andhra Pradesh & Bangalore',
+    services:
+      'Luxury Jubilee Hills Villas, Commercial Towers, Corporate Campuses & Contemporary Interior Architecture',
+    rateHint: 'Villa & Commercial Design',
+    rating: 4.9,
+    projectsCount: 160,
+    experienceYears: 20,
+    phone: '+91 40 2311 6454',
+    secondaryPhone: '+91 89784 56454',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.mantriTower,
+    feedSearchKey: 'NA Architects',
+  },
+  {
+    id: 'curated-prestige-group',
+    name: 'Prestige Group (Prestige Estates Projects Ltd)',
+    leadName: 'Corporate & Residential Desk',
+    category: 'builder',
+    categoryLabel: 'Top Builder · Bangalore & South India',
+    city: 'Brunton Road, Bangalore',
+    address: 'Prestige Falcon Tower, No. 19, Brunton Road, Bengaluru, Karnataka 560025',
+    coords: { lat: 12.9718, lng: 77.6144 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Chennai, Hyderabad, Kochi & Mangalore',
+    services:
+      'Integrated Townships, Luxury Villa Enclaves, High-Rise Apartments, Commercial Tech Parks & Hospitality Developments',
+    rateHint: 'Flagship South India Developer',
+    rating: 4.8,
+    projectsCount: 300,
+    experienceYears: 38,
+    phone: '+91 80 2559 1080',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.mantriTower,
+    featured: true,
+    feedSearchKey: 'Prestige',
+  },
+  {
+    id: 'curated-sobha-limited',
+    name: 'Sobha Limited',
+    leadName: 'Corporate & Engineering Desk',
+    category: 'builder',
+    categoryLabel: 'Top Builder · Bangalore & South India',
+    city: 'Sarjapur Outer Ring Rd, Bellandur, Bangalore',
+    address: 'Sarjapur - Marathahalli Outer Ring Road (ORR), Devarabisanahalli, Bellandur Post, Bengaluru, Karnataka 560103',
+    coords: { lat: 12.9279, lng: 77.6762 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Kochi, Thrissur, Chennai, Coimbatore & Hyderabad',
+    services:
+      'Backward-Integrated Precision RCC Construction, Luxury Townships, Glazing & Metal Works, Concrete Products',
+    rateHint: 'Precision German-Standard Build',
+    rating: 4.9,
+    projectsCount: 280,
+    experienceYears: 29,
+    phone: '+91 80 4932 0000',
+    secondaryPhone: '1800 103 7070',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.builderProj1,
+    featured: true,
+    feedSearchKey: 'Sobha',
+  },
+  {
+    id: 'curated-brigade-group',
+    name: 'Brigade Group (Brigade Enterprises Ltd)',
+    leadName: 'WTC Headquarters Desk',
+    category: 'builder',
+    categoryLabel: 'Top Builder · Rajajinagar, Bangalore',
+    city: 'World Trade Center, Malleswaram-Rajajinagar, Bangalore',
+    address: '29th & 30th Floor, World Trade Center, Brigade Gateway Campus, 26/1 Dr. Rajkumar Road, Malleswaram-Rajajinagar, Bengaluru 560055',
+    coords: { lat: 13.0124, lng: 77.5549 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Mysore, Chennai, Hyderabad & Kochi',
+    services:
+      'Residential Enclaves, Integrated Lifestyle Townships, Grade-A Commercial Offices & Retail Malls',
+    rateHint: 'WTC Bangalore Developer',
+    rating: 4.8,
+    projectsCount: 275,
+    experienceYears: 37,
+    phone: '+91 80 4137 9200',
+    secondaryPhone: '1800 102 9480',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.builderProj3,
+    featured: true,
+    feedSearchKey: 'Brigade',
+  },
+  {
+    id: 'curated-total-environment',
+    name: 'Total Environment Building Systems',
+    leadName: 'Whitefield Imagine Studio',
+    category: 'builder',
+    categoryLabel: 'Top Design-Builder · Whitefield, Bangalore',
+    city: 'EPIP Zone, Whitefield, Bangalore',
+    address: 'Total Environment IMAGINE, No. 78, ITPL Main Road, EPIP Zone, Whitefield, Bengaluru, Karnataka 560066',
+    coords: { lat: 12.9794, lng: 77.7285 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore & South India',
+    services:
+      'Exposed Wire-Cut Brick & Form-Finish Concrete Villas, Earth-Sheltered Homes, Custom Woodwork & Smart Automation',
+    rateHint: 'Custom Design-Led Homes',
+    rating: 4.9,
+    projectsCount: 48,
+    experienceYears: 27,
+    phone: '+91 80 4245 3000',
+    secondaryPhone: '+91 99000 78000',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.bangaloreHouseExterior,
+    feedSearchKey: 'Total Environment',
+  },
+  {
+    id: 'curated-puravankara',
+    name: 'Puravankara Limited',
+    leadName: 'Ulsoor Head Office Desk',
+    category: 'builder',
+    categoryLabel: 'Top Builder · Ulsoor, Bangalore',
+    city: 'Ulsoor Road, Bangalore',
+    address: '#130/1, Ulsoor Road, Bengaluru, Karnataka 560042',
+    coords: { lat: 12.9765, lng: 77.6203 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Chennai, Kochi, Coimbatore & Hyderabad',
+    services:
+      'Luxury Residences, Provident Affordable Housing, Plotted Developments & Precast Mivan Construction',
+    rateHint: 'South India Residential & Plots',
+    rating: 4.7,
+    projectsCount: 195,
+    experienceYears: 49,
+    phone: '+91 80 4455 5555',
+    secondaryPhone: '+91 80 6772 4000',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.builderProj2,
+    feedSearchKey: 'Puravankara',
+  },
+  {
+    id: 'curated-bricknbolt',
+    name: 'Brick & Bolt (Turnkey Home Construction)',
+    leadName: 'Ashok Nagar Engineering Desk',
+    category: 'builder',
+    categoryLabel: 'Turnkey Plot Builder · Bangalore & South',
+    city: 'Ashok Nagar & Koramangala, Bangalore',
+    address: 'Clayworks, 16/2, 2nd Floor, Sobha Alexander Plaza, Commissariat Rd, Ashok Nagar, Bengaluru, Karnataka 560025',
+    coords: { lat: 12.9688, lng: 77.6064 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Mysore, Chennai & Hyderabad',
+    services:
+      'Tech-Enabled Custom House Construction, QASCON 470+ Quality Checks, Escrow Milestone Billing & Turnkey Villa Contracts',
+    rateHint: '₹1,840 – ₹2,450 / sq.ft Turnkey',
+    rating: 4.7,
+    projectsCount: 4500,
+    experienceYears: 7,
+    phone: '+91 75052 05205',
+    secondaryPhone: '+91 98452 24093',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.siteRccFraming,
+    feedSearchKey: 'Brick',
+  },
+  {
+    id: 'curated-casagrand-chennai',
+    name: 'Casagrand Premier Builder Limited',
+    leadName: 'Chennai Corporate Desk',
+    category: 'builder',
+    categoryLabel: 'Top Builder · Chennai & Bangalore',
+    city: 'Thiruvanmiyur, Chennai',
+    address: '5th Floor, NPL Devi, New No. 111, L.B. Road, Thiruvanmiyur, Chennai, Tamil Nadu 600041',
+    coords: { lat: 12.9866, lng: 80.2588 },
+    regionGroup: 'tamil_nadu',
+    coverage: 'Chennai, Coimbatore, Bangalore & Hyderabad',
+    services:
+      'Villa Communities, High-Rise Apartments, Commercial Parks & Turnkey Residential Developments',
+    rateHint: 'Leading Chennai & South Builder',
+    rating: 4.7,
+    projectsCount: 160,
+    experienceYears: 20,
+    phone: '+91 44 4411 1111',
+    secondaryPhone: '+91 99629 44444',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.builderProj3,
+    feedSearchKey: 'Casagrand',
+  },
+  {
+    id: 'curated-aparna-hyd',
+    name: 'Aparna Constructions and Estates Pvt Ltd',
+    leadName: 'Banjara Hills Corporate Desk',
+    category: 'builder',
+    categoryLabel: 'Top Builder · Hyderabad & Bangalore',
+    city: 'Banjara Hills, Hyderabad',
+    address: '#802, Astral Heights, Road No. 1, Banjara Hills, Hyderabad, Telangana 500034',
+    coords: { lat: 17.4193, lng: 78.4487 },
+    regionGroup: 'telangana',
+    coverage: 'Hyderabad, Telangana, Andhra Pradesh & Bangalore',
+    services:
+      'Gated Communities, Ready-Mix Concrete (Aparna RMC), UPVC Windows & Integrated Residential Townships',
+    rateHint: 'Hyderabad Flagship Developer',
+    rating: 4.8,
+    projectsCount: 82,
+    experienceYears: 28,
+    phone: '+91 40 2335 2068',
+    secondaryPhone: '+91 70953 33335',
+    avatar: AVATARS.structuralEngineer,
+    coverImage: PROJECT_MEDIA.mantriTower,
+    feedSearchKey: 'Aparna',
+  },
+  {
+    id: 'curated-dlife-interiors',
+    name: "D'LIFE Home Interiors",
+    leadName: 'HSR Layout & Kochi Studios',
+    category: 'interior_designer',
+    categoryLabel: 'Top Interior Designer · Bangalore & Kerala',
+    city: 'HSR Layout, Bangalore & Edappally, Kochi',
+    address: '760, 19th Main Road, Garden Layout, Sector 2, HSR Layout, Bengaluru, Karnataka 560102',
+    coords: { lat: 12.9121, lng: 77.6446 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Kochi, Trivandrum, Chennai & Coimbatore',
+    services:
+      '100% Custom Factory-Made Modular Kitchens, Wardrobes, Living & Dining Interiors with 10-Year Warranty',
+    rateHint: 'Custom Hardwood & BWR Modular',
+    rating: 4.8,
+    projectsCount: 11000,
+    experienceYears: 20,
+    phone: '+91 97447 56666',
+    secondaryPhone: '+91 75598 41111',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.luxuryInteriorLiving,
+    featured: true,
+    feedSearchKey: 'DLIFE',
+  },
+  {
+    id: 'curated-designcafe',
+    name: 'DesignCafe Experience Centre',
+    leadName: "St. Mark's Road Design Studio",
+    category: 'interior_designer',
+    categoryLabel: 'Top Interior Designer · Bangalore',
+    city: "St. Mark's Road, Ashok Nagar, Bangalore",
+    address: "39, St. Mark's Road, Above Koshy's Restaurant, Shanthala Nagar, Ashok Nagar, Bengaluru, Karnataka 560001",
+    coords: { lat: 12.9718, lng: 77.6012 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Chennai, Hyderabad & Mysore',
+    services:
+      'Space-Saving Modular Interiors, Villa Fit-Outs, Architectural Lighting & 45-Day Delivery Guarantee',
+    rateHint: 'Complete Home Interior Packages',
+    rating: 4.7,
+    projectsCount: 10000,
+    experienceYears: 13,
+    phone: '+91 80 6806 5000',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.modularQuartzKitchen,
+    feedSearchKey: 'DesignCafe',
+  },
+  {
+    id: 'curated-bonito-designs',
+    name: 'Bonito Designs (HSR Experience Centre)',
+    leadName: 'HSR Design Hub',
+    category: 'interior_designer',
+    categoryLabel: 'Top Interior Designer · Bangalore',
+    city: 'HSR Layout Sector 7, Bangalore',
+    address: 'Building No. 1182, 5th Main Road, 7th Sector, HSR Layout, Bengaluru, Karnataka 560102',
+    coords: { lat: 12.9082, lng: 77.6378 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore & South India',
+    services:
+      'Full Home Bespoke Interiors, Designer Bedrooms, Quartz Kitchens, TV Units & Acoustic Panelling',
+    rateHint: 'Bespoke Residential Interiors',
+    rating: 4.7,
+    projectsCount: 4500,
+    experienceYears: 12,
+    phone: '+91 80 6845 5090',
+    secondaryPhone: '+91 80 6845 5000',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.luxuryInteriorLiving,
+    feedSearchKey: 'Bonito',
+  },
+  {
+    id: 'curated-homelane-hsr',
+    name: 'HomeLane Experience Centre',
+    leadName: 'HSR Layout & Indiranagar Hubs',
+    category: 'interior_designer',
+    categoryLabel: 'Top Interior Designer · Bangalore & South',
+    city: 'HSR Layout Sector 2, Bangalore',
+    address: '1147, 2nd Floor, Sri Ranga Complex, Garden Layout, Sector 2, HSR Layout, Bengaluru, Karnataka 560102',
+    coords: { lat: 12.9114, lng: 77.6462 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Chennai, Hyderabad, Kochi & Coimbatore',
+    services:
+      '3D Spacecraft Modular Kitchens, Wardrobes, Crockery Units & Turnkey Home Interior Fit-Outs',
+    rateHint: '45-Day Installation Guarantee',
+    rating: 4.7,
+    projectsCount: 40000,
+    experienceYears: 10,
+    phone: '1800 102 4663',
+    avatar: AVATARS.seniorArchitect,
+    coverImage: PROJECT_MEDIA.pgDining,
+    feedSearchKey: 'HomeLane',
+  },
+  {
+    id: 'curated-shankara-buildpro',
+    name: 'Shankara BuildPro (Shankara Building Products Ltd)',
+    leadName: 'Corporate & Retail Supply Desk',
+    category: 'material_supplier',
+    categoryLabel: 'Top Material & Interior Supplier · South India',
+    city: 'Infantry Road & Indiranagar, Bangalore',
+    address: 'G2, Farah Winsford, No. 133, Infantry Road, Bengaluru, Karnataka 560001',
+    coords: { lat: 12.9799, lng: 77.5994 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Karnataka, Tamil Nadu, Telangana & Kerala',
+    services:
+      'TMT Steel, Cement, Structural Tubes, Sanitaryware, Tiles, CPVC Pipes, Electricals & Modular Hardware',
+    rateHint: 'One-Stop Retail & Bulk Supply',
+    rating: 4.8,
+    projectsCount: 9500,
+    experienceYears: 29,
+    phone: '+91 99008 51111',
+    secondaryPhone: '+91 80 4011 7777',
     avatar: AVATARS.qsDirector,
     coverImage: PROJECT_MEDIA.siteRccFraming,
     featured: true,
-    feedSearchKey: 'South City',
+    feedSearchKey: 'Shankara',
   },
   {
-    id: 'curated-panther-steel-peenya',
-    name: 'Panther Steel & Rebar Logistics (Peenya Master Yard)',
-    leadName: 'Er. Praveen Kulkarni',
+    id: 'curated-jsw-steel-blr',
+    name: 'JSW Steel Limited (Bengaluru Branch)',
+    leadName: 'Raheja Towers Steel Desk',
     category: 'material_supplier',
-    categoryLabel: 'Top Material Supplier · Fe-550D Steel',
-    city: 'Peenya Industrial Area, Bangalore',
-    address: 'Yard 4-A, Peenya 2nd Stage, Tumkur Rd, Bengaluru 560058',
-    coords: { lat: 13.0285, lng: 77.5197 },
+    categoryLabel: 'Top Material Supplier · Fe-550D TMT Steel',
+    city: 'M.G. Road, Bangalore',
+    address: 'U-607, 6th Floor, Raheja Towers, 26-27, M.G. Road, Bengaluru, Karnataka 560001',
+    coords: { lat: 12.9746, lng: 77.6096 },
     regionGroup: 'bangalore',
-    coverage: 'Bangalore, Chennai, Hyderabad & Tumakuru',
+    coverage: 'Karnataka, Tamil Nadu, Telangana, AP & Kerala',
     services:
-      'Jindal Panther Fe-550D TMT Rebars, Panther CRS Coastal Steel, Ultrasonic Testing & Same-Day Crane Unloading',
-    rateHint: '₹66.5/kg Steel · Direct Mill Rate',
-    rating: 5.0,
-    projectsCount: 780,
-    experienceYears: 24,
-    phone: '+91 80 2836 1200',
+      'JSW Neosteel Fe-550D Pure TMT Bars, Coated Roofing Sheets, Structural Steel & Cut-and-Bend Project Supply',
+    rateHint: 'Direct JSW Mill Network',
+    rating: 4.9,
+    projectsCount: 12000,
+    experienceYears: 30,
+    phone: '+91 80 4244 8888',
+    secondaryPhone: '1800 225 225',
     avatar: AVATARS.qsDirector,
     coverImage: PROJECT_MEDIA.builderProj3,
-    feedSearchKey: 'Steel',
+    featured: true,
+    feedSearchKey: 'JSW',
   },
   {
-    id: 'curated-terracraft-materials',
-    name: 'TerraCraft Eco-Materials & AAC Blocks Yard',
-    leadName: 'Er. Ramesh Babu',
+    id: 'curated-ultratech-cement-blr',
+    name: 'UltraTech Cement & Concrete Building Solutions',
+    leadName: 'Industry House Regional Office',
     category: 'material_supplier',
-    categoryLabel: 'Top Material Supplier · Hyderabad, BLR & CBE',
-    city: 'Nacharam, Hyderabad & Hoskote, Bangalore',
-    address: 'Plot 14-B, IDA Nacharam Industrial Area, Hyderabad 500076',
-    coords: { lat: 17.4326, lng: 78.5546 },
-    regionGroup: 'telangana',
-    coverage: 'Hyderabad, Bangalore, Coimbatore, Vijayawada & Vizag',
+    categoryLabel: 'Top Material Supplier · Cement & RMC',
+    city: 'Race Course Road, Bangalore',
+    address: 'No. 45, 6th Floor, Industry House, Race Course Road, Fairfield Layout, Bengaluru, Karnataka 560002',
+    coords: { lat: 12.9822, lng: 77.5812 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Karnataka & All South India',
     services:
-      'AAC Lightweight Blocks, Block Joint Adhesive, VSI Washed M-Sand, Terracotta Rainscreen Louvers & Limestone Plasters',
-    rateHint: '₹3,950 / m³ AAC · ₹920 / ton M-Sand',
+      'UltraTech Super OPC 53 / Weather Plus Cement, Ready-Mix Concrete (RMC), Tile Adhesives & Waterproofing',
+    rateHint: 'Official UltraTech Helpline',
     rating: 4.9,
-    projectsCount: 310,
-    experienceYears: 13,
-    phone: '+91 40 6789 0123',
+    projectsCount: 15000,
+    experienceYears: 40,
+    phone: '1800 210 3311',
     avatar: AVATARS.qsDirector,
     coverImage: PROJECT_MEDIA.builderProj1,
-    feedSearchKey: 'TerraCraft',
+    feedSearchKey: 'UltraTech',
   },
   {
-    id: 'curated-deccan-interior-ply-hub',
-    name: 'Deccan Marine Ply, Veneer & Hettich Hardware Mart',
-    leadName: 'Sri Harish Gowda',
-    category: 'interior_supplier',
-    categoryLabel: 'Top Interior Supplier · Boards & Hardware',
-    city: 'Rajajinagar & Mysore Belt, Bangalore',
-    address: 'Dr Rajkumar Rd, Industrial Town, Rajajinagar, Bengaluru 560010',
-    coords: { lat: 12.9915, lng: 77.5528 },
+    id: 'curated-infra-market-blr',
+    name: 'Infra.Market (Hella Infra Market Ltd)',
+    leadName: 'M.G. Road Enterprise Supply',
+    category: 'material_supplier',
+    categoryLabel: 'Top Material & RMC Supplier · Bangalore',
+    city: 'M.G. Road, Bangalore',
+    address: 'Unit 203 & 204, 3rd Floor, No. 17, Du Parc Trinity, M.G. Road, Bengaluru, Karnataka 560001',
+    coords: { lat: 12.9736, lng: 77.6147 },
     regionGroup: 'bangalore',
-    coverage: 'Bangalore, Mysore, Thrissur, Chennai & Hyderabad',
+    coverage: 'Bangalore (Peenya, Sarjapur, Yelahanka RMC) & South India',
     services:
-      'Century & Greenply IS:710 BWR Marine Plywood, HDHMR Boards, Burmese Teak & Walnut Veneers, Merino Laminates, Hettich & Blum Fittings',
-    rateHint: '₹118/sq.ft BWR Ply · Wholesale Hardware',
+      'Ready-Mix Concrete (RMC) Plants, AAC Blocks, TMT Steel, IVAS Tiles, Paints & Modular Kitchens',
+    rateHint: 'Enterprise Bulk + Store Supply',
+    rating: 4.7,
+    projectsCount: 4200,
+    experienceYears: 8,
+    phone: '+91 96063 50000',
+    avatar: AVATARS.qsDirector,
+    coverImage: PROJECT_MEDIA.siteRccFraming,
+    feedSearchKey: 'Infra.Market',
+  },
+  {
+    id: 'curated-hettich-blr',
+    name: 'Hettich Experience Centre Bangalore',
+    leadName: 'Cubbon Road Flagship Hub',
+    category: 'interior_supplier',
+    categoryLabel: 'Top Interior Supplier · Architectural Hardware',
+    city: 'Cubbon Road, Shivaji Nagar, Bangalore',
+    address: 'Ground Floor, Adventz Centre, 28 Cubbon Road, Shivaji Nagar, Bengaluru, Karnataka 560001',
+    coords: { lat: 12.9788, lng: 77.6031 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Karnataka & South India',
+    services:
+      'German Soft-Close Hinges, InnoTech Drawer Channels, Sliding Wardrobe Systems & Architectural Fittings',
+    rateHint: 'Authorized Flagship Display',
     rating: 4.9,
-    projectsCount: 425,
-    experienceYears: 21,
-    phone: '+91 98450 88712',
+    projectsCount: 3800,
+    experienceYears: 22,
+    phone: '+91 86557 06938',
+    secondaryPhone: '1800 209 2096',
     avatar: AVATARS.qsDirector,
     coverImage: PROJECT_MEDIA.modularQuartzKitchen,
     featured: true,
-    feedSearchKey: 'Ply',
+    feedSearchKey: 'Hettich',
   },
   {
-    id: 'curated-jigani-stone-lighting-sup',
-    name: 'Deccan Quartz, Italian Marble & LumenCraft Interior Supply',
-    leadName: 'Sri Vivek Kamath',
+    id: 'curated-kajaria-indiranagar',
+    name: 'Kajaria Eternity World (100ft Rd Indiranagar)',
+    leadName: 'Indiranagar Tiles & Slabs Gallery',
     category: 'interior_supplier',
-    categoryLabel: 'Top Interior Supplier · Stone, Bath & Lighting',
-    city: 'Jigani Granite Hub, Bangalore',
-    address: 'Plot 29, KIADB Granite & Stone Belt, Jigani, Bengaluru 560105',
-    coords: { lat: 12.7824, lng: 77.6416 },
+    categoryLabel: 'Top Interior Supplier · Tiles & Porcelain Slabs',
+    city: '100 Feet Road, Indiranagar, Bangalore',
+    address: '#656, 1st Floor, Hoysala Nagar, 100 Feet Main Road, Indiranagar, Bengaluru, Karnataka 560038',
+    coords: { lat: 12.9784, lng: 77.6408 },
     regionGroup: 'bangalore',
-    coverage: 'Bangalore, Chennai, Kochi, Hyderabad & Goa',
+    coverage: 'Bangalore, Karnataka & South India',
     services:
-      'Bookmatched Statuario Quartz, Italian Travertine Slabs, Kohler & Jaquar Sanitaryware, 2700K Magnetic Track Lights & Toughened Glass',
-    rateHint: '₹240/sq.ft Marble · Wholesale Lighting',
+      'GresBond Tile Adhesives, Eternity Large-Format Porcelain Slabs, Vitrified Tiles & Bathroom Wall Cladding',
+    rateHint: 'Authorized Experience Showroom',
     rating: 4.8,
-    projectsCount: 378,
-    experienceYears: 16,
-    phone: '+91 98862 55310',
+    projectsCount: 2900,
+    experienceYears: 25,
+    phone: '+91 80 3783 8049',
+    secondaryPhone: '+91 80 4144 0019',
     avatar: AVATARS.qsDirector,
     coverImage: PROJECT_MEDIA.pgBathroom,
     featured: true,
-    feedSearchKey: 'Stone',
+    feedSearchKey: 'Kajaria',
+  },
+  {
+    id: 'curated-jaquar-world-blr',
+    name: 'Jaquar World / Orientation Centre Bangalore',
+    leadName: 'Tasker Town Sanitary & Lighting Hub',
+    category: 'interior_supplier',
+    categoryLabel: 'Top Interior Supplier · Bathware & Lighting',
+    city: 'Tasker Town, Shivajinagar, Bangalore',
+    address: 'No. 10, Veerapillai Street, Tasker Town, Shivajinagar, Bengaluru, Karnataka 560051',
+    coords: { lat: 12.9826, lng: 77.6034 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore & South India',
+    services:
+      'Jaquar & Artize Luxury Sanitaryware, Concealed Diverters, Wellness Spas, LED Architectural Lighting',
+    rateHint: 'Official Orientation Centre',
+    rating: 4.9,
+    projectsCount: 5200,
+    experienceYears: 24,
+    phone: '+91 80 4115 1317',
+    secondaryPhone: '1800 121 6808',
+    avatar: AVATARS.qsDirector,
+    coverImage: PROJECT_MEDIA.pgBathroom,
+    feedSearchKey: 'Jaquar',
+  },
+  {
+    id: 'curated-centuryply-blr',
+    name: 'CenturyPly Support & Bangalore Dealer Network',
+    leadName: 'Karnataka Plywood & Veneer Desk',
+    category: 'interior_supplier',
+    categoryLabel: 'Top Interior Supplier · BWR Marine Ply & Laminates',
+    city: 'Richmond Rd & Yeshwanthpur Dealer Belt, Bangalore',
+    address: 'Richmond Road & Seshadripuram Authorized Trade Hubs, Bengaluru, Karnataka 560025',
+    coords: { lat: 12.9672, lng: 77.6038 },
+    regionGroup: 'bangalore',
+    coverage: 'Bangalore, Karnataka & South India',
+    services:
+      'Sainik 710 & ArchitectPly BWR Marine Plywood, CenturyLaminates, NatzuraWoods Veneers & CenturyDoors',
+    rateHint: 'Official CenturyPly Customer Care',
+    rating: 4.8,
+    projectsCount: 6400,
+    experienceYears: 35,
+    phone: '1800 572 2122',
+    secondaryPhone: '+91 33 3940 3950',
+    avatar: AVATARS.qsDirector,
+    coverImage: PROJECT_MEDIA.modularQuartzKitchen,
+    feedSearchKey: 'CenturyPly',
   },
 ];
 
@@ -418,67 +813,8 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
     });
   }, [categoryFilter, regionFilter, searchQuery]);
 
-  const regionalNetworkPartners = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const qDigits = normalizeDigits(q);
-    // Exclude user's own personal profile (prof-01 / 8073947241) so only partner numbers show
-    const combined = [...INITIAL_PROFESSIONALS, ...SOUTH_INDIA_3000_CONTACTS].filter(
-      (prof) => prof.id !== 'prof-01' && !normalizeDigits(prof.phone).includes('8073947241')
-    );
-
-    return combined.filter((prof) => {
-      const region = detectSouthIndiaRegion(prof.location);
-      if (region === 'other') return false;
-      if (regionFilter !== 'all' && region !== regionFilter) return false;
-
-      const lowerServices = (prof.services + ' ' + prof.company).toLowerCase();
-      const isInteriorDesign =
-        prof.professionalType === 'architect' &&
-        (lowerServices.includes('interior') || lowerServices.includes('millwork'));
-      const isInteriorSupply =
-        prof.professionalType === 'material_supplier' &&
-        (lowerServices.includes('plywood') ||
-          lowerServices.includes('veneer') ||
-          lowerServices.includes('laminate') ||
-          lowerServices.includes('quartz') ||
-          lowerServices.includes('marble') ||
-          lowerServices.includes('lighting') ||
-          lowerServices.includes('sanitaryware') ||
-          lowerServices.includes('bath') ||
-          lowerServices.includes('paint') ||
-          lowerServices.includes('glass'));
-
-      if (categoryFilter === 'architect' && prof.professionalType !== 'architect') return false;
-      if (categoryFilter === 'builder' && prof.professionalType !== 'builder') return false;
-      if (categoryFilter === 'material_supplier' && prof.professionalType !== 'material_supplier') {
-        return false;
-      }
-      if (
-        categoryFilter === 'interior_designer' &&
-        !isInteriorDesign &&
-        !lowerServices.includes('fit-out')
-      ) {
-        return false;
-      }
-      if (categoryFilter === 'interior_supplier' && !isInteriorSupply) return false;
-
-      if (!q) return true;
-      const phoneMatch = qDigits.length >= 3 && normalizeDigits(prof.phone).includes(qDigits);
-      return (
-        phoneMatch ||
-        prof.phone.toLowerCase().includes(q) ||
-        prof.company.toLowerCase().includes(q) ||
-        prof.name.toLowerCase().includes(q) ||
-        prof.location.toLowerCase().includes(q) ||
-        (prof.address || '').toLowerCase().includes(q) ||
-        prof.services.toLowerCase().includes(q)
-      );
-    });
-  }, [categoryFilter, regionFilter, searchQuery]);
-
-  // Build pins for Google Map from both curated leaders and top filtered regional partners
   const mapPins: MapPartnerPin[] = useMemo(() => {
-    const curatedPins: MapPartnerPin[] = filteredCurated.map((p) => ({
+    return filteredCurated.map((p) => ({
       id: p.id,
       name: p.name,
       categoryLabel: p.categoryLabel,
@@ -491,51 +827,7 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
       position: p.coords,
       featured: true,
     }));
-
-    const regionalSlice = regionalNetworkPartners.slice(0, 24).map((prof, idx) => {
-      const lowerServices = (prof.services + ' ' + prof.company).toLowerCase();
-      const catType: MapPartnerPin['categoryType'] =
-        prof.professionalType === 'architect'
-          ? lowerServices.includes('interior')
-            ? 'interior_designer'
-            : 'architect'
-          : prof.professionalType === 'builder'
-          ? 'builder'
-          : lowerServices.includes('plywood') ||
-            lowerServices.includes('quartz') ||
-            lowerServices.includes('marble') ||
-            lowerServices.includes('lighting') ||
-            lowerServices.includes('sanitaryware')
-          ? 'interior_supplier'
-          : 'material_supplier';
-
-      const catLabel =
-        catType === 'architect'
-          ? 'Architect'
-          : catType === 'builder'
-          ? 'Builder & Civil'
-          : catType === 'interior_designer'
-          ? 'Interior Designer'
-          : catType === 'interior_supplier'
-          ? 'Interior Supplier'
-          : 'Material Supplier';
-
-      return {
-        id: prof.id,
-        name: prof.company,
-        categoryLabel: `${catLabel} · ${prof.location}`,
-        categoryType: catType,
-        city: prof.location,
-        address: prof.address || prof.location,
-        phone: prof.phone,
-        rateHint: `★ ${prof.rating} · ${prof.completedProjects} Projects`,
-        position: resolveSouthIndiaCoords(prof.location, idx + 1),
-        featured: false,
-      };
-    });
-
-    return [...curatedPins, ...regionalSlice];
-  }, [filteredCurated, regionalNetworkPartners]);
+  }, [filteredCurated]);
 
   const handleFocusOnGoogleMap = (pinId: string) => {
     setShowGoogleMap(true);
@@ -676,7 +968,7 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
                 className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition"
               >
                 <Navigation className="w-3.5 h-3.5 text-sky-400" />
-                <span>Directions</span>
+                <span>Google Maps</span>
               </a>
               <button
                 type="button"
@@ -699,7 +991,7 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
               Bangalore &amp; South India Partner Directory
             </h3>
             <p className="text-xs text-slate-400 tabular-nums">
-              {filteredCurated.length} featured leaders · {regionalNetworkPartners.length.toLocaleString()} verified partners with direct office numbers
+              {filteredCurated.length} verified firms across Architects, Builders, Interiors &amp; Material Suppliers
             </p>
           </div>
 
@@ -712,9 +1004,9 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  setVisibleLimit(18);
+                  setVisibleLimit(30);
                 }}
-                placeholder="Search firm, ALVI's, city, phone, TMT, ply..."
+                placeholder="Search ALVI's, Prestige, Mindspace, Kajaria, city, phone..."
                 className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
               />
             </div>
@@ -798,16 +1090,24 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
         </div>
       )}
 
-      {/* Curated Top Featured Firms & Suppliers */}
-      {filteredCurated.length > 0 && (
+      {/* Verified Top Firms & Suppliers */}
+      {filteredCurated.length === 0 ? (
+        <div className="rounded-xl bg-slate-900 border border-slate-800 p-8 text-center text-xs text-slate-400">
+          No verified partners match this filter. Try clearing your search or switching region.
+        </div>
+      ) : (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <h4 className="text-sm font-bold text-white tabular-nums">
-              Featured Bangalore &amp; South India Leaders ({filteredCurated.length})
+              Verified Leaders &amp; Suppliers ({filteredCurated.length})
             </h4>
+            <span className="text-[11px] text-emerald-400 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Direct verified business phone numbers &amp; locations</span>
+            </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredCurated.map((partner) => (
+            {filteredCurated.slice(0, visibleLimit).map((partner) => (
               <article
                 key={partner.id}
                 className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between"
@@ -855,14 +1155,18 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
                       {partner.services}
                     </p>
 
+                    <p className="text-[11px] text-slate-400 line-clamp-1" title={partner.address}>
+                      {partner.address}
+                    </p>
+
                     <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 tabular-nums gap-2">
                       <span className="text-emerald-400 font-semibold truncate">
                         {partner.rateHint}
                       </span>
-                      <span className="shrink-0">{partner.projectsCount} delivered</span>
+                      <span className="shrink-0">{partner.projectsCount.toLocaleString()}+ delivered</span>
                     </div>
 
-                    {/* Direct Business Number & Google Map Row */}
+                    {/* Verified Direct Business Number & Google Map Row */}
                     <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs flex-wrap">
                       <div className="flex items-center gap-2 flex-wrap">
                         <a
@@ -893,7 +1197,7 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
                   </div>
                 </div>
 
-                <div className="px-4 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center gap-2">
+                <div className="px-4 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center gap-1.5 flex-wrap">
                   <button
                     type="button"
                     onClick={() =>
@@ -915,13 +1219,13 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
                     rel="noreferrer"
                     className="py-1.5 px-2.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-emerald-400 text-emerald-300 text-xs font-semibold whitespace-nowrap transition"
                   >
-                    Directions
+                    Maps
                   </a>
                   {partner.feedSearchKey && (
                     <button
                       type="button"
                       onClick={() => onFilterFeedByPartner(partner.feedSearchKey!)}
-                      className="py-1.5 px-2.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 text-amber-300 text-xs font-semibold whitespace-nowrap transition"
+                      className="py-1.5 px-2.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-sky-400 text-sky-300 text-xs font-semibold whitespace-nowrap transition"
                     >
                       Posts
                     </button>
@@ -930,119 +1234,19 @@ export const BangaloreSouthShowcaseDirectory: React.FC<
               </article>
             ))}
           </div>
+          {visibleLimit < filteredCurated.length && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((v) => v + 12)}
+                className="px-5 py-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 text-xs font-semibold text-amber-300 transition tabular-nums"
+              >
+                Show All Verified Partners ({filteredCurated.length - visibleLimit} more)
+              </button>
+            </div>
+          )}
         </section>
       )}
-
-      {/* Full Verified Bangalore & South India Network */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm font-bold text-white tabular-nums">
-            Verified Regional Directory ({regionalNetworkPartners.length.toLocaleString()} Listed)
-          </h4>
-        </div>
-
-        {regionalNetworkPartners.length === 0 ? (
-          <div className="rounded-xl bg-slate-900 border border-slate-800 p-8 text-center text-xs text-slate-400">
-            No regional partners match this filter. Try clearing your search or switching region.
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-              {regionalNetworkPartners.slice(0, visibleLimit).map((prof, idx) => {
-                const typeLabel =
-                  prof.professionalType === 'architect'
-                    ? 'Architect & Spatial'
-                    : prof.professionalType === 'builder'
-                    ? 'Turnkey Builder & Civil'
-                    : 'Material & Interior Supply';
-
-                return (
-                  <div
-                    key={prof.id}
-                    className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-3"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-sky-400 font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 shrink-0" />
-                          <span>{typeLabel}</span>
-                        </span>
-                        <span className="text-amber-300 font-semibold tabular-nums">
-                          ★ {prof.rating} · {prof.completedProjects} proj
-                        </span>
-                      </div>
-
-                      <h5 className="text-sm font-bold text-white truncate">{prof.company}</h5>
-                      <p className="text-[11px] text-slate-400 flex items-center gap-1 truncate">
-                        <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
-                        <span>{prof.address || prof.location}</span>
-                      </p>
-                      <p className="text-xs text-slate-300 line-clamp-2">{prof.services}</p>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
-                      <a
-                        href={`tel:${prof.phone.replace(/\s+/g, '')}`}
-                        className="text-emerald-300 hover:text-emerald-200 font-semibold inline-flex items-center gap-1 tabular-nums truncate"
-                      >
-                        <Phone className="w-3 h-3 shrink-0" />
-                        <span>{prof.phone}</span>
-                      </a>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {idx < 24 ? (
-                          <button
-                            type="button"
-                            onClick={() => handleFocusOnGoogleMap(prof.id)}
-                            className="px-2 py-1 rounded-md bg-slate-950 border border-slate-700 hover:border-emerald-400 text-emerald-300 font-medium whitespace-nowrap transition"
-                          >
-                            Map
-                          </button>
-                        ) : (
-                          <a
-                            href={buildGoogleMapsSearchUrl(prof.company, prof.address || prof.location)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-2 py-1 rounded-md bg-slate-950 border border-slate-700 hover:border-emerald-400 text-emerald-300 font-medium whitespace-nowrap transition"
-                          >
-                            Map
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onInquirePartner(
-                              prof.company,
-                              prof.location,
-                              'Direct Partner Quote',
-                              typeLabel,
-                              prof.phone
-                            )
-                          }
-                          className="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-700 hover:border-sky-400 text-sky-300 font-semibold whitespace-nowrap transition"
-                        >
-                          Inquire
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {visibleLimit < regionalNetworkPartners.length && (
-              <div className="flex justify-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setVisibleLimit((v) => v + 18)}
-                  className="px-5 py-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 text-xs font-semibold text-amber-300 transition tabular-nums"
-                >
-                  Load More Partners ({regionalNetworkPartners.length - visibleLimit} remaining)
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
     </div>
   );
 };

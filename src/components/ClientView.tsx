@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import {
   Building2,
   CheckCircle2,
@@ -1227,9 +1228,11 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
               </span>
             </div>
             <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-              <div
+              <motion.div
                 className="bg-emerald-500 h-1.5 rounded-full"
-                style={{ width: `${overallMilestoneProgress}%` }}
+                initial={false}
+                animate={{ width: `${overallMilestoneProgress}%` }}
+                transition={{ type: 'spring', stiffness: 110, damping: 18 }}
               />
             </div>
           </div>
@@ -1517,8 +1520,27 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
                     <div className="text-xs font-semibold text-white line-clamp-2 min-h-[32px]">
                       {ms.title}
                     </div>
-                    <div className="text-xs text-slate-300 tabular-nums">
-                      {formatCurrency(ms.amount || ms.escrowReleaseAmount || 0, currency)}
+                    <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                      <motion.div
+                        className="h-full rounded-full"
+                        initial={false}
+                        animate={{
+                          width: `${Math.min(100, Math.max(0, ms.progressPercent || 0))}%`,
+                          backgroundColor:
+                            ms.status === 'completed'
+                              ? '#10b981'
+                              : ms.status === 'delayed'
+                              ? '#f43f5e'
+                              : ms.status === 'in_progress'
+                              ? '#fbbf24'
+                              : '#475569',
+                        }}
+                        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-300 tabular-nums">
+                      <span>{formatCurrency(ms.amount || ms.escrowReleaseAmount || 0, currency)}</span>
+                      <span className="text-[11px] text-slate-400">{ms.progressPercent}%</span>
                     </div>
                   </button>
                 ))}
@@ -1699,6 +1721,30 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed">{ms.description}</p>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                        <span>Stage Progress</span>
+                        <span className="font-semibold text-white">{ms.progressPercent}%</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                        <motion.div
+                          className="h-full rounded-full"
+                          initial={false}
+                          animate={{
+                            width: `${Math.min(100, Math.max(0, ms.progressPercent || 0))}%`,
+                            backgroundColor: isCompleted
+                              ? '#10b981'
+                              : ms.status === 'delayed'
+                              ? '#f43f5e'
+                              : isInProgress
+                              ? '#fbbf24'
+                              : '#475569',
+                          }}
+                          transition={{ type: 'spring', stiffness: 110, damping: 18 }}
+                        />
+                      </div>
+                    </div>
 
                     {ms.deliverables && ms.deliverables.length > 0 && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-300">

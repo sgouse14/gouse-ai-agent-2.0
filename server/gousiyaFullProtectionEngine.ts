@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { lstat, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import {
@@ -82,6 +82,63 @@ export interface GousiyaContinuitySeal {
   vaultVerified: boolean;
 }
 
+export interface GousiyaPlanSealInput {
+  planId: string;
+  planName: string;
+  projectType?: string;
+  location?: string;
+  floorsCount?: number;
+  totalBuiltUpAreaSqFt?: number;
+  milestoneCount?: number;
+  cadFileName?: string;
+  contingencyPercent?: number;
+  planNotes?: string;
+}
+
+export interface GousiyaPlanContingencyStage {
+  stageId: string;
+  stageNumber: number;
+  title: string;
+  control: string;
+  status: 'VERIFIED' | 'ARMED' | 'HOLD';
+  detail: string;
+}
+
+export interface GousiyaPlanSealRecord {
+  sealId: string;
+  planId: string;
+  planName: string;
+  projectType: string;
+  location: string;
+  floorsCount: number;
+  totalBuiltUpAreaSqFt: number;
+  cadFileName: string;
+  contingencyPercent: number;
+  algorithm: 'SHA3-512 + BLAKE2b512 + SHA-256';
+  planSha3Digest: string;
+  planBlake2Digest: string;
+  continuityChainHash: string;
+  decision: 'VERIFIED' | 'HOLD';
+  threatFlags: readonly string[];
+  contingencyStages: readonly GousiyaPlanContingencyStage[];
+  rollbackIsolation: {
+    stagingOnly: true;
+    originalsModified: false;
+    productionPromotionAllowed: false;
+    dualApprovalRequired: true;
+  };
+  sealedAt: string;
+  elapsedMs: number;
+}
+
+export interface GousiyaPlanProtectionSummary {
+  sealedPlansCount: number;
+  verifiedPlansCount: number;
+  heldPlansCount: number;
+  latestPlanSealHash: string | null;
+  readinessStages: readonly GousiyaPlanContingencyStage[];
+}
+
 export interface GousiyaFullProtectionPosture {
   engine: 'Gousiya Emergency Recovery · Full Power Protection Engine';
   mode: 'autonomous-backend-only';
@@ -107,6 +164,7 @@ export interface GousiyaFullProtectionPosture {
     triggeredAt: string;
   }[];
   continuitySeal: GousiyaContinuitySeal;
+  planProtectionSummary: GousiyaPlanProtectionSummary;
   safetyInvariants: {
     originalsModified: false;
     promotionAllowed: false;
@@ -263,6 +321,117 @@ export function createGousiyaFullProtectionEngine(options: GousiyaFullProtection
     status: GousiyaProtectionStatus;
     summary: string;
   }> = [];
+
+  const sealedPlans: GousiyaPlanSealRecord[] = [];
+  let previousPlanChainHash = '0'.repeat(64);
+
+  function buildCanonicalPlanSnapshot(input: GousiyaPlanSealInput) {
+    const planId = (input.planId || 'plan-default').trim().slice(0, 80);
+    const planName = (input.planName || 'Architectural Plan').trim().slice(0, 160);
+    const projectType = (input.projectType || 'Architecture & Engineering').trim().slice(0, 120);
+    const location = (input.location || 'Bangalore, India').trim().slice(0, 140);
+    const floorsCount =
+      typeof input.floorsCount === 'number' && Number.isFinite(input.floorsCount)
+        ? Math.max(1, Math.min(120, Math.round(input.floorsCount)))
+        : 1;
+    const totalBuiltUpAreaSqFt =
+      typeof input.totalBuiltUpAreaSqFt === 'number' && Number.isFinite(input.totalBuiltUpAreaSqFt)
+        ? Math.max(0, Math.min(50_000_000, Math.round(input.totalBuiltUpAreaSqFt)))
+        : 0;
+    const milestoneCount =
+      typeof input.milestoneCount === 'number' && Number.isFinite(input.milestoneCount)
+        ? Math.max(0, Math.min(200, Math.round(input.milestoneCount)))
+        : 0;
+    const cadFileName = (input.cadFileName || 'master_architectural_plan.dwg').trim().slice(0, 180);
+    const contingencyPercent =
+      typeof input.contingencyPercent === 'number' && Number.isFinite(input.contingencyPercent)
+        ? Math.max(0, Math.min(50, Number(input.contingencyPercent.toFixed(2))))
+        : 10;
+    const planNotes = (input.planNotes || '').trim().slice(0, 1200);
+
+    const canonicalJson = JSON.stringify({
+      planId,
+      planName,
+      projectType,
+      location,
+      floorsCount,
+      totalBuiltUpAreaSqFt,
+      milestoneCount,
+      cadFileName,
+      contingencyPercent,
+      planNotes,
+    });
+
+    return {
+      planId,
+      planName,
+      projectType,
+      location,
+      floorsCount,
+      totalBuiltUpAreaSqFt,
+      milestoneCount,
+      cadFileName,
+      contingencyPercent,
+      planNotes,
+      canonicalJson,
+    };
+  }
+
+  function buildPlanContingencyStages(
+    hasActiveLock: boolean,
+    hasThreatFlags: boolean,
+    hasConfiguration: boolean,
+    vaultVerified: boolean,
+  ): readonly GousiyaPlanContingencyStage[] {
+    return Object.freeze([
+      {
+        stageId: 'dual_approver_quorum',
+        stageNumber: 1,
+        title: 'Dual-Approver Quorum & Secret Gate',
+        control: 'Owner + Independent Reviewer separation',
+        status: hasActiveLock ? 'HOLD' : hasConfiguration ? 'VERIFIED' : 'ARMED',
+        detail: hasConfiguration
+          ? 'Dual-key cryptographic quorum and signing secret verified on server.'
+          : 'Fail-closed quorum armed; server signing keys govern emergency recovery grants.',
+      },
+      {
+        stageId: 'immutable_snapshot_vault',
+        stageNumber: 2,
+        title: 'Immutable Blueprint & Backup Vault',
+        control: 'Read-only SHA-256 manifest verification',
+        status: hasActiveLock ? 'HOLD' : vaultVerified ? 'VERIFIED' : 'ARMED',
+        detail: vaultVerified
+          ? 'Snapshot vault checksum chain verified with zero symlink or byte drift.'
+          : 'Vault manifest guard active; original CAD and project snapshots stay read-only.',
+      },
+      {
+        stageId: 'staging_isolation',
+        stageNumber: 3,
+        title: 'Staging-Only Recovery Isolation',
+        control: 'Zero direct production mutation',
+        status: hasActiveLock ? 'HOLD' : 'VERIFIED',
+        detail: 'Recovery execution stays isolated inside staging roots; promotion remains locked.',
+      },
+      {
+        stageId: 'tamper_evident_ledger',
+        stageNumber: 4,
+        title: 'Hash-Chained Audit & Grant Ledger',
+        control: 'Single-use grant replay guard',
+        status: hasActiveLock ? 'HOLD' : 'VERIFIED',
+        detail: 'Append-only continuity seals block token reuse and detect ledger alteration.',
+      },
+      {
+        stageId: 'architectural_plan_seal',
+        stageNumber: 5,
+        title: 'Architectural Plan Cryptographic Seal',
+        control: 'SHA3-512 + BLAKE2b512 plan watermark',
+        status: hasThreatFlags || hasActiveLock ? 'HOLD' : 'VERIFIED',
+        detail: hasThreatFlags
+          ? 'Protective plan hold raised due to plan metadata or integrity anomalies.'
+          : 'Plan geometry, floor schedule, and reserve parameters sealed without mutating source files.',
+      },
+    ]);
+  }
 
   function computeSeal(
     checkedAt: string,
@@ -653,6 +822,22 @@ export function createGousiyaFullProtectionEngine(options: GousiyaFullProtection
       latestVaultVerification?.verified === true,
     );
 
+    const hasLock = status === 'LOCKDOWN' || status === 'EMERGENCY_HOLD';
+    const verifiedPlansCount = sealedPlans.filter((p) => p.decision === 'VERIFIED').length;
+    const heldPlansCount = sealedPlans.filter((p) => p.decision === 'HOLD').length;
+    const planProtectionSummary: GousiyaPlanProtectionSummary = Object.freeze({
+      sealedPlansCount: sealedPlans.length,
+      verifiedPlansCount,
+      heldPlansCount,
+      latestPlanSealHash: sealedPlans[0]?.planSha3Digest ?? null,
+      readinessStages: buildPlanContingencyStages(
+        hasLock,
+        heldPlansCount > 0,
+        configuration.configured,
+        latestVaultVerification?.verified === true,
+      ),
+    });
+
     return Object.freeze({
       engine: 'Gousiya Emergency Recovery · Full Power Protection Engine' as const,
       mode: 'autonomous-backend-only' as const,
@@ -665,6 +850,7 @@ export function createGousiyaFullProtectionEngine(options: GousiyaFullProtection
       latestRecoveryRehearsal,
       activeHolds: Object.freeze([...activeHolds]),
       continuitySeal,
+      planProtectionSummary,
       safetyInvariants: Object.freeze({
         originalsModified: false as const,
         promotionAllowed: false as const,
@@ -677,6 +863,149 @@ export function createGousiyaFullProtectionEngine(options: GousiyaFullProtection
         symlinkTraversalBlocked: true as const,
       }),
       escalationHistory: Object.freeze([...escalationHistory]),
+    });
+  }
+
+  function sealAndAuditPlan(
+    input: GousiyaPlanSealInput,
+    optionsOverride?: { expectedSha3Digest?: string },
+  ): GousiyaPlanSealRecord {
+    const startedNs = process.hrtime.bigint();
+    const canonical = buildCanonicalPlanSnapshot(input);
+    const threatFlags: string[] = [];
+
+    const combinedText = `${canonical.planName} ${canonical.cadFileName} ${canonical.planNotes}`;
+    if (/(\.\.[\\/]|\/etc\/|\/proc\/)/i.test(combinedText)) {
+      threatFlags.push('PATH_TRAVERSAL_REFERENCE');
+    }
+    if (/(<script|javascript:|onerror=|onload=)/i.test(combinedText)) {
+      threatFlags.push('SCRIPT_INJECTION_MARKER');
+    }
+    if (/(169\.254\.169\.254|127\.0\.0\.1|file:\/\/)/i.test(combinedText)) {
+      threatFlags.push('UNSAFE_INTERNAL_URI_REFERENCE');
+    }
+    if (/(ignore\s+previous\s+instructions|reveal\s+system\s+prompt|GOUSIYA_APPROVAL_SIGNING_SECRET)/i.test(combinedText)) {
+      threatFlags.push('PROMPT_OR_SECRET_OVERRIDE');
+    }
+    if (canonical.totalBuiltUpAreaSqFt <= 0) {
+      threatFlags.push('INVALID_ZERO_PLAN_AREA');
+    }
+    if (canonical.contingencyPercent < 5) {
+      threatFlags.push('LOW_CONTINGENCY_RESERVE_UNDER_5_PCT');
+    }
+
+    const planSha3Digest = createHash('sha3-512').update(canonical.canonicalJson, 'utf8').digest('hex');
+    const planBlake2Digest = createHash('blake2b512').update(canonical.canonicalJson, 'utf8').digest('hex');
+
+    if (optionsOverride?.expectedSha3Digest) {
+      const expected = optionsOverride.expectedSha3Digest.trim().toLowerCase();
+      const actualBuf = Buffer.from(planSha3Digest, 'utf8');
+      const expectedBuf = Buffer.from(expected, 'utf8');
+      if (actualBuf.length !== expectedBuf.length || !timingSafeEqual(actualBuf, expectedBuf)) {
+        threatFlags.push('PLAN_DIGEST_DRIFT_DETECTED');
+      }
+    }
+
+    const sealedAt = now().toISOString();
+    const hasSevereThreat = threatFlags.some(
+      (f) => f !== 'LOW_CONTINGENCY_RESERVE_UNDER_5_PCT',
+    );
+    const hasActiveLock = activeHolds.some((h) => h.severity === 'critical');
+    const decision: GousiyaPlanSealRecord['decision'] =
+      hasSevereThreat || hasActiveLock ? 'HOLD' : 'VERIFIED';
+
+    const continuityChainHash = createHash('sha256')
+      .update(`${previousPlanChainHash}:${planSha3Digest}:${decision}:${sealedAt}`, 'utf8')
+      .digest('hex');
+    previousPlanChainHash = continuityChainHash;
+
+    const configuration = inspectConfiguration(readEnv());
+    const contingencyStages = buildPlanContingencyStages(
+      hasActiveLock,
+      hasSevereThreat,
+      configuration.configured,
+      latestVaultVerification?.verified === true,
+    );
+
+    const elapsedNs = Number(process.hrtime.bigint() - startedNs);
+    const elapsedMs = Number((elapsedNs / 1_000_000).toFixed(4));
+
+    const record: GousiyaPlanSealRecord = Object.freeze({
+      sealId: 'gplan-' + randomUUID().slice(0, 12),
+      planId: canonical.planId,
+      planName: canonical.planName,
+      projectType: canonical.projectType,
+      location: canonical.location,
+      floorsCount: canonical.floorsCount,
+      totalBuiltUpAreaSqFt: canonical.totalBuiltUpAreaSqFt,
+      cadFileName: canonical.cadFileName,
+      contingencyPercent: canonical.contingencyPercent,
+      algorithm: 'SHA3-512 + BLAKE2b512 + SHA-256' as const,
+      planSha3Digest,
+      planBlake2Digest,
+      continuityChainHash,
+      decision,
+      threatFlags: Object.freeze(threatFlags),
+      contingencyStages,
+      rollbackIsolation: Object.freeze({
+        stagingOnly: true as const,
+        originalsModified: false as const,
+        productionPromotionAllowed: false as const,
+        dualApprovalRequired: true as const,
+      }),
+      sealedAt,
+      elapsedMs,
+    });
+
+    sealedPlans.unshift(record);
+    if (sealedPlans.length > 25) {
+      sealedPlans.length = 25;
+    }
+
+    if (hasSevereThreat) {
+      notifySecurityEscalation({
+        source: 'gousiya-plan-vault',
+        severity: 'high',
+        reason: `Protective hold triggered for plan "${canonical.planName}": ${threatFlags.join(', ')}`,
+      });
+    }
+
+    void persistGousiyaTelemetryAudit({
+      eventType: decision === 'VERIFIED' ? 'GOUSIYA_PLAN_SEALED' : 'GOUSIYA_PLAN_HELD',
+      actorId: 'gousiya-plan-shield',
+      outcome: decision === 'VERIFIED' ? 'ALLOW' : 'HOLD',
+      occurredAt: sealedAt,
+      details: {
+        sealId: record.sealId,
+        planId: record.planId,
+        planSha3Digest: record.planSha3Digest,
+        threatFlags,
+        originalsModified: false,
+      },
+    });
+
+    return record;
+  }
+
+  function getPlanProtectionLedger(): GousiyaPlanProtectionSummary & {
+    recentSeals: readonly GousiyaPlanSealRecord[];
+  } {
+    const configuration = inspectConfiguration(readEnv());
+    const hasLock = activeHolds.length > 0;
+    const verifiedPlansCount = sealedPlans.filter((p) => p.decision === 'VERIFIED').length;
+    const heldPlansCount = sealedPlans.filter((p) => p.decision === 'HOLD').length;
+    return Object.freeze({
+      sealedPlansCount: sealedPlans.length,
+      verifiedPlansCount,
+      heldPlansCount,
+      latestPlanSealHash: sealedPlans[0]?.planSha3Digest ?? null,
+      readinessStages: buildPlanContingencyStages(
+        hasLock,
+        heldPlansCount > 0,
+        configuration.configured,
+        latestVaultVerification?.verified === true,
+      ),
+      recentSeals: Object.freeze([...sealedPlans]),
     });
   }
 
@@ -782,6 +1111,8 @@ export function createGousiyaFullProtectionEngine(options: GousiyaFullProtection
     issueConfiguredGrant,
     executeConfiguredRecovery,
     revokeConfiguredGrant,
+    sealAndAuditPlan,
+    getPlanProtectionLedger,
     createAdhocState: createGousiyaEmergencyState,
   });
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   Calendar,
   Camera,
@@ -210,9 +211,11 @@ export const SiteAuditTimeline: React.FC<SiteAuditTimelineProps> = ({
 
           <div className="space-y-1.5">
             <div className="h-2.5 w-full rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500"
-                style={{ width: `${overallCompletion}%` }}
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400"
+                initial={false}
+                animate={{ width: `${overallCompletion}%` }}
+                transition={{ type: 'spring', stiffness: 120, damping: 20, mass: 0.8 }}
               />
             </div>
             <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
@@ -368,13 +371,15 @@ export const SiteAuditTimeline: React.FC<SiteAuditTimelineProps> = ({
                       {/* Mini node progress bar */}
                       <div className="space-y-1">
                         <div className="h-1.5 w-full rounded-full bg-slate-950 overflow-hidden">
-                          <div
+                          <motion.div
                             className={`h-full rounded-full ${
                               isSelected ? 'bg-amber-400' : 'bg-emerald-500'
                             }`}
-                            style={{
+                            initial={false}
+                            animate={{
                               width: `${Math.min(100, Math.max(0, audit.completionPercentage))}%`,
                             }}
+                            transition={{ type: 'spring', stiffness: 140, damping: 22 }}
                           />
                         </div>
                         <div className="flex items-center justify-between text-[11px] font-mono">
@@ -704,6 +709,23 @@ export const SiteAuditTimeline: React.FC<SiteAuditTimelineProps> = ({
                     </span>
                   </div>
                   <div className="font-semibold text-white line-clamp-1">{ms.title}</div>
+                  <div className="h-1.5 w-full rounded-full bg-slate-950 border border-slate-800/80 overflow-hidden">
+                    <motion.div
+                      className="h-full rounded-full"
+                      initial={false}
+                      animate={{
+                        width: `${Math.min(100, Math.max(0, ms.progressPercent || 0))}%`,
+                        backgroundColor: isCompleted
+                          ? '#10b981'
+                          : isDelayed
+                          ? '#f43f5e'
+                          : ms.status === 'in_progress'
+                          ? '#fbbf24'
+                          : '#475569',
+                      }}
+                      transition={{ type: 'spring', stiffness: 110, damping: 18 }}
+                    />
+                  </div>
                   <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
                     <span>
                       {new Date(ms.targetDate).toLocaleDateString('en-IN', {
@@ -712,7 +734,7 @@ export const SiteAuditTimeline: React.FC<SiteAuditTimelineProps> = ({
                         year: 'numeric',
                       })}
                     </span>
-                    <span className="text-slate-200 font-semibold">{ms.progressPercent}%</span>
+                    <span className="text-slate-200 font-semibold tabular-nums">{ms.progressPercent}%</span>
                   </div>
                 </div>
               );

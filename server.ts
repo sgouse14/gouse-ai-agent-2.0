@@ -42,6 +42,15 @@ import {
   generateMediaAdKit,
 } from './server/apiService';
 import { runSuperAgentOrchestration } from './server/superAgentService';
+import { runClaritySearchEngine } from './server/claritySearchService.ts';
+import {
+  getBackendEnginesStatusSnapshot,
+  runDualCyberQuantumSweep,
+  runGousiyaPlanCyberAudit,
+  runQuantumCyberClarity,
+  type QuantumProbePreset,
+} from './server/quantumCyberEngine.ts';
+import { gousiyaFullProtectionEngine } from './server/gousiyaFullProtectionEngine.ts';
 import { voiceSessionManager, type VoiceSessionStatus } from './server/voiceSessionManager.ts';
 
 const app = express();
@@ -603,6 +612,136 @@ app.get('/api/search/professionals', async (req, res) => {
     console.log('[Server] Serving verified regional directory for professionals.');
     const data = await searchProfessionalsWithGoogle({ query: '', professionalType: 'all', location: 'Bangalore, India' });
     res.json({ ...data, quotaNotice: 'Serving verified regional directory.' });
+  }
+});
+
+// Unified Backend Engines runtime telemetry (Clarity Engine + Dual-Cyber Quantum Engine)
+app.get('/api/backend/engines-status', (_req, res) => {
+  res.json(getBackendEnginesStatusSnapshot());
+});
+
+// Ultra-Efficient Clarity Search Engine endpoint
+app.post('/api/search/clarity', async (req, res) => {
+  try {
+    const result = await runClaritySearchEngine(req.body || {});
+    res.json(result);
+  } catch (err: any) {
+    const statusCode = Number(err?.statusCode) || 502;
+    res.status(statusCode).json({
+      error: err?.message || 'Clarity Search Engine request failed.',
+    });
+  }
+});
+
+// Super-Fast Dual-Cyber Quantum Engine (Saqlain + Gouse/Gousiya)
+const ALLOWED_QUANTUM_PROBE_PRESETS = new Set<QuantumProbePreset>([
+  'none',
+  'sqli',
+  'xss',
+  'ssrf',
+  'prompt_injection',
+  'path_traversal',
+  'pdf_exploit',
+  'clean_sample',
+]);
+
+app.post('/api/cyber/quantum-sweep', async (req, res) => {
+  try {
+    const rawPreset = typeof req.body?.probePreset === 'string' ? req.body.probePreset.trim() : 'none';
+    const probePreset: QuantumProbePreset = ALLOWED_QUANTUM_PROBE_PRESETS.has(rawPreset as QuantumProbePreset)
+      ? (rawPreset as QuantumProbePreset)
+      : 'none';
+    const sandboxProbeHex =
+      typeof req.body?.sandboxProbeHex === 'string' &&
+      /^[0-9a-fA-F]{2,8192}$/.test(req.body.sandboxProbeHex.trim())
+        ? req.body.sandboxProbeHex.trim()
+        : undefined;
+    const runStressBenchmark = req.body?.runStressBenchmark === true;
+    const report = await runDualCyberQuantumSweep({
+      probePreset,
+      sandboxProbeHex,
+      runStressBenchmark,
+    });
+    res.json(report);
+  } catch (err: any) {
+    res.status(400).json({ error: err?.message || 'Dual-Cyber Quantum Sweep failed.' });
+  }
+});
+
+app.post('/api/cyber/quantum-clarity', async (req, res) => {
+  try {
+    const query = typeof req.body?.query === 'string' ? req.body.query.trim().slice(0, 600) : '';
+    const rawPreset = typeof req.body?.probePreset === 'string' ? req.body.probePreset.trim() : 'none';
+    const probePreset: QuantumProbePreset = ALLOWED_QUANTUM_PROBE_PRESETS.has(rawPreset as QuantumProbePreset)
+      ? (rawPreset as QuantumProbePreset)
+      : 'none';
+    const clarity = await runQuantumCyberClarity({ query, probePreset });
+    res.json(clarity);
+  } catch (err: any) {
+    const statusCode = Number(err?.statusCode) || 502;
+    res.status(statusCode).json({ error: err?.message || 'Quantum Cyber AI Clarity failed.' });
+  }
+});
+
+// Gousiya Advanced Cyber: Architectural Plan Sealing, Verification & Ledger
+app.get('/api/cyber/gousiya/plan-ledger', (_req, res) => {
+  res.json(gousiyaFullProtectionEngine.getPlanProtectionLedger());
+});
+
+app.post('/api/cyber/gousiya/plan-seal', async (req, res) => {
+  try {
+    const planName = typeof req.body?.planName === 'string' ? req.body.planName.trim() : '';
+    if (!planName) {
+      return res.status(400).json({ error: 'planName is required to seal the architectural plan.' });
+    }
+    const report = await runGousiyaPlanCyberAudit({
+      planId: typeof req.body?.planId === 'string' ? req.body.planId : `plan-${Date.now()}`,
+      planName,
+      projectType: typeof req.body?.projectType === 'string' ? req.body.projectType : undefined,
+      location: typeof req.body?.location === 'string' ? req.body.location : undefined,
+      floorsCount: typeof req.body?.floorsCount === 'number' ? req.body.floorsCount : undefined,
+      totalBuiltUpAreaSqFt:
+        typeof req.body?.totalBuiltUpAreaSqFt === 'number' ? req.body.totalBuiltUpAreaSqFt : undefined,
+      milestoneCount: typeof req.body?.milestoneCount === 'number' ? req.body.milestoneCount : undefined,
+      cadFileName: typeof req.body?.cadFileName === 'string' ? req.body.cadFileName : undefined,
+      contingencyPercent:
+        typeof req.body?.contingencyPercent === 'number' ? req.body.contingencyPercent : undefined,
+      planNotes: typeof req.body?.planNotes === 'string' ? req.body.planNotes : undefined,
+    });
+    res.json(report);
+  } catch (err: any) {
+    res.status(400).json({ error: err?.message || 'Gousiya Plan Seal failed.' });
+  }
+});
+
+app.post('/api/cyber/gousiya/plan-verify', async (req, res) => {
+  try {
+    const planName = typeof req.body?.planName === 'string' ? req.body.planName.trim() : '';
+    const expectedSha3Digest =
+      typeof req.body?.expectedSha3Digest === 'string' ? req.body.expectedSha3Digest.trim() : '';
+    if (!planName || !expectedSha3Digest) {
+      return res
+        .status(400)
+        .json({ error: 'planName and expectedSha3Digest are required for plan integrity verification.' });
+    }
+    const report = await runGousiyaPlanCyberAudit({
+      planId: typeof req.body?.planId === 'string' ? req.body.planId : `plan-${Date.now()}`,
+      planName,
+      projectType: typeof req.body?.projectType === 'string' ? req.body.projectType : undefined,
+      location: typeof req.body?.location === 'string' ? req.body.location : undefined,
+      floorsCount: typeof req.body?.floorsCount === 'number' ? req.body.floorsCount : undefined,
+      totalBuiltUpAreaSqFt:
+        typeof req.body?.totalBuiltUpAreaSqFt === 'number' ? req.body.totalBuiltUpAreaSqFt : undefined,
+      milestoneCount: typeof req.body?.milestoneCount === 'number' ? req.body.milestoneCount : undefined,
+      cadFileName: typeof req.body?.cadFileName === 'string' ? req.body.cadFileName : undefined,
+      contingencyPercent:
+        typeof req.body?.contingencyPercent === 'number' ? req.body.contingencyPercent : undefined,
+      planNotes: typeof req.body?.planNotes === 'string' ? req.body.planNotes : undefined,
+      expectedSha3Digest,
+    });
+    res.json(report);
+  } catch (err: any) {
+    res.status(400).json({ error: err?.message || 'Gousiya Plan Verification failed.' });
   }
 });
 

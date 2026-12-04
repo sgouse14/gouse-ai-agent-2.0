@@ -12,6 +12,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { WebsiteDiagnosticsPanel } from './WebsiteDiagnosticsPanel';
+import { QuantumCyberEnginePanel } from './QuantumCyberEnginePanel';
+import { BackendEngineStatusStrip } from './BackendEngineStatusStrip';
 import type {
   SaqlainFinding,
   SaqlainFindingCategory,
@@ -203,14 +205,17 @@ export const SaqlainSecurityView: React.FC<Props> = ({ activeProjectName }) => {
               </div>
               <div>
                 <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-cyan-300">
-                  Cybersecurity &amp; Security Operations
+                  Unified Dual-Cyber Quantum Operations
                 </div>
-                <h2 className="text-2xl font-semibold text-white">Saqlain AI Agent</h2>
+                <h2 className="text-2xl font-semibold text-white">
+                  Saqlain &amp; Gouse Cyber Security Center
+                </h2>
               </div>
             </div>
             <p className="mt-3 text-sm text-slate-400">
-              Security controls for identity, secrets, APIs, files, dependencies, AI actions and project access.
-              Scope: <span className="text-slate-200">{target}</span>.
+              Super-fast SHA3-512 + BLAKE2b512 defense matrix covering identity, secrets, APIs,
+              files, backup vaults, recovery holds, and AI actions. Scope:{' '}
+              <span className="text-slate-200">{target}</span>.
             </p>
           </div>
           <button
@@ -224,6 +229,10 @@ export const SaqlainSecurityView: React.FC<Props> = ({ activeProjectName }) => {
           </button>
         </div>
       </div>
+
+      <BackendEngineStatusStrip focusEngine="quantum" />
+
+      <QuantumCyberEnginePanel mode="operations" activeProjectName={activeProjectName} />
 
       <WebsiteDiagnosticsPanel />
 

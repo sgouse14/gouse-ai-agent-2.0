@@ -1253,3 +1253,7 @@ export function stopSaqlainBackgroundSentinel(): void {
     sentinelIntervalHandle = null;
   }
 }
+
+export function isSaqlainBackgroundSentinelActive(): boolean {
+  return sentinelIntervalHandle !== null;
+}

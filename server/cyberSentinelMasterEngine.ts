@@ -52,6 +52,9 @@ export interface CyberSentinelMasterPosture {
     sequence: number;
     previousSealHash: string;
     currentSealHash: string;
+    quantumAlgorithm: 'SHA3-512';
+    quantumSealHash: string;
+    evaluationLatencyMs: number;
     componentHashes: {
       empSeal: string;
       gousiyaSeal: string;
@@ -146,6 +149,7 @@ export function createCyberSentinelMasterEngine(options: { now?: () => Date } = 
   let previousSealHash = '0'.repeat(64);
 
   async function evaluateMasterPostureAsync(): Promise<CyberSentinelMasterPosture> {
+    const startedNs = process.hrtime.bigint();
     const checkedAt = now().toISOString();
     const [empPosture, gousiyaPosture, backupPosture, recoveryPosture] = await Promise.all([
       empFullProtectionEngine.evaluatePostureAsync(),
@@ -196,8 +200,14 @@ export function createCyberSentinelMasterEngine(options: { now?: () => Date } = 
       componentHashes,
     });
     const currentSealHash = createHash('sha256').update(sealPayload, 'utf8').digest('hex');
+    const quantumSealHash = createHash('sha3-512')
+      .update(`${currentSealHash}:${previousSealHash}:${sealSequence}`, 'utf8')
+      .digest('hex');
     const prev = previousSealHash;
     previousSealHash = currentSealHash;
+    const evaluationLatencyMs = Number(
+      (Number(process.hrtime.bigint() - startedNs) / 1_000_000).toFixed(4),
+    );
 
     return Object.freeze({
       engine: 'Gouse AI & Saqlain Master Cyber Sentinel · Unified Advance Protector' as const,
@@ -233,6 +243,9 @@ export function createCyberSentinelMasterEngine(options: { now?: () => Date } = 
         sequence: sealSequence,
         previousSealHash: prev,
         currentSealHash,
+        quantumAlgorithm: 'SHA3-512' as const,
+        quantumSealHash,
+        evaluationLatencyMs,
         componentHashes: Object.freeze(componentHashes),
       }),
       safetyInvariants: Object.freeze({

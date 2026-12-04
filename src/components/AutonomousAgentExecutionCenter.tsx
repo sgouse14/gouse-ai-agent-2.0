@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  ShieldCheck,
   Bot,
   Activity,
   Send,
@@ -102,9 +101,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
   const [userGoalInput, setUserGoalInput] = useState('');
   const [isExecutingGoal, setIsExecutingGoal] = useState(false);
   const [executionLog, setExecutionLog] = useState<string[]>([]);
-  const [activeWorkflowTab, setActiveWorkflowTab] = useState<'agent_core' | 'file_ingest' | 'risk_radar' | 'cyber_security' | 'daily_materials'>('agent_core');
-  const [isSaqlainAuditActive, setIsSaqlainAuditActive] = useState(false);
-  const [saqlainStatusMessage, setSaqlainStatusMessage] = useState<string | null>(null);
+  const [activeWorkflowTab, setActiveWorkflowTab] = useState<'agent_core' | 'file_ingest' | 'risk_radar' | 'daily_materials'>('agent_core');
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const handleSpeakAgentStatus = () => {
@@ -115,7 +112,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
         return;
       }
       window.speechSynthesis.cancel();
-      const text = `Gouse AI Autonomous Execution Agent online. Principal Architect Ar. S. Gouse, Council of Architecture registration CA/2012/55190. Six sub-agents synchronized: Architectural BIM with 1,500 rupees annual license, Zero Percent Brokerage, Smart Home SKA Autonomic IoT, Lumion 4K Media, Daily Material Mandi Intelligence, and Saqlain Cyber Security Sentinel. Zero-trust SHA-256 defense active. Ready for your architectural, real estate, or material procurement objective.`;
+      const text = `Gouse AI Autonomous Execution Agent online. Principal Architect Ar. S. Gouse, Council of Architecture registration CA/2012/55190. Five sub-agents synchronized: Architectural BIM with 1,500 rupees annual license, Zero Percent Brokerage, Smart Home SKA Autonomic IoT, Lumion 4K Media, and Daily Material Mandi Intelligence. Ready for your architectural, real estate, or material procurement objective.`;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1.05;
       utterance.pitch = 1.0;
@@ -549,19 +546,6 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
 
               <button
                 type="button"
-                onClick={() => setActiveWorkflowTab('cyber_security')}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition ${
-                  activeWorkflowTab === 'cyber_security'
-                    ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Saqlain Cyber Sec</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setActiveWorkflowTab('daily_materials')}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition ${
                   activeWorkflowTab === 'daily_materials'
@@ -838,7 +822,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
                     Drop your architectural, financial, security archive, or site file here, or click to browse
                   </div>
                   <div className="text-xs text-slate-400 mt-1">
-                    Supports ZIP Archives (Saqlain Cyber Security), CAD DWG/DXF, Excel BOQ XLSX, Site Cam JPG/PNG, and RERA/Title Deed PDF
+                    Supports ZIP Archives, CAD DWG/DXF, Excel BOQ XLSX, Site Cam JPG/PNG, and RERA/Title Deed PDF
                   </div>
                 </div>
 
@@ -923,23 +907,6 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
                     </div>
                     <div className="text-xs font-bold text-white truncate">BDA_A_Khata_Title_Deed.pdf</div>
                     <div className="text-[10px] text-slate-400">30-Yr Encumbrance Check</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleProcessUploadedFile('saqlain_cyber_security.zip', '1.8 MB', 'archive')
-                    }
-                    className="p-3 rounded-xl bg-slate-950 border border-emerald-500/50 hover:border-emerald-400 text-left transition space-y-1 shadow-sm shadow-emerald-500/20"
-                  >
-                    <div className="flex items-center justify-between">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                      <span className="text-[9px] font-mono text-emerald-300 bg-emerald-500/20 px-1.5 py-0.2 rounded border border-emerald-500/30">
-                        SECURITY ZIP
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-white truncate">saqlain_cyber_security.zip</div>
-                    <div className="text-[10px] text-emerald-300">Zero-Trust AES-256 Core</div>
                   </button>
                 </div>
               </div>
@@ -1121,98 +1088,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
             </div>
           )}
 
-          {/* VIEW TAB 4: SAQLAIN CYBER SECURITY SENTINEL */}
-          {activeWorkflowTab === 'cyber_security' && (
-            <div className="space-y-5 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                    <h4 className="text-base font-bold text-white tracking-tight">
-                      Saqlain Cyber Security Sentinel
-                    </h4>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                      ZERO-TRUST ACTIVE
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Autonomous cryptographic shield protecting BIM blueprints, BOQ financial escrow, IoT smart home networks, and digital tenant agreements.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSaqlainAuditActive(true);
-                    setSaqlainStatusMessage('Running deep SHA-256 cryptographic scan across all 5 sub-agent clusters...');
-                    setTimeout(() => {
-                      setIsSaqlainAuditActive(false);
-                      setSaqlainStatusMessage('Deep Audit Passed: 0 vulnerabilities, 100% zero-trust compliance verified. CAD & Escrow watermarked.');
-                    }, 1400);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-bold text-xs flex items-center gap-2 transition shadow-md shadow-emerald-500/20 shrink-0"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{isSaqlainAuditActive ? 'Auditing Nodes...' : 'Trigger Deep Security Audit'}</span>
-                </button>
-              </div>
-
-              {saqlainStatusMessage && (
-                <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs font-mono text-emerald-300 flex items-center gap-2 animate-in fade-in">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{saqlainStatusMessage}</span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-2">
-                  <div className="text-[10px] font-mono text-emerald-400 uppercase font-bold flex items-center justify-between">
-                    <span>CRYPTOGRAPHIC CORE</span>
-                    <Lock className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-sm font-bold text-white">TLS 1.3 / AES-256-GCM</div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Zero-leak symmetric encryption on all CAD drawings, contractor quotations, and owner deeds.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-2">
-                  <div className="text-[10px] font-mono text-cyan-400 uppercase font-bold flex items-center justify-between">
-                    <span>CAD / BIM WATERMARKING</span>
-                    <Cpu className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-sm font-bold text-white">Zero-Knowledge Hash</div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Architectural drawings watermarked with Ar. S. Gouse CoA cryptographic fingerprint (CA/2012/55190).
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 space-y-2">
-                  <div className="text-[10px] font-mono text-amber-400 uppercase font-bold flex items-center justify-between">
-                    <span>ESCROW FUND LOCK</span>
-                    <Zap className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-sm font-bold text-white">Dual Biometric Release</div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Funds released only when site camera AI passes hydration &amp; curing slump benchmarks.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-950 border border-purple-500/30 space-y-2">
-                  <div className="text-[10px] font-mono text-purple-400 uppercase font-bold flex items-center justify-between">
-                    <span>THREAT DEFLECTION</span>
-                    <Bot className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-sm font-bold text-white">0 Infiltrations</div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    DDoS, SQL injection, and automated bot scrapers isolated and deflected at edge gateway.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* VIEW TAB 5: DAILY MATERIAL UPDATE INTELLIGENCE & MANDI INDEX */}
+          {/* VIEW TAB 4: DAILY MATERIAL UPDATE INTELLIGENCE & MANDI INDEX */}
           {activeWorkflowTab === 'daily_materials' && (
             <DailyMaterialUpdateAgentPanel
               activeProject={activeProject}
@@ -1360,35 +1236,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
               </div>
             </button>
 
-            {/* Sub-Agent 5: Saqlain Cyber Security */}
-            <button
-              type="button"
-              onClick={() => setActiveWorkflowTab('cyber_security')}
-              className="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-850 border border-emerald-500/30 hover:border-emerald-400 text-left transition group space-y-2 shadow-lg"
-            >
-              <div className="flex items-center justify-between">
-                <span className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4" />
-                </span>
-                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">
-                  ZERO-TRUST
-                </span>
-              </div>
-              <div>
-                <h5 className="text-xs font-bold text-white group-hover:text-emerald-300 transition">
-                  Saqlain Cyber Sentinel
-                </h5>
-                <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
-                  SHA-256 integrity, AES-256 escrow &amp; biometric clearance.
-                </p>
-              </div>
-              <div className="text-[9px] font-mono text-emerald-300/80 pt-1 border-t border-slate-800 flex items-center justify-between">
-                <span>Active Shield</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </button>
-
-            {/* Sub-Agent 6: Daily Material Intelligence */}
+            {/* Sub-Agent 5: Daily Material Intelligence */}
             <button
               type="button"
               onClick={() => setActiveWorkflowTab('daily_materials')}

@@ -239,7 +239,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
-            const isFullPlatformTab = item.id !== 'projects' && item.id !== 'marketplace';
+            const isFullPlatformTab =
+              item.id !== 'projects' && item.id !== 'marketplace';
             const isLocked = isFullPlatformTab && !hasFullPlatformAccess(user);
             return (
               <button

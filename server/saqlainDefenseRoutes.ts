@@ -9,6 +9,22 @@ import { secureBackupFullEngine } from './secureBackupFullEngine.ts';
 import { recoveryFullProtectionEngine } from './recoveryFullProtectionEngine.ts';
 import { cyberSentinelMasterEngine } from './cyberSentinelMasterEngine.ts';
 import { createApplicationSecurityMiddleware } from './applicationSecurity.ts';
+import {
+  runDualCyberQuantumSweep,
+  runGousiyaPlanCyberAudit,
+  type QuantumProbePreset,
+} from './quantumCyberEngine.ts';
+
+const ALLOWED_QUANTUM_PRESETS = new Set<QuantumProbePreset>([
+  'none',
+  'sqli',
+  'xss',
+  'ssrf',
+  'prompt_injection',
+  'path_traversal',
+  'pdf_exploit',
+  'clean_sample',
+]);
 
 function isOperatorSecretAuthorized(headerValue: string | undefined): boolean {
   const configured = process.env.SAQLAIN_OPERATOR_SECRET?.trim() || process.env.SAQLAIN_ADMIN_TOKEN?.trim();
@@ -394,6 +410,68 @@ export function createSaqlainDefenseRouter(options: {
     const posture = await recoveryEngine.evaluatePostureAsync();
     engine.setCachedRecoveryStatus(posture.status, posture.checkedAt);
     res.json(posture);
+  });
+
+  // ── Super-Fast Dual-Cyber Quantum Engine Operator Endpoints ─────────────
+
+  router.get('/quantum-posture', authorizeOperator, async (_req, res) => {
+    const report = await runDualCyberQuantumSweep({ probePreset: 'none', runStressBenchmark: false });
+    res.json(report);
+  });
+
+  router.post('/quantum-scan', authorizeOperator, async (req, res) => {
+    try {
+      const rawPreset = typeof req.body?.probePreset === 'string' ? req.body.probePreset.trim() : 'none';
+      const probePreset: QuantumProbePreset = ALLOWED_QUANTUM_PRESETS.has(rawPreset as QuantumProbePreset)
+        ? (rawPreset as QuantumProbePreset)
+        : 'none';
+      const sandboxProbeHex =
+        typeof req.body?.sandboxProbeHex === 'string' && /^[0-9a-fA-F]{2,8192}$/.test(req.body.sandboxProbeHex.trim())
+          ? req.body.sandboxProbeHex.trim()
+          : undefined;
+      const runStressBenchmark = req.body?.runStressBenchmark === true;
+      const report = await runDualCyberQuantumSweep({
+        probePreset,
+        sandboxProbeHex,
+        runStressBenchmark,
+      });
+      res.json(report);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Quantum cyber sweep failed.' });
+    }
+  });
+
+  router.get('/gousiya-plan-ledger', authorizeOperator, (_req, res) => {
+    res.json(gousiyaEngine.getPlanProtectionLedger());
+  });
+
+  router.post('/gousiya-plan-seal', authorizeOperator, async (req, res) => {
+    try {
+      const planName = typeof req.body?.planName === 'string' ? req.body.planName.trim() : '';
+      if (!planName) {
+        res.status(400).json({ error: 'planName is required for Gousiya plan sealing.' });
+        return;
+      }
+      const auditReport = await runGousiyaPlanCyberAudit({
+        planId: typeof req.body?.planId === 'string' ? req.body.planId : `plan-${Date.now()}`,
+        planName,
+        projectType: typeof req.body?.projectType === 'string' ? req.body.projectType : undefined,
+        location: typeof req.body?.location === 'string' ? req.body.location : undefined,
+        floorsCount: typeof req.body?.floorsCount === 'number' ? req.body.floorsCount : undefined,
+        totalBuiltUpAreaSqFt:
+          typeof req.body?.totalBuiltUpAreaSqFt === 'number' ? req.body.totalBuiltUpAreaSqFt : undefined,
+        milestoneCount: typeof req.body?.milestoneCount === 'number' ? req.body.milestoneCount : undefined,
+        cadFileName: typeof req.body?.cadFileName === 'string' ? req.body.cadFileName : undefined,
+        contingencyPercent:
+          typeof req.body?.contingencyPercent === 'number' ? req.body.contingencyPercent : undefined,
+        planNotes: typeof req.body?.planNotes === 'string' ? req.body.planNotes : undefined,
+        expectedSha3Digest:
+          typeof req.body?.expectedSha3Digest === 'string' ? req.body.expectedSha3Digest : undefined,
+      });
+      res.json(auditReport);
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Unable to seal plan with Gousiya Cyber.' });
+    }
   });
 
   return router;
