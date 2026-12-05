@@ -1,5 +1,5 @@
 /**
- * India compliance monitoring policy for Gouse AI / Saqlain AI.
+ * India compliance monitoring policy for Alvi Group / Saqlain AI.
  * This module tracks compliance work; it does not provide legal advice.
  * Human/legal review is required before changing production behavior for a new law.
  */

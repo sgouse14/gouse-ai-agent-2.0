@@ -320,7 +320,7 @@ export const BOQAreaAgentCalculator: React.FC<BOQAreaAgentCalculatorProps> = ({
 
     // English (default)
     return {
-      title: 'Gouse AI Agent: Auto-Calculate BOQ by Provided Area',
+      title: 'Alvi Group Agent: Auto-Calculate BOQ by Provided Area',
       summary: `I have auto-calculated construction quantities for ${area} sq.ft under IS 456 & CPWD engineering benchmarks. Estimated project outlay is ${cost} (${rate}), requiring ${metrics.cementBags.toLocaleString()} cement bags, ${metrics.steelMT} MT TMT rebar, and ${metrics.concreteM3} m³ concrete with complete trade labour schedule.`,
       materialsBadge: 'IS 456 Empirical Norms',
       labourBadge: 'CPWD Trade Benchmarks',
@@ -366,7 +366,7 @@ export const BOQAreaAgentCalculator: React.FC<BOQAreaAgentCalculatorProps> = ({
       }
     );
 
-    const summaryText = `Gouse AI Agent auto-calculated ${report.quantitiesUpdatedCount} BOQ items for ${validArea.toLocaleString()} sq.ft at ${formatCurrency(report.updatedSubtotal, currency)} (${formatCurrency(Math.round(report.updatedSubtotal / validArea), currency)}/sq.ft).`;
+    const summaryText = `Alvi Group Agent auto-calculated ${report.quantitiesUpdatedCount} BOQ items for ${validArea.toLocaleString()} sq.ft at ${formatCurrency(report.updatedSubtotal, currency)} (${formatCurrency(Math.round(report.updatedSubtotal / validArea), currency)}/sq.ft).`;
     setAgentFeedbackBanner(summaryText);
     onApplyCalculatedBOQ(updatedItems, validArea, summaryText);
   };
@@ -388,7 +388,7 @@ export const BOQAreaAgentCalculator: React.FC<BOQAreaAgentCalculatorProps> = ({
       }
     );
 
-    const summaryText = `Gouse AI Agent generated a complete engineering BOQ (${standardItems.length} line items) calibrated for ${validArea.toLocaleString()} sq.ft (${tier} Tier).`;
+    const summaryText = `Alvi Group Agent generated a complete engineering BOQ (${standardItems.length} line items) calibrated for ${validArea.toLocaleString()} sq.ft (${tier} Tier).`;
     setAgentFeedbackBanner(summaryText);
 
     if (onReplaceWithGeneratedBOQ) {
@@ -1072,7 +1072,7 @@ export const BOQAreaAgentCalculator: React.FC<BOQAreaAgentCalculatorProps> = ({
                       <span>Multimodal BOQ Takeoff Agent (Drawing + Text Prompt)</span>
                     </h4>
                     <p className="text-[11px] text-slate-300 mt-0.5">
-                      Provide both an architectural plan image (floor plan, CAD drawing, or elevation) and specification text. The Gouse AI Agent analyzes drawing geometry, detects the built-up area and structural grid, and auto-calculates full engineering BOQ items.
+                      Provide both an architectural plan image (floor plan, CAD drawing, or elevation) and specification text. The Alvi Group Agent analyzes drawing geometry, detects the built-up area and structural grid, and auto-calculates full engineering BOQ items.
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800 text-[10px] font-mono text-cyan-300">

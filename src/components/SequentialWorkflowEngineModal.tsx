@@ -626,9 +626,9 @@ export const SequentialWorkflowEngineModal: React.FC<SequentialWorkflowEngineMod
   };
 
   const handleCopyArchitecturePrompt = () => {
-    const promptText = `GOUSE AI AGENT PLATFORM SPECIFICATION
-Document Title: Gouse AI Agent • Integrated Municipal Compliance & Automated CAD Analysis Engine
-AI Agent: Gouse AI Agent (Gemini 4 Hydrogen Autonomous Specialist)
+    const promptText = `ALVI GROUP AGENT PLATFORM SPECIFICATION
+Document Title: Alvi Group Agent • Integrated Municipal Compliance & Automated CAD Analysis Engine
+AI Agent: Alvi Group Agent (Gemini 4 Hydrogen Autonomous Specialist)
 Target System: Automated CAD Analysis & BOQ Engine
 Compliance Gate: Local Government Rules (Nambike Nakshe 2.0 / GBA)
 Overall Rating: 9.8 / 10 (Production Ready)
@@ -659,7 +659,7 @@ Overall Rating: 9.8 / 10 (Production Ready)
 • Overall Rating: 9.8 / 10 (Production Ready)
 • Logical Flow & Dependency: 10/10
 • Clarity of Execution & Integration: 9.8/10
-• Gouse AI Agent Engine: Verified Compliant`;
+• Alvi Group Agent Engine: Verified Compliant`;
 
     navigator.clipboard.writeText(promptText);
     setCopiedPrompt(true);
@@ -685,7 +685,7 @@ Overall Rating: 9.8 / 10 (Production Ready)
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg font-bold text-white tracking-tight">
-                    Gouse AI Agent
+                    Alvi Group Agent
                   </h2>
                   <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-mono font-semibold text-amber-300">
                     Automated CAD Analysis &amp; BOQ Engine

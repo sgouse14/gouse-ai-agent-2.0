@@ -1,7 +1,7 @@
 /**
  * Layer 21 Emergency Agent
  *
- * Emergency recovery/verification layer controlled by Gouse AI.
+ * Emergency recovery/verification layer controlled by Alvi Group.
  * It is deliberately separate from the normal agent-ID sequence.
  * The emergency token rotates every minute; the real secret/token material
  * must be supplied by a secure runtime secret store, never hard-coded here.

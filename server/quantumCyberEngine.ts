@@ -67,7 +67,7 @@ export interface QuantumBenchmarkSummary {
 
 export interface DualCyberQuantumSweepReport {
   sweepId: string;
-  engineName: 'Gouse AI & Saqlain Super-Fast Dual Quantum Engine';
+  engineName: 'Alvi Group & Saqlain Super-Fast Dual Quantum Engine';
   quantumSafeAlgorithm: 'SHA3-512 + BLAKE2b512 Hybrid Continuity Matrix';
   totalDurationMs: number;
   checkedAt: string;
@@ -457,7 +457,7 @@ export async function runDualCyberQuantumSweep(
 
   return {
     sweepId: 'qcyber-' + randomUUID().slice(0, 12),
-    engineName: 'Gouse AI & Saqlain Super-Fast Dual Quantum Engine',
+    engineName: 'Alvi Group & Saqlain Super-Fast Dual Quantum Engine',
     quantumSafeAlgorithm: 'SHA3-512 + BLAKE2b512 Hybrid Continuity Matrix',
     totalDurationMs,
     checkedAt: new Date().toISOString(),
@@ -588,7 +588,7 @@ export async function runQuantumCyberClarity(input: {
     contents: `SECURITY QUERY: "${cleanQuery}"\n\nLIVE DUAL-CYBER QUANTUM TELEMETRY:\n${telemetryContext}`,
     config: {
       systemInstruction:
-        'You are the Gouse AI & Saqlain Super-Fast Quantum Cyber Engine analyst. Deliver immediate, zero-fluff security clarity grounded in the live dual-cyber telemetry provided. Focus strictly on actionable defensive posture, zero-trust hardening, backup/recovery continuity, and threat containment without filler.',
+        'You are the Alvi Group & Saqlain Super-Fast Quantum Cyber Engine analyst. Deliver immediate, zero-fluff security clarity grounded in the live dual-cyber telemetry provided. Focus strictly on actionable defensive posture, zero-trust hardening, backup/recovery continuity, and threat containment without filler.',
       responseMimeType: 'application/json',
       responseSchema: {
         type: Type.OBJECT,
@@ -740,7 +740,7 @@ export function getBackendEnginesStatusSnapshot(): BackendEnginesStatusSnapshot 
       status: geminiConfigured ? 'READY' : 'NEEDS_SERVER_KEY',
     },
     cyberQuantumEngine: {
-      name: 'Gouse AI & Saqlain Super-Fast Dual Quantum Engine',
+      name: 'Alvi Group & Saqlain Super-Fast Dual Quantum Engine',
       role: 'Backend Cryptographic Shield, WAF, Threat Sandbox & Gousiya Plan Ledger',
       endpoints: [
         '/api/cyber/quantum-sweep',

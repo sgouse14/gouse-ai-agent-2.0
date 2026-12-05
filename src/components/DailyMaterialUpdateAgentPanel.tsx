@@ -459,7 +459,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
         return;
       }
       window.speechSynthesis.cancel();
-      const text = `Gouse AI Agent Daily Material Market Intelligence update for ${activeRegionMeta.name}. Today's primary finding: Fe550D TMT reinforcement steel has dropped 1.38% to 64,200 rupees per metric ton in Bangalore spot mandi. UltraTech and Bharati 53 Grade cement are trading at 395 rupees per bag. Machine-washed M-Sand is down 2.5% to 1,150 rupees per ton. Recommendation from Principal Architect Ar. S. Gouse: Execute immediate purchase orders for structural steel rebar and RMC concrete to lock rates against CPWD escalation. Direct distributor wholesale rate dispatch is ready on WhatsApp at plus 91 80739 47241.`;
+      const text = `Alvi Group Agent Daily Material Market Intelligence update for ${activeRegionMeta.name}. Today's primary finding: Fe550D TMT reinforcement steel has dropped 1.38% to 64,200 rupees per metric ton in Bangalore spot mandi. UltraTech and Bharati 53 Grade cement are trading at 395 rupees per bag. Machine-washed M-Sand is down 2.5% to 1,150 rupees per ton. Recommendation from Principal Architect Alvi Group: Execute immediate purchase orders for structural steel rebar and RMC concrete to lock rates against CPWD escalation. Direct distributor wholesale rate dispatch is ready on WhatsApp at plus 91 80739 47241.`;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1.05;
       utterance.pitch = 1.0;
@@ -498,7 +498,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
 
   const getWhatsAppNegotiationLink = (item: DailyMaterialItem) => {
     const text = encodeURIComponent(
-      `Hello Ar. S. Gouse (Lead Architect - Gouse AI Agent),\n\nI want to negotiate bulk distributor procurement for:\n• Material: ${item.name}\n• Grade: ${item.standard}\n• Today's Agent Mandi Rate: ₹${item.todayRate.toLocaleString('en-IN')} / ${item.unit}\n• Region: ${activeRegionMeta.name}\n• Preferred Brands: ${item.brands.join(', ')}\n\nPlease dispatch verified wholesale supplier invoice terms under CoA: CA/2012/55190.`
+      `Hello Alvi Group (Lead Architect - Alvi Group Agent),\n\nI want to negotiate bulk distributor procurement for:\n• Material: ${item.name}\n• Grade: ${item.standard}\n• Today's Agent Mandi Rate: ₹${item.todayRate.toLocaleString('en-IN')} / ${item.unit}\n• Region: ${activeRegionMeta.name}\n• Preferred Brands: ${item.brands.join(', ')}\n\nPlease dispatch verified wholesale supplier invoice terms under CoA: CA/2012/55190.`
     );
     return `https://wa.me/918073947241?text=${text}`;
   };
@@ -527,7 +527,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
             </div>
 
             <h3 className="text-lg sm:text-xl font-black text-white mt-2 tracking-tight">
-              Gouse AI Agent: Daily Material Update &amp; Procurement Radar
+              Alvi Group Agent: Daily Material Update &amp; Procurement Radar
             </h3>
             <p className="text-xs text-slate-300 max-w-3xl mt-1 leading-relaxed">
               Real-time daily spot price indices for TMT steel, 53G cement, RMC concrete, M-Sand, and AAC blocks.
@@ -829,7 +829,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
                   <div className="p-3 rounded-2xl bg-slate-950/70 border border-cyan-500/30 text-xs space-y-1">
                     <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-cyan-400 uppercase">
                       <Zap className="w-3 h-3" />
-                      Gouse AI Agent Directive:
+                      Alvi Group Agent Directive:
                     </div>
                     <p className="text-slate-300 text-[11px] leading-relaxed">
                       "{item.agentReasoning}"
@@ -857,7 +857,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-700 hover:border-emerald-500/60 transition"
-                    title="Direct Mandi WhatsApp Negotiation with Ar. S. Gouse"
+                    title="Direct Mandi WhatsApp Negotiation with Alvi Group"
                   >
                     <MessageSquare className="w-4 h-4" />
                   </a>
@@ -940,10 +940,10 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
 
         {/* 1-Click WhatsApp PO Request */}
         <div className="flex items-center justify-between pt-2 text-xs font-mono text-slate-400">
-          <span>Direct Mill Dispatch Coordination: Ar. S. Gouse (CoA Reg: CA/2012/55190)</span>
+          <span>Direct Mill Dispatch Coordination: Alvi Group (CoA Reg: CA/2012/55190)</span>
           <a
             href={`https://wa.me/918073947241?text=${encodeURIComponent(
-              `Hello Ar. S. Gouse,\n\nPlease issue wholesale procurement PO for ${calcQuantity} ${calcItem.unit} of ${calcItem.name} at today's rate of ₹${calcItem.todayRate.toLocaleString('en-IN')}/${calcItem.unit} (Total: ₹${calcTodayTotal.toLocaleString('en-IN')}). Project dispatch ready.`
+              `Hello Alvi Group,\n\nPlease issue wholesale procurement PO for ${calcQuantity} ${calcItem.unit} of ${calcItem.name} at today's rate of ₹${calcItem.todayRate.toLocaleString('en-IN')}/${calcItem.unit} (Total: ₹${calcTodayTotal.toLocaleString('en-IN')}). Project dispatch ready.`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -955,7 +955,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
         </div>
       </div>
 
-      {/* 5. GOUSE AI AGENT DAILY PROCUREMENT DIRECTIVE BRIEFING CARD */}
+      {/* 5. ALVI GROUP AGENT DAILY PROCUREMENT DIRECTIVE BRIEFING CARD */}
       <div className="p-6 rounded-3xl bg-slate-900/95 border-2 border-amber-500/40 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -967,7 +967,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
                 Principal Architect Daily Procurement Directive
               </h4>
               <p className="text-[11px] font-mono text-slate-400">
-                Ar. S. Gouse (CoA Registration: CA/2012/55190) • Direct Hotline: +91 80739 47241
+                Alvi Group (CoA Registration: CA/2012/55190) • Direct Hotline: +91 80739 47241
               </p>
             </div>
           </div>
@@ -1001,7 +1001,7 @@ export const DailyMaterialUpdateAgentPanel: React.FC<DailyMaterialUpdateAgentPan
               3. M-SAND QUALITY PROTOCOL
             </span>
             <p className="text-slate-300 leading-relaxed text-[11px]">
-              Do not accept unwashed crusher dust. Gouse AI Agent verifies all M-Sand deliveries against IS 383 Zone II silt test (&lt;3.5% silt) prior to batching plant acceptance. Locked today at ₹1,150/ton.
+              Do not accept unwashed crusher dust. Alvi Group Agent verifies all M-Sand deliveries against IS 383 Zone II silt test (&lt;3.5% silt) prior to batching plant acceptance. Locked today at ₹1,150/ton.
             </p>
           </div>
         </div>

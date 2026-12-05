@@ -141,7 +141,7 @@ export const RealstateMediaLaunchView: React.FC<RealstateMediaLaunchViewProps> =
             <div className="text-[11px] font-mono text-slate-400 uppercase">Architecture &amp; Costing</div>
             <div className="text-base font-bold text-amber-300 mt-0.5 tabular-nums">Scheduled Launch 2028</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Architecture, BOQ, Interior, Materials &amp; Marketplace launch in 2028
+              Architecture, BOQ, Interior &amp; Materials: 2028 · Marketplace: Jan 2029
             </div>
           </div>
         </div>
@@ -295,7 +295,7 @@ export const RealstateMediaLaunchView: React.FC<RealstateMediaLaunchViewProps> =
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>Architecture, Zero-Broker &amp; Ads: 2028 · Studio Utilities: 2029</span>
+            <span>Architecture, Zero-Broker &amp; Ads: 2028 · Marketplace: Jan 2029 · Studio Utilities: 2029</span>
           </span>
         </div>
       </div>

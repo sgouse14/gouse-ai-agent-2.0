@@ -21,7 +21,7 @@ export interface ProtectedSurfaceCoverage {
 }
 
 export interface CyberSentinelMasterPosture {
-  engine: 'Gouse AI & Saqlain Master Cyber Sentinel · Unified Advance Protector';
+  engine: 'Alvi Group & Saqlain Master Cyber Sentinel · Unified Advance Protector';
   mode: 'autonomous-backend-only';
   threatLevel: MasterThreatLevel;
   postureId: string;
@@ -79,7 +79,7 @@ export interface CyberSentinelMasterPosture {
 export const PROTECTED_FEATURE_SURFACES: readonly ProtectedSurfaceCoverage[] = Object.freeze([
   {
     surfaceId: 'chat-and-super-agent',
-    label: 'Gouse AI Chat & 8-Agent Super Orchestrator',
+    label: 'Alvi Group Chat & 8-Agent Super Orchestrator',
     routePatterns: ['/api/chat', '/api/agent/super-run', '/api/intelligence', '/api/projects/ai-brief'],
     wafActive: true,
     malwareAndPdfGuardActive: true,
@@ -210,7 +210,7 @@ export function createCyberSentinelMasterEngine(options: { now?: () => Date } = 
     );
 
     return Object.freeze({
-      engine: 'Gouse AI & Saqlain Master Cyber Sentinel · Unified Advance Protector' as const,
+      engine: 'Alvi Group & Saqlain Master Cyber Sentinel · Unified Advance Protector' as const,
       mode: 'autonomous-backend-only' as const,
       threatLevel,
       postureId: 'saq-master-' + randomUUID(),

@@ -5,11 +5,11 @@ import { AVATARS } from '../utils/mediaAssets';
 export const INITIAL_USERS: UserProfile[] = [
   {
     id: 'user-gouse-01',
-    name: 'Gouse AI',
+    name: 'Alvi Group',
     email: 'sgouse14@gmail.com',
     role: 'owner',
     avatarUrl: AVATARS.principal,
-    company: 'Gouse Architecture & Construction Intelligence',
+    company: 'Alvi Group Architecture & Construction Intelligence',
     department: 'Executive Leadership & Principal Architecture',
     phone: '+91 80739 47241',
     licenseNumber: 'CA/2018/94821 (Council of Architecture)',
@@ -175,7 +175,7 @@ function saveCredentialHash(email: string, hash: string): void {
 }
 
 export const FREE_PROFILE_ID = 'user-gouse-01';
-export const TRIAL_DAYS = 90; // 3-month free trial for non-Gouse studio members (Full Platform excluded)
+export const TRIAL_DAYS = 90; // 3-month free trial for non-Alvi studio members (Full Platform excluded)
 export const TRIAL_STORAGE_KEY = 'gouse_ai_trial_starts_v1';
 export const ZERO_BROKER_ROLES: UserRole[] = ['property_owner', 'tenant', 'broker_agent'];
 
@@ -322,9 +322,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (stored) {
         const parsed: UserProfile[] = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const storedIds = new Set(parsed.map((u) => u.id));
+          const normalized = parsed.map((u) =>
+            u.id === 'user-gouse-01'
+              ? {
+                  ...u,
+                  name:
+                    u.name === 'Gouse AI' || u.name === 'Alvi Group'
+                      ? "ALVI'S Architects & Developers"
+                      : u.name,
+                  company:
+                    u.company === 'Gouse Architecture & Construction Intelligence' ||
+                    u.company === 'Alvi Group & Construction Intelligence' ||
+                    u.company === 'Alvi Group Architecture & Construction Intelligence'
+                      ? "ALVI'S Architects & Developers — Architecture & Construction Intelligence"
+                      : u.company,
+                }
+              : u
+          );
+          const storedIds = new Set(normalized.map((u) => u.id));
           const missingDefaults = INITIAL_USERS.filter((u) => !storedIds.has(u.id));
-          return [...parsed, ...missingDefaults];
+          return [...normalized, ...missingDefaults];
         }
       }
     } catch {
@@ -420,8 +437,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   };
 
-  // Full Platform access is NOT included in the 3-Month Free Trial for non-Gouse accounts unless Pro License is purchased.
-  // Gouse AI (sgouse14@gmail.com) retains Lifetime Free access across the entire platform.
+  // Full Platform access is NOT included in the 3-Month Free Trial for non-Alvi accounts unless Pro License is purchased.
+  // Alvi Group (sgouse14@gmail.com) retains Lifetime Free access across the entire platform.
   const hasFullPlatformAccess = (
     profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null
   ): boolean => {
@@ -429,7 +446,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return isFreeProfile(profile) || hasPaidLicense;
   };
 
-  // BOQ & Estimation shares the Full Platform Pro / Gouse AI Lifetime Free entitlement
+  // BOQ & Estimation shares the Full Platform Pro / Alvi Group Lifetime Free entitlement
   const hasBoqAccess = (profile?: Pick<UserProfile, 'id' | 'email' | 'role'> | null): boolean => {
     return hasFullPlatformAccess(profile);
   };
@@ -546,7 +563,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         success: false,
         useZeroBrokerPortal: true,
         error:
-          'Zero-Broker accounts have a dedicated Separate Zero-Broker Login. Please sign in from Zero-Broker Access (Gouse AI enters without login).',
+          'Zero-Broker accounts have a dedicated Separate Zero-Broker Login. Please sign in from Zero-Broker Access (Alvi Group enters without login).',
       };
     }
 
@@ -563,7 +580,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return {
         success: false,
         requiresUpgrade: true,
-        error: `Your 3-month free trial for ${matched.name} has ended. Full Platform requires a Pro License (₹1,500/yr) — or sign in as Gouse AI (Lifetime Free).`,
+        error: `Your 3-month free trial for ${matched.name} has ended. Full Platform requires a Pro License (₹1,500/yr).`,
       };
     }
 
@@ -708,7 +725,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         success: false,
         isWrongPortal: true,
         error: `Access Denied: Client Access is strictly for Client accounts only. ${
-          isFreeProfile(matched) ? 'Gouse AI (sgouse14@gmail.com)' : `${matched.name} (${matched.role.replace('_', ' ')})`
+          isFreeProfile(matched) ? 'Alvi Group (Owner)' : `${matched.name} (${matched.role.replace('_', ' ')})`
         } cannot log into Client Access—use Studio Login instead.`,
       };
     }
@@ -820,7 +837,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return { success: true };
   };
 
-  // STRICT ZERO-BROKER SEPARATE LOGIN (Gouse AI accesses Zero-Broker without login)
+  // STRICT ZERO-BROKER SEPARATE LOGIN (Alvi Group accesses Zero-Broker without login)
   const loginZeroBrokerOnly = async (
     email: string,
     password?: string
@@ -834,7 +851,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!matched) {
       return {
         success: false,
-        error: `No Zero-Broker account found for ${trimmed}. Create a Zero-Broker account below or use Gouse AI Owner Access without login.`,
+        error: `No Zero-Broker account found for ${trimmed}. Create a Zero-Broker account below or use Alvi Group Owner Access without login.`,
       };
     }
 
@@ -843,7 +860,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         success: false,
         isWrongPortal: true,
         error: isFreeProfile(matched)
-          ? 'Gouse AI (sgouse14@gmail.com) does not need to log in here — click "Gouse AI Owner Access · Enter Without Login" above.'
+          ? 'Owner accounts cannot sign in through Separate Zero-Broker Login.'
           : `Access Denied: Separate Zero-Broker Login is strictly for Zero-Broker accounts (Property Owner, Tenant, Zero-Broker Advisor). ${matched.name} (${matched.role.replace('_', ' ')}) cannot log in here.`,
       };
     }
@@ -1003,7 +1020,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return {
         success: false,
         requiresUpgrade: true,
-        error: `${target.name}'s 3-month trial ended. Activate Full Platform Pro License (₹1,500/yr) or use Gouse AI (Lifetime Free).`,
+        error: `${target.name}'s 3-month trial ended. Activate Full Platform Pro License (₹1,500/yr).`,
       };
     }
     if (!isFreeProfile(target)) {
@@ -1045,7 +1062,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return {
         success: false,
         requiresUpgrade: true,
-        error: `${target.name}'s 3-month free trial ended. Activate Full Platform Pro License (₹1,500/yr) or sign in as Gouse AI (Lifetime Free).`,
+        error: `${target.name}'s 3-month free trial ended. Activate Full Platform Pro License (₹1,500/yr).`,
       };
     }
     if (!isFreeProfile(target)) {

@@ -1,5 +1,5 @@
 /**
- * Layer 21 — Gouse AI emergency recovery agent.
+ * Layer 21 — Alvi Group emergency recovery agent.
  * Isolated from the normal agent team and intended for authorized emergency
  * recovery/testing only. It is not an offensive or external attack agent.
  */

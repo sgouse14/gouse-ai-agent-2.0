@@ -647,7 +647,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
       trade: reqTrade,
       priority: 'medium',
       status: 'open',
-      assignee: 'Ar. S. Gouse',
+      assignee: 'Alvi Group',
       costImpact: 0,
       scheduleDays: 0,
       dueDate: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
@@ -794,7 +794,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
   };
 
   const handleDownloadDocument = (doc: SharedDocument) => {
-    const textContent = `# Gouse AI Architectural Workspace - Document Export
+    const textContent = `# Alvi Group Architectural Workspace - Document Export
 Project: ${activeProject?.name || 'Project'}
 Document: ${doc.title}
 File Name: ${doc.fileName}
@@ -807,7 +807,7 @@ Status: ${doc.status.toUpperCase()}
 Notes:
 ${doc.notes || 'No special notes.'}
 
-Verified by Gouse AI Architecture & Engineering Quality Control.`;
+Verified by Alvi Group Architecture & Engineering Quality Control.`;
 
     const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -858,7 +858,7 @@ Verified by Gouse AI Architecture & Engineering Quality Control.`;
     }
 
     setClientCommentText('');
-    showToast('Your note has been logged to the project feed for Ar. S. Gouse.');
+    showToast('Your note has been logged to the project feed for Alvi Group.');
   };
 
   const overallMilestoneProgress = useMemo(() => {
@@ -918,7 +918,7 @@ Verified by Gouse AI Architecture & Engineering Quality Control.`;
 
   const handleDownloadExecutiveBrief = () => {
     if (!activeProject) return;
-    const briefContent = `GOUSE AI ARCHITECTURE & CONSTRUCTION STUDIO
+    const briefContent = `ALVI GROUP ARCHITECTURE & CONSTRUCTION STUDIO
 CLIENT PROGRESS & COST AUDIT REPORT
 Generated: ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
 Project: ${activeProject.name}
@@ -950,7 +950,7 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-white">Client Access Only — Separate Login Required</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Only verified <strong>Client</strong> accounts can enter Client Access. Architects, Engineers, Contractors, Gouse AI, and guests cannot open Client Workspace without Client Login.
+              Only verified <strong>Client</strong> accounts can enter Client Access. Architects, Engineers, Contractors, Alvi Group, and guests cannot open Client Workspace without Client Login.
             </p>
           </div>
           <div className="flex flex-col gap-2">
@@ -988,7 +988,7 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-white">No Assigned Projects Found</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Your account ({user?.email || 'Guest'}) currently has no assigned projects linked. Contact Ar. S. Gouse or submit a new project brief.
+              Your account ({user?.email || 'Guest'}) currently has no assigned projects linked. Contact Alvi Group or submit a new project brief.
             </p>
           </div>
           <div className="flex flex-col gap-2">
@@ -1282,7 +1282,7 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">{activeProject.builtUpAreaSqFt?.toLocaleString() || '5,800'} sq.ft</span>
                   <span aria-hidden="true">·</span>
-                  <span>Lead Architect: Ar. S. Gouse</span>
+                  <span>Lead Architect: Alvi Group</span>
                 </div>
                 <h2 className="text-xl font-bold text-white">
                   {pendingMilestone
@@ -2610,7 +2610,7 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {[
                 {
-                  name: 'Ar. S. Gouse',
+                  name: 'Alvi Group',
                   role: 'Principal Architect',
                   cred: 'Council of Architecture CA/2012/55190',
                   email: 'sgouse14@gmail.com',
@@ -2811,7 +2811,7 @@ Open Change Orders / RFIs: ${projectFieldItems.filter((i) => i.status !== 'appro
                   rows={2}
                   value={newDocNotes}
                   onChange={(e) => setNewDocNotes(e.target.value)}
-                  placeholder="Context for Ar. S. Gouse..."
+                  placeholder="Context for Alvi Group..."
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                 />
               </div>

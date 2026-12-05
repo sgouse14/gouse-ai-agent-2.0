@@ -15,7 +15,7 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab }
     { id: 'interior' as TabType, label: 'Interior', icon: Sofa, count: null },
     { id: 'marketplace' as TabType, label: 'Marketplace & Enquiries', icon: Store, count: null },
     { id: 'materials' as TabType, label: 'Materials & Standards', icon: Layers, count: null },
-    { id: 'specialist' as TabType, label: 'Gouse AI Super Agent', icon: Sparkles, count: null },
+    { id: 'specialist' as TabType, label: 'Alvi Group Super Agent', icon: Sparkles, count: null },
   ];
 
   return (

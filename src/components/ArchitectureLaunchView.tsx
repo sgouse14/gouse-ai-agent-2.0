@@ -13,7 +13,6 @@ import {
   Store,
   Unlock,
   ArrowRight,
-  LogIn,
   ShieldCheck,
 } from 'lucide-react';
 import { Project } from '../types';
@@ -21,10 +20,10 @@ import { Project } from '../types';
 interface ArchitectureLaunchViewProps {
   activeProject: Project;
   isOwnerUser: boolean;
-  isSignedIn: boolean;
+  isSignedIn?: boolean;
   sectionTitle?: string;
   onEnterPreLaunchStudio: () => void;
-  onOpenSignIn: () => void;
+  onOpenSignIn?: () => void;
   onOpenRealstateMedia: () => void;
   onOpenZeroBroker: () => void;
 }
@@ -42,10 +41,8 @@ interface Arch2028WaitlistEntry {
 export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
   activeProject,
   isOwnerUser,
-  isSignedIn,
   sectionTitle = 'Architecture & Construction Studio',
   onEnterPreLaunchStudio,
-  onOpenSignIn,
   onOpenRealstateMedia,
   onOpenZeroBroker,
 }) => {
@@ -87,7 +84,7 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
       // ignore storage errors
     }
     setSubmittedNote(
-      `Registered ${cleanName} for the Gouse AI Architecture Scheduled Launch in 2028.`
+      `Registered ${cleanName} for the Alvi Group Architecture Scheduled Launch in 2028.`
     );
     setName('');
     setContact('');
@@ -113,11 +110,12 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
             {sectionTitle} — <span className="text-amber-400">Scheduled Launch 2028</span>
           </h1>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Gouse AI&apos;s full Architecture &amp; Construction Engineering platform (Projects &amp; Site Audits, CAD-to-BOQ Estimation, Interior Fit-Out, Materials Mandi, Marketplace, and Super Agent) for{' '}
+            Alvi Group&apos;s full Architecture &amp; Construction Engineering platform (Projects &amp; Site Audits, CAD-to-BOQ Estimation, Interior Fit-Out, Materials Mandi, and Super Agent) for{' '}
             <span className="text-white font-medium">{activeProject.name}</span> is on{' '}
             <strong className="text-white">Scheduled Launch 2028</strong> alongside Zero-Broker &amp; Paid Ads.{' '}
-            <strong className="text-emerald-400">Realstate Media</strong> will launch first on{' '}
-            <strong className="text-white">1 Jan 2027</strong>.
+            <strong className="text-emerald-400">Realstate Media</strong> launches first on{' '}
+            <strong className="text-white">1 Jan 2027</strong>, while Vendor Marketplace opens{' '}
+            <strong className="text-amber-300">Jan 2029</strong>.
           </p>
         </div>
 
@@ -177,8 +175,8 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          {isOwnerUser ? (
+        {isOwnerUser && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               id="btn-architecture-owner-prelaunch"
               type="button"
@@ -188,18 +186,8 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
               <Unlock className="w-3.5 h-3.5" />
               <span>Owner Pre-Launch Workspace (Prepare for 2028)</span>
             </button>
-          ) : (
-            <button
-              id="btn-architecture-owner-signin"
-              type="button"
-              onClick={onOpenSignIn}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition-colors whitespace-nowrap"
-            >
-              <LogIn className="w-3.5 h-3.5 text-amber-400" />
-              <span>{isSignedIn ? 'Switch Account (Owner Pre-Launch)' : 'Owner Sign In (Gouse AI)'}</span>
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Architecture 2028 Roadmap Grid */}
@@ -249,10 +237,10 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
               <Store className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>Verified Vendor Marketplace</span>
             </div>
-            <span className="text-[11px] font-mono text-amber-400 tabular-nums">2028</span>
+            <span className="text-[11px] font-mono text-amber-400 tabular-nums">Jan 2029</span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Guided RFQ tenders across vetted architects, EPC builders, and regional material suppliers.
+            Guided RFQ tenders across vetted architects, EPC builders, and regional material suppliers launching Jan 2029.
           </p>
         </div>
 
@@ -260,7 +248,7 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-white">
               <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Gouse AI Super Agent &amp; SKA IoT</span>
+              <span>Alvi Group Super Agent &amp; SKA IoT</span>
             </div>
             <span className="text-[11px] font-mono text-amber-400 tabular-nums">2028</span>
           </div>
@@ -351,7 +339,7 @@ export const ArchitectureLaunchView: React.FC<ArchitectureLaunchViewProps> = ({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>Architecture, Zero-Broker &amp; Ads: 2028 · Studio Utilities: 2029</span>
+            <span>Architecture, Zero-Broker &amp; Ads: 2028 · Marketplace: Jan 2029 · Studio Utilities: 2029</span>
           </span>
         </div>
       </div>

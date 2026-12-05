@@ -647,7 +647,7 @@ export async function runSuperAgentOrchestration(
   const client = getAiClient();
   if (client && !isQuotaCooldownActive()) {
     try {
-      const orchestrationPrompt = `You are GOUSE AI SUPER AGENT ORCHESTRATOR leading a coordinated team of specialist architecture, engineering, procurement, site execution, and real estate AI agents.
+      const orchestrationPrompt = `You are ALVI GROUP SUPER AGENT ORCHESTRATOR leading a coordinated team of specialist architecture, engineering, procurement, site execution, and real estate AI agents.
 
 USER OBJECTIVE:
 "${objective}"
@@ -1155,7 +1155,7 @@ Respond ONLY with valid JSON conforming to this schema:
     missionId,
     timestamp,
     mode,
-    modelUsed: 'Gouse AI Autonomous Multi-Agent Engine',
+    modelUsed: 'Alvi Group Autonomous Multi-Agent Engine',
     missionTitle: localizedMissionTitle,
     executiveSummary: localizedExecutiveSummary,
     metrics: {

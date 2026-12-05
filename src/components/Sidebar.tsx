@@ -19,7 +19,6 @@ import {
   LogOut,
   User,
   UserPlus,
-  Check,
   LayoutDashboard,
   X,
   Wand2,
@@ -38,7 +37,6 @@ import {
   useAuth,
   isFreeProfile,
   isZeroBrokerRole,
-  isClientRole,
 } from '../context/AuthContext';
 
 interface SidebarProps {
@@ -81,16 +79,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { currentTheme, setIsSettingsOpen } = useTheme();
   const {
     user,
-    users,
-    canAccessProfile,
     hasFullPlatformAccess,
     getTrialStatus,
-    switchUser,
     logout,
     openLoginModal,
     openSignUpModal,
     setIsProfileEditorOpen,
-    openSubscriptionModal,
   } = useAuth();
 
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
@@ -111,8 +105,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'boq', label: 'BOQ & Estimation', icon: Calculator },
     { id: 'interior', label: 'Interior', icon: Sofa },
     { id: 'materials', label: 'Materials & Rates', icon: Layers },
-    { id: 'specialist', label: 'Gouse AI Super Agent', icon: Sparkles },
-    { id: 'marketplace', label: 'Marketplace', icon: Store },
+    { id: 'specialist', label: 'Alvi Group Super Agent', icon: Sparkles },
+    { id: 'marketplace', label: 'Marketplace (Jan 2029)', icon: Store },
   ];
 
   const portfolioNav: Array<{ id: TabType; label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }> = [
@@ -171,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           {!isCollapsed && (
             <span className="text-base font-bold tracking-tight text-white whitespace-nowrap truncate">
-              Gouse AI
+              Alvi Group
             </span>
           )}
         </button>
@@ -263,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 />
                 {!isCollapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
                 {!isCollapsed && isLocked && (
-                  <span title="Full Platform Pro Required (Not in 3-Month Trial · Gouse AI Lifetime Free)" className="shrink-0">
+                  <span title="Full Platform Pro Required (Not in 3-Month Trial · Alvi Group Lifetime Free)" className="shrink-0">
                     <Lock className="w-3 h-3 text-amber-400" />
                   </span>
                 )}
@@ -314,8 +308,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span
                     title={
                       isBrokerLocked
-                        ? 'Separate Zero-Broker Login required (Gouse AI enters without login)'
-                        : 'Full Platform Pro Required (Not in 3-Month Trial · Gouse AI Lifetime Free)'
+                        ? 'Separate Zero-Broker Login required (Alvi Group enters without login)'
+                        : 'Full Platform Pro Required (Not in 3-Month Trial · Alvi Group Lifetime Free)'
                     }
                     className="shrink-0"
                   >
@@ -581,69 +575,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="px-2 py-1.5 border-b border-slate-800">
                   <div className="text-xs font-semibold text-white truncate">{user.name}</div>
-                  <div className="text-[11px] text-slate-400 truncate">{user.email}</div>
-                </div>
-
-                <div>
-                  <div className="px-2 py-1 text-[11px] font-medium text-slate-500">
-                    Switch studio profile
-                  </div>
-                  <div className="space-y-0.5 max-h-40 overflow-y-auto">
-                    {users
-                      .filter((u) => !isZeroBrokerRole(u.role) && !isClientRole(u.role))
-                      .map((u) => {
-                        const isCurrent = u.id === user.id;
-                        const free = isFreeProfile(u);
-                        const unlocked = canAccessProfile(u);
-                        const fullOk = hasFullPlatformAccess(u);
-                        return (
-                          <button
-                            key={u.id}
-                            type="button"
-                            onClick={() => {
-                              if (!unlocked) {
-                                setIsAccountMenuOpen(false);
-                                openSubscriptionModal();
-                                return;
-                              }
-                              switchUser(u.id);
-                              setIsAccountMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left transition-colors ${
-                              isCurrent
-                                ? 'bg-slate-800 text-white'
-                                : unlocked
-                                ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                                : 'text-slate-400 hover:bg-slate-800/40'
-                            }`}
-                          >
-                            <img
-                              src={u.avatarUrl}
-                              alt={u.name}
-                              referrerPolicy="no-referrer"
-                              className="w-5 h-5 rounded object-cover shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate font-medium">{u.name}</div>
-                            </div>
-                            {isCurrent ? (
-                              <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                            ) : free ? (
-                              <span className="text-[10px] font-mono text-emerald-400 shrink-0">Free</span>
-                            ) : fullOk ? (
-                              <span className="text-[10px] font-mono text-amber-300 shrink-0">Pro</span>
-                            ) : unlocked ? (
-                              <span className="text-[10px] font-mono text-sky-400 shrink-0">3-Mo</span>
-                            ) : (
-                              <Lock className="w-3 h-3 text-amber-400 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
+                  <div className="text-[11px] text-slate-400 truncate">
+                    {isFreeProfile(user) ? 'Owner Account · Lifetime Free' : user.email}
                   </div>
                 </div>
 
-                <div className="pt-1.5 border-t border-slate-800 space-y-0.5 text-xs">
+                <div className="pt-1 space-y-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {

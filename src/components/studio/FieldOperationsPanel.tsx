@@ -24,7 +24,7 @@ export interface FieldOperationsPanelProps {
 }
 
 const DEFAULT_SEED_ITEMS = (project: Project): FieldOperationItem[] => {
-  const lead = project.members?.[0]?.name || 'Gouse AI';
+  const lead = project.members?.[0]?.name || 'Alvi Group';
   const qs = project.members?.[1]?.name || 'Engineering & QS Team';
   return [
     {
@@ -99,7 +99,7 @@ export const FieldOperationsPanel: React.FC<FieldOperationsPanelProps> = ({
   const [newTitle, setNewTitle] = useState<string>('');
   const [newTrade, setNewTrade] = useState<FieldOperationItem['trade']>('Structural');
   const [newPriority, setNewPriority] = useState<FieldOperationItem['priority']>('medium');
-  const [newAssignee, setNewAssignee] = useState<string>(activeProject.members?.[0]?.name || 'Gouse AI');
+  const [newAssignee, setNewAssignee] = useState<string>(activeProject.members?.[0]?.name || 'Alvi Group');
   const [newCostImpact, setNewCostImpact] = useState<number>(0);
   const [newScheduleDays, setNewScheduleDays] = useState<number>(0);
   const [newNotes, setNewNotes] = useState<string>('');

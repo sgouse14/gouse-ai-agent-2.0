@@ -16,12 +16,9 @@ import {
   AlertCircle,
   Briefcase,
   MapPin,
-  ArrowRight,
-  Shield,
-  Users,
   Crown,
 } from 'lucide-react';
-import { useAuth, isFreeProfile } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { UserRole } from '../types';
 
 export interface BrokerAuthModalProps {
@@ -35,7 +32,7 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
   onClose,
   defaultRole = 'tenant',
 }) => {
-  const { users, hasPaidLicense, canAccessProfile, login, signup, quickSignIn, openSubscriptionModal } = useAuth();
+  const { login, signup, openSubscriptionModal } = useAuth();
 
   const [activeRole, setActiveRole] = useState<'tenant' | 'property_owner' | 'broker_agent'>(defaultRole);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -83,65 +80,6 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  // Verified Zero-Broker accounts: Gouse AI is Free Login; all other accounts require Pro License
-  const quickAccounts = [
-    {
-      role: 'broker_agent' as const,
-      id: 'user-gouse-01',
-      name: 'Gouse AI (Studio Lead)',
-      email: 'sgouse14@gmail.com',
-      subtitle: 'Principal Architect · Free Login',
-      detail: 'Architecture & Zero-Broker Rental Ecosystem',
-      borderClass: 'border-emerald-500/40 bg-emerald-950/25 hover:border-emerald-400',
-      icon: Shield,
-    },
-    {
-      role: 'tenant' as const,
-      id: 'user-aarav-07',
-      name: 'Aarav Sharma',
-      email: 'aarav.sharma@techblr.com',
-      subtitle: 'Verified Tenant · 0% Brokerage',
-      detail: 'Seeking Executive PG in Whitefield / Indiranagar',
-      borderClass: 'border-slate-700 bg-slate-950/60 hover:border-amber-500/50',
-      icon: Home,
-    },
-    {
-      role: 'property_owner' as const,
-      id: 'user-vikram-08',
-      name: 'Vikramaditya Reddy',
-      email: 'vikram.reddy@blrproperties.in',
-      subtitle: 'Direct Property Owner · 18 Units',
-      detail: 'Indiranagar Co-Living & HSR Layout 3BHK Floor',
-      borderClass: 'border-slate-700 bg-slate-950/60 hover:border-amber-500/50',
-      icon: Building,
-    },
-    {
-      role: 'broker_agent' as const,
-      id: 'user-sneha-09',
-      name: 'Sneha Kulkarni',
-      email: 'sneha.kulkarni@gousebroker.com',
-      subtitle: 'Zero-Broker Advisor · 0% Fee',
-      detail: 'East Bangalore Direct Owner Inspection Desk',
-      borderClass: 'border-slate-700 bg-slate-950/60 hover:border-amber-500/50',
-      icon: Briefcase,
-    },
-  ];
-
-  const handleQuickLogin = (accountId: string, email: string) => {
-    setLoginError(null);
-    setLoginRequiresUpgrade(false);
-    const matched = users.find((u) => u.id === accountId || u.email.toLowerCase() === email.toLowerCase());
-    if (matched) {
-      const res = quickSignIn(matched.id);
-      if (res.success) {
-        onClose();
-      } else {
-        setLoginError(res.error || 'Paid Workspace Pro License required for this profile.');
-        setLoginRequiresUpgrade(Boolean(res.requiresUpgrade));
-      }
-    }
-  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -265,7 +203,7 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
                 Zero-Broker Direct Portal
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                <strong>Gouse AI</strong> signs in free. Other Owner, Tenant &amp; Advisor profiles require Pro access (₹1,500/yr).
+                <strong>Alvi Group</strong> signs in free. Other Owner, Tenant &amp; Advisor profiles require Pro access (₹1,500/yr).
               </p>
             </div>
           </div>
@@ -384,13 +322,6 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
                         <Crown className="w-3.5 h-3.5" />
                         <span>Unlock Paid Profiles (₹1,500/yr)</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickLogin('user-gouse-01', 'sgouse14@gmail.com')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
-                      >
-                        <span>Sign in as Gouse AI (Free)</span>
-                      </button>
                     </div>
                   )}
                 </div>
@@ -424,7 +355,7 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
                       type={useOtpLogin ? 'text' : 'email'}
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="sgouse14@gmail.com"
+                      placeholder="name@domain.com"
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                       required
                     />
@@ -491,7 +422,7 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
                     />
                     <span>Remember this device</span>
                   </label>
-                  <span className="text-[11px] text-emerald-400">Gouse AI Free · Others Pro</span>
+                  <span className="text-[11px] text-emerald-400">Alvi Group Free · Others Pro</span>
                 </div>
 
                 <button
@@ -515,63 +446,6 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
                   </span>
                 </button>
               </form>
-
-              {/* Verified Zero-Broker Quick Switcher */}
-              <div className="pt-3 border-t border-slate-800 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Verified Zero-Broker Profiles</span>
-                  </span>
-                  {!hasPaidLicense && (
-                    <button
-                      type="button"
-                      onClick={openSubscriptionModal}
-                      className="inline-flex items-center gap-1 text-[11px] text-amber-400 hover:underline font-medium"
-                    >
-                      <Crown className="w-3 h-3" />
-                      <span>Unlock Other Profiles</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {quickAccounts.map((acc) => {
-                    const Icon = acc.icon;
-                    const free = isFreeProfile({ id: acc.id, email: acc.email });
-                    const unlocked = canAccessProfile({ id: acc.id, email: acc.email });
-                    return (
-                      <button
-                        key={acc.id}
-                        type="button"
-                        onClick={() => handleQuickLogin(acc.id, acc.email)}
-                        className={`text-left p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 group ${acc.borderClass}`}
-                      >
-                        <div className="p-1.5 rounded-lg bg-slate-950/80 border border-slate-800 shrink-0 mt-0.5 text-slate-200">
-                          <Icon className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-white flex items-center justify-between gap-1">
-                            <span className="truncate">{acc.name}</span>
-                            {free ? (
-                              <span className="text-[10px] font-mono text-emerald-400 shrink-0">Free</span>
-                            ) : unlocked ? (
-                              <ArrowRight className="w-3 h-3 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                            ) : (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-amber-400 shrink-0">
-                                <Lock className="w-3 h-3" />
-                                <span>Paid</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-emerald-300 truncate">{acc.subtitle}</div>
-                          <div className="text-[10px] text-slate-400 truncate mt-0.5">{acc.detail}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -708,7 +582,7 @@ export const BrokerAuthModal: React.FC<BrokerAuthModalProps> = ({
                 )}
 
                 <div className="text-[11px] text-slate-400">
-                  Zero-Brokerage Charter: Direct owner/tenant connection with ₹0 middleman commission. Non-Gouse-AI accounts require a Workspace Pro License (₹1,500/yr).
+                  Zero-Brokerage Charter: Direct owner/tenant connection with ₹0 middleman commission. Non-Alvi-Group accounts require a Workspace Pro License (₹1,500/yr).
                 </div>
 
                 <button

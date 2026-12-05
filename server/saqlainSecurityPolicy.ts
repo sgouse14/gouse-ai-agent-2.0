@@ -42,7 +42,7 @@ export function evaluateSaqlainAction(actionType: unknown): { decision: SaqlainA
   const action = typeof actionType === 'string' ? actionType : '';
   if (!action) return { decision: 'block', reason: 'Missing action type.' };
   if (NEVER_ALLOWED.has(action)) return { decision: 'block', reason: 'Action is permanently forbidden by Saqlain safety policy.' };
-  if (PROTECTED_EXPORTS.has(action)) return { decision: 'block', reason: 'Protected source/data export is blocked at the Gouse AI boundary.' };
+  if (PROTECTED_EXPORTS.has(action)) return { decision: 'block', reason: 'Protected source/data export is blocked at the Alvi Group boundary.' };
   return { decision: 'allow', reason: 'Action passed the Saqlain policy layer; application authorization still applies.' };
 }
 

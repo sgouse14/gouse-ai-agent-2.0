@@ -198,7 +198,7 @@ export const BOQRealTimePriceMonitor: React.FC<BOQRealTimePriceMonitorProps> = (
           type: 'success',
         });
         // Send a test notification
-        new Notification('Gouse AI Price Monitor Active', {
+        new Notification('Alvi Group Price Monitor Active', {
           body: `Real-time price monitoring connected. Threshold alert set to ${settings.thresholdPercent}%.`,
           icon: '/favicon.ico',
         });
@@ -557,7 +557,7 @@ export const BOQRealTimePriceMonitor: React.FC<BOQRealTimePriceMonitorProps> = (
       prevActiveCountRef.current = currentCount;
       if (currentCount > 0 && settings.pushNotificationsEnabled) {
         const topAlert = activeExceededAlerts[0];
-        const title = `🚨 Gouse AI Material Price Alert (${currentCount} Items)`;
+        const title = `🚨 Alvi Group Material Price Alert (${currentCount} Items)`;
         const body = `${topAlert.itemName} deviates by ${topAlert.percentVariance > 0 ? `+${topAlert.percentVariance}%` : `${topAlert.percentVariance}%`} (Market: ₹${topAlert.liveMarketPrice.toLocaleString()} vs BOQ: ₹${topAlert.boqRate.toLocaleString()}). Total budget exposure: +₹${totalCostEscalationExposure.toLocaleString()}.`;
         sendNotificationAlert(title, body, topAlert);
       }
@@ -567,7 +567,7 @@ export const BOQRealTimePriceMonitor: React.FC<BOQRealTimePriceMonitorProps> = (
     // Detect if new items crossed threshold
     if (currentCount > prevActiveCountRef.current || (currentCount > 0 && prevActiveCountRef.current === 0)) {
       const topAlert = activeExceededAlerts[0];
-      const title = `🚨 Gouse AI Material Price Alert (${currentCount} Items)`;
+      const title = `🚨 Alvi Group Material Price Alert (${currentCount} Items)`;
       const body = `${topAlert.itemName} surged by ${topAlert.percentVariance > 0 ? `+${topAlert.percentVariance}%` : `${topAlert.percentVariance}%`} (Now ₹${topAlert.liveMarketPrice.toLocaleString()}). Total budget exposure: +₹${totalCostEscalationExposure.toLocaleString()}.`;
       sendNotificationAlert(title, body, topAlert);
     }

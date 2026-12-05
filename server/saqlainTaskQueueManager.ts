@@ -78,7 +78,7 @@ export function scaleRecoveryAgents(currentCount: number, backlog: number, maxAd
   return currentCount + Math.min(maxAdditional, Math.ceil(backlog / currentCount));
 }
 
-/** One immutable report reference is passed to Gouse Cyber Security AI, then Gouse AI. */
+/** One immutable report reference is passed to Gouse Cyber Security AI, then Alvi Group. */
 export function routeVerifiedReport(report: QueueReport) {
   return Object.freeze({ report, queueManager: 'verified', gouseCyberSecurityAi: 'security-review', gouseAi: 'final-review-after-security', duplicateReportCreated: false });
 }

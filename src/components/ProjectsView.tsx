@@ -111,7 +111,7 @@ export const PRESET_PORTRAITS = [
 
 export const getDefaultAvatar = (name: string, role?: string): string => {
   const lowerName = name.toLowerCase();
-  if (role === 'owner' || lowerName.includes('gouse') || lowerName.includes('lead') || lowerName.includes('principal')) {
+  if (role === 'owner' || lowerName.includes('alvi') || lowerName.includes('lead') || lowerName.includes('principal')) {
     return AVATARS.principal;
   }
   if (lowerName.includes('priya') || role === 'architect' || role === 'mep_engineer') {
@@ -278,7 +278,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {
           id: `log-edit-${Date.now()}`,
           projectId: activeProject.id,
-          actor: 'Gouse AI Studio',
+          actor: 'Alvi Group Studio',
           action: 'Project Parameters Updated',
           details: `Updated ${editName.trim()} (${validArea.toLocaleString()} sq.ft · ${editStatus.replace('_', ' ')} · Contingency ${validCont}%)`,
           timestamp: new Date().toISOString(),
@@ -301,7 +301,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {
           id: `log-status-${Date.now()}`,
           projectId: activeProject.id,
-          actor: 'Gouse AI Studio',
+          actor: 'Alvi Group Studio',
           action: 'Stage Advanced',
           details: `Moved project stage to "${nextStatus.replace('_', ' ')}"`,
           timestamp: new Date().toISOString(),
@@ -424,7 +424,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           {
             id: `log-file-${Date.now()}`,
             projectId: activeProject.id,
-            actor: 'Gouse AI Studio',
+            actor: 'Alvi Group Studio',
             action: 'Document Uploaded',
             details: `Attached "${file.name}" (${sizeLabel}) to project repository`,
             timestamp: new Date().toISOString(),
@@ -452,7 +452,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {
           id: `log-del-file-${Date.now()}`,
           projectId: activeProject.id,
-          actor: 'Gouse AI Studio',
+          actor: 'Alvi Group Studio',
           action: 'Document Removed',
           details: `Removed "${fileName}" from project repository`,
           timestamp: new Date().toISOString(),
@@ -471,7 +471,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {
           id: `log-note-${Date.now()}`,
           projectId: activeProject.id,
-          actor: 'Ar. S. Gouse / Studio',
+          actor: 'Alvi Group / Studio',
           action: 'Engineering Note',
           details: manualLogNote.trim(),
           timestamp: new Date().toISOString(),
@@ -506,7 +506,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {
           id: `log-${Date.now()}`,
           projectId: activeProject.id,
-          actor: 'Gouse AI',
+          actor: 'Alvi Group',
           action: 'Employee Added',
           details: `Added ${newMember.name} as ${newMember.role.replace('_', ' ')} to company team`,
           timestamp: new Date().toISOString(),
@@ -533,7 +533,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {
           id: `log-${Date.now()}`,
           projectId: activeProject.id,
-          actor: 'Gouse AI',
+          actor: 'Alvi Group',
           action: 'Employee Removed',
           details: `Removed ${memberName} (${memberRole.replace('_', ' ')}) from company team`,
           timestamp: new Date().toISOString(),
@@ -1371,7 +1371,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     onChange={(e) => setNewMemberRole(e.target.value as TeamMember['role'])}
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
                   >
-                    <option value="owner">Company Lead / Principal (Gouse AI)</option>
+                    <option value="owner">Company Lead / Principal (Alvi Group)</option>
                     <option value="architect">Project Architect</option>
                     <option value="structural_engineer">Structural Engineer</option>
                     <option value="mep_engineer">MEP Engineer</option>
@@ -1445,9 +1445,9 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 .map((member, idx) => {
                   const isLead =
                     member.role === 'owner' ||
-                    member.name.toLowerCase().includes('gouse') ||
+                    member.name.toLowerCase().includes('alvi') ||
                     member.name.toLowerCase().includes('principal');
-                  const displayName = isLead ? 'Gouse AI' : member.name;
+                  const displayName = isLead ? 'Alvi Group' : member.name;
                   const avatar = member.avatarUrl || getDefaultAvatar(member.name, member.role);
                   const department =
                     member.department ||
@@ -1845,14 +1845,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                       <span>{audit.observations?.length || 0} Observations checked</span>
                       <a
                         href={`https://wa.me/918073947241?text=${encodeURIComponent(
-                          `*GOUSE AI SITE AUDIT*\nProject: ${audit.projectName}\nStage: ${audit.stageName} (${audit.completionPercentage}%)\nScore: ${audit.qualityScore}/10\nSummary: ${audit.summary}`
+                          `*ALVI GROUP SITE AUDIT*\nProject: ${audit.projectName}\nStage: ${audit.stageName} (${audit.completionPercentage}%)\nScore: ${audit.qualityScore}/10\nSummary: ${audit.summary}`
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1"
                       >
                         <Share2 className="w-3.5 h-3.5" />
-                        <span>WhatsApp Ar. S. Gouse</span>
+                        <span>WhatsApp Alvi Group</span>
                       </a>
                     </div>
                   </div>

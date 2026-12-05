@@ -437,7 +437,7 @@ export const ProblemSolverWorkspace: React.FC<ProblemSolverWorkspaceProps> = ({
             unit: 'sq.ft',
             quantity: Math.round(areaSqFt * 0.35),
             rate: 115,
-            notes: `Added by Gouse AI Live Problem Scanner for ${activeProject.name}`,
+            notes: `Added by Alvi Group Live Problem Scanner for ${activeProject.name}`,
             stage: 'Finishes',
             status: 'approved',
           },

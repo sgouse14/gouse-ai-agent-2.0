@@ -21,6 +21,7 @@ import { BimBoqSubscriptionModal } from './components/BimBoqSubscriptionModal';
 import { NaturalVoiceChatDrawer } from './components/NaturalVoiceChatDrawer';
 import { PlatformPresentationView } from './components/PlatformPresentationView';
 import { ArchitectureLaunchView } from './components/ArchitectureLaunchView';
+import { MarketplaceLaunchView } from './components/MarketplaceLaunchView';
 import { AudioWaveform, X, Lock, Crown, ShieldCheck, Layers, Clock } from 'lucide-react';
 import { useAuth, isZeroBrokerRole, isFreeProfile } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
@@ -49,7 +50,6 @@ export function App() {
     user,
     hasFullPlatformAccess,
     getTrialStatus,
-    quickSignIn,
     openLoginModal,
     isSubscriptionModalOpen,
     setIsSubscriptionModalOpen,
@@ -98,7 +98,7 @@ export function App() {
                 : [
                     {
                       id: `mem-${p.id}-1`,
-                      name: 'Gouse AI',
+                      name: 'Alvi Group',
                       email: 'sgouse14@gmail.com',
                       role: 'owner' as const,
                       avatarUrl: AVATARS.principal,
@@ -119,7 +119,7 @@ export function App() {
             const updatedMembers = rawMembers.map((m) => {
               const isLead =
                 m.role === 'owner' ||
-                m.name.toLowerCase().includes('gouse') ||
+                m.name.toLowerCase().includes('alvi') ||
                 m.name.toLowerCase().includes('principal');
               const hasRemoteUnsplash = m.avatarUrl?.includes('unsplash.com');
               const fallbackAvatar = isLead
@@ -137,7 +137,7 @@ export function App() {
               if (isLead) {
                 return {
                   ...m,
-                  name: 'Gouse AI',
+                  name: 'Alvi Group',
                   role: 'owner' as const,
                   avatarUrl: avatar,
                   department: m.department || 'Executive Leadership & Principal Architecture',
@@ -162,7 +162,7 @@ export function App() {
                       {
                         id: `log-${p.id}-1`,
                         projectId: p.id,
-                        actor: 'Gouse AI',
+                        actor: 'Alvi Group',
                         action: 'Project Initialized',
                         details: `Workspace initialized for ${p.name}`,
                         timestamp: p.createdAt || new Date().toISOString(),
@@ -362,7 +362,7 @@ export function App() {
       members: [
         {
           id: `mem-${nowId}`,
-          name: user?.name || 'Gouse AI',
+          name: user?.name || 'Alvi Group',
           email: user?.email || 'sgouse14@gmail.com',
           role: user?.role || 'owner',
           avatarUrl: user?.avatarUrl || AVATARS.principal,
@@ -374,7 +374,7 @@ export function App() {
         {
           id: `log-${nowId}`,
           projectId: `proj-${nowId}`,
-          actor: user?.name || 'Gouse AI',
+          actor: user?.name || 'Alvi Group',
           action: 'Project Created',
           details: `Initial project setup for ${newProj.name || 'New Project'}`,
           timestamp: new Date().toISOString(),
@@ -430,6 +430,7 @@ export function App() {
   const [studioToolkitTab, setStudioToolkitTab] = useState<StudioToolkitTab>('feasibility');
   const [isVoiceChatOpen, setIsVoiceChatOpen] = useState(false);
   const [isArchitecturePreLaunchOpen, setIsArchitecturePreLaunchOpen] = useState(false);
+  const [isMarketplacePreLaunchOpen, setIsMarketplacePreLaunchOpen] = useState(false);
   const [isFloatingVoiceLauncherEnabled, setIsFloatingVoiceLauncherEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('gouse_voice_launcher_enabled');
@@ -511,7 +512,7 @@ export function App() {
     const auditLogEntry = {
       id: `log-audit-${Date.now()}`,
       projectId: activeProject.id,
-      actor: audit.agentEngine || 'Gouse AI Site Camera Agent',
+      actor: audit.agentEngine || 'Alvi Group Site Camera Agent',
       action: `${exists ? 'Updated' : 'Site Visit Visual Audit'}: ${audit.stageName}`,
       details: `Progress: ${audit.completionPercentage}% · Score: ${audit.qualityScore}/10 (${audit.complianceGrade})${verdictLabel} · Milestone: ${
         audit.boqMilestoneRecommendations?.recommendedMilestone || 'Inspection Complete'
@@ -569,7 +570,7 @@ export function App() {
     const rfiLog = {
       id: `log-rfi-${Date.now()}`,
       projectId: activeProject.id,
-      actor: 'Gouse AI Site Audit Agent',
+      actor: 'Alvi Group Site Audit Agent',
       action: `Field ${rfi.type.toUpperCase()} Logged: ${rfi.code}`,
       details: `${rfi.title} (${rfi.trade} · Priority: ${rfi.priority.toUpperCase()})`,
       timestamp: new Date().toISOString(),
@@ -595,7 +596,7 @@ export function App() {
     const newEnquiry: MarketplaceEnquiry = {
       id: `enq-${Date.now()}`,
       professionalId: 'prof-01',
-      professionalName: 'Gouse AI Architecture & Turnkey Studio',
+      professionalName: 'Alvi Group Architecture & Turnkey Studio',
       clientName: enquiryData.clientName,
       clientEmail: enquiryData.clientEmail,
       clientPhone: enquiryData.clientPhone,
@@ -780,7 +781,7 @@ export function App() {
       summary: 'Live spot mandi cement/steel pricing, supplier rate comparisons, and grade specifications.',
     },
     specialist: {
-      label: 'Gouse AI Super Agent',
+      label: 'Alvi Group Super Agent',
       summary: 'Multimodal architectural reasoning, IS 456 structural compliance checks, and autonomous workflows.',
     },
     social: {
@@ -816,14 +817,14 @@ export function App() {
               The <strong>3-Month Free Trial</strong> covers <strong>Projects Overview &amp; Guided Marketplace</strong>.{' '}
               <strong className="text-white">{meta.label}</strong> ({meta.summary}) is part of the{' '}
               <strong className="text-white">Full Platform Pro License (₹1,500/yr)</strong> — while{' '}
-              <strong className="text-emerald-400">Gouse AI (sgouse14@gmail.com)</strong> has{' '}
+              <strong className="text-emerald-400">Alvi Group (Owner)</strong> has{' '}
               <strong>Free Lifetime</strong> access across the entire platform.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1">
-              <div className="font-semibold text-emerald-400">Gouse AI (sgouse14@gmail.com)</div>
+              <div className="font-semibold text-emerald-400">Alvi Group (Owner · Free Lifelong)</div>
               <p className="text-slate-400">
                 Free Lifelong (₹0 forever) across the Full Platform: BOQ, Interior, Materials, Super Agent, Site Camera Audit, CAD Engine &amp; Presentation Deck.
               </p>
@@ -845,16 +846,6 @@ export function App() {
             >
               <Crown className="w-4 h-4 shrink-0" />
               <span>Unlock Full Platform (₹1,500/yr)</span>
-            </button>
-
-            <button
-              id="btn-full-platform-gate-gouse-login"
-              type="button"
-              onClick={() => quickSignIn('user-gouse-01')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors whitespace-nowrap"
-            >
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Sign in as Gouse AI (Lifetime Free)</span>
             </button>
 
             <button
@@ -945,8 +936,7 @@ export function App() {
               activeTab === 'boq' ||
               activeTab === 'interior' ||
               activeTab === 'materials' ||
-              activeTab === 'specialist' ||
-              activeTab === 'marketplace';
+              activeTab === 'specialist';
 
             if (isArchitectureTab && (!isArchitecturePreLaunchOpen || !isOwnerUser)) {
               const sectionTitles: Record<string, string> = {
@@ -954,8 +944,7 @@ export function App() {
                 boq: 'BOQ & Cost Estimation',
                 interior: 'Interior & Fit-Out Architecture',
                 materials: 'Materials & Mandi Standards',
-                specialist: 'Gouse AI Super Agent',
-                marketplace: 'Verified Architecture & Builder Marketplace',
+                specialist: 'Alvi Group Super Agent',
               };
               return (
                 <ArchitectureLaunchView
@@ -971,6 +960,20 @@ export function App() {
               );
             }
 
+            if (activeTab === 'marketplace' && (!isMarketplacePreLaunchOpen || !isOwnerUser)) {
+              return (
+                <MarketplaceLaunchView
+                  activeProject={activeProject}
+                  isOwnerUser={isOwnerUser}
+                  isSignedIn={Boolean(user)}
+                  onEnterPreLaunchMarketplace={() => setIsMarketplacePreLaunchOpen(true)}
+                  onOpenSignIn={openLoginModal}
+                  onOpenArchitecture={() => setActiveTab('projects')}
+                  onOpenRealstateMedia={() => setActiveTab('social')}
+                />
+              );
+            }
+
             return (
               <>
                 {isArchitectureTab && isArchitecturePreLaunchOpen && isOwnerUser && (
@@ -981,12 +984,36 @@ export function App() {
                         <span>
                           <strong className="text-amber-300">Owner Pre-Launch Workspace</strong> · Architecture public launch is scheduled for{' '}
                           <strong className="text-white">2028</strong> (Realstate Media launches{' '}
-                          <strong className="text-emerald-400">1 Jan 2027</strong>)
+                          <strong className="text-emerald-400">1 Jan 2027</strong> · Marketplace:{' '}
+                          <strong className="text-amber-300">Jan 2029</strong>)
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setIsArchitecturePreLaunchOpen(false)}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition-colors whitespace-nowrap"
+                      >
+                        Back to Launch Schedule
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'marketplace' && isMarketplacePreLaunchOpen && isOwnerUser && (
+                  <div className="max-w-7xl mx-auto px-4 lg:px-8 pt-4">
+                    <div className="rounded-xl bg-slate-900 border border-amber-500/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-slate-200">
+                        <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>
+                          <strong className="text-amber-300">Owner Pre-Launch Marketplace</strong> · Marketplace public launch is scheduled for{' '}
+                          <strong className="text-white">Jan 2029</strong> (Realstate Media:{' '}
+                          <strong className="text-emerald-400">1 Jan 2027</strong> · Architecture:{' '}
+                          <strong className="text-amber-300">2028</strong>)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsMarketplacePreLaunchOpen(false)}
                         className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition-colors whitespace-nowrap"
                       >
                         Back to Launch Schedule
@@ -1123,8 +1150,8 @@ export function App() {
 
         <footer className="border-t border-slate-800/80 bg-slate-950/90 px-4 lg:px-8 py-4 text-xs text-slate-500 print:hidden">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>Gouse AI · Architecture &amp; Construction Cost Intelligence</span>
-            <span>Bangalore, India · Ar. S. Gouse · Gemini 4 Hydrogen</span>
+            <span>Alvi Group · Architecture &amp; Construction Cost Intelligence</span>
+            <span>Bangalore, India · Alvi Group · Gemini 4 Hydrogen</span>
           </div>
         </footer>
       </div>

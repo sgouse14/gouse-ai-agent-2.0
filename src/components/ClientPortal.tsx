@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ShieldAlert,
-  UserCheck,
   Mail,
   Building2,
   Phone,
@@ -44,7 +43,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   onReturnToWorkspace,
   onOpenClientDashboard,
 }) => {
-  const { user, users, logout, loginClientOnly, quickSignInClient, signupClientOnly } = useAuth();
+  const { user, logout, loginClientOnly, signupClientOnly } = useAuth();
   const { currentTheme } = useTheme();
 
   const [authTab, setAuthTab] = useState<'signin' | 'signup'>('signin');
@@ -62,7 +61,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
   const isClientSignedIn = user?.role === 'client';
   const isNonClientSignedIn = Boolean(user && user.role !== 'client');
-  const clientProfiles = users.filter((u) => u.role === 'client');
 
   const handleClientSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,7 +120,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <Compass className="w-5 h-5 shrink-0" style={{ color: currentTheme.colors['400'] }} />
             <span className="text-sm sm:text-base font-bold tracking-tight text-white truncate">
-              Gouse AI · Separate Client Portal
+              Alvi Group · Separate Client Portal
             </span>
           </div>
 
@@ -152,7 +150,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               Client Access — Separate Login
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Exclusively for <strong className="text-white">Client</strong> accounts. Architects, engineers, contractors, guests, and <strong className="text-amber-300">Gouse AI (sgouse14@gmail.com)</strong> cannot log into Client Access.
+              Exclusively for <strong className="text-white">Client</strong> accounts. Architects, engineers, contractors, guests, and <strong className="text-amber-300">Alvi Group (Owner)</strong> cannot log into Client Access.
             </p>
           </div>
 
@@ -195,7 +193,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </div>
             </div>
           ) : isNonClientSignedIn && user ? (
-            /* Case 2: Non-Client Role (including Gouse AI / Owner) — Strictly Blocked */
+            /* Case 2: Non-Client Role (including Alvi Group / Owner) — Strictly Blocked */
             <div
               id="client-access-denied-non-client"
               className="p-5 rounded-xl bg-rose-950/35 border border-rose-500/45 space-y-4"
@@ -204,10 +202,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="text-sm font-bold text-rose-200">
-                    Access Denied for {isFreeProfile(user) ? 'Gouse AI (Owner)' : user.name}
+                    Access Denied for {isFreeProfile(user) ? 'Alvi Group (Owner)' : user.name}
                   </div>
                   <p className="text-xs text-rose-200/90 leading-relaxed">
-                    You are currently signed in as <strong>{user.name}</strong> ({user.email}). Client Access is strictly isolated—<strong>only Client accounts can log in or view Client Workspace</strong>. Studio members and Gouse AI cannot access this portal.
+                    You are currently signed in as <strong>{user.name}</strong>{!isFreeProfile(user) ? ` (${user.email})` : ''}. Client Access is strictly isolated—<strong>only Client accounts can log in or view Client Workspace</strong>. Studio members and Alvi Group cannot access this portal.
                   </p>
                 </div>
               </div>
@@ -335,49 +333,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     <LogIn className="w-4 h-4" />
                     <span>{isSubmitting ? 'Verifying Client...' : 'Sign In to Client Access'}</span>
                   </button>
-
-                  {/* Registered Client Profiles Quick Access */}
-                  {clientProfiles.length > 0 && (
-                    <div className="pt-3 border-t border-slate-800 space-y-2">
-                      <div className="text-[11px] text-slate-400 font-medium">
-                        Registered Client Accounts (Clients Only)
-                      </div>
-                      <div className="space-y-1.5">
-                        {clientProfiles.map((cp) => (
-                          <button
-                            key={cp.id}
-                            id={`btn-client-quick-${cp.id}`}
-                            type="button"
-                            onClick={() => {
-                              setErrorMsg(null);
-                              const res = quickSignInClient(cp.id);
-                              if (!res.success) {
-                                setErrorMsg(res.error || 'Client login unavailable.');
-                              } else {
-                                onOpenClientDashboard?.();
-                              }
-                            }}
-                            className="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/40 text-left transition-colors"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-xs font-semibold text-white truncate">
-                                  {cp.name}
-                                </div>
-                                <div className="text-[11px] text-slate-400 truncate">
-                                  {cp.email}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="text-[11px] font-mono text-amber-300 shrink-0">
-                              Client →
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </form>
               ) : (
                 <form onSubmit={handleClientSignup} className="space-y-3 text-xs">
@@ -390,7 +345,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         required
                         value={signupName}
                         onChange={(e) => setSignupName(e.target.value)}
-                        placeholder="e.g. Sameer Khan"
+                        placeholder="Enter full name"
                         className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                       />
                     </div>

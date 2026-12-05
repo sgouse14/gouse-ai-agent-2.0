@@ -277,7 +277,7 @@ export const QuantumCyberEnginePanel: React.FC<QuantumCyberEnginePanelProps> = (
     }
   };
 
-  const scopeLabel = activeProjectName?.trim() || 'Gouse AI Unified Studio';
+  const scopeLabel = activeProjectName?.trim() || 'Alvi Group Unified Studio';
 
   return (
     <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
@@ -295,7 +295,7 @@ export const QuantumCyberEnginePanel: React.FC<QuantumCyberEnginePanelProps> = (
                   : 'Super-Fast Dual-Cyber Quantum Engine'}
               </div>
               <h3 className="text-lg font-semibold text-white tracking-tight">
-                Gouse AI &amp; Saqlain Quantum Defense Matrix
+                Alvi Group &amp; Saqlain Quantum Defense Matrix
               </h3>
             </div>
             {report && (

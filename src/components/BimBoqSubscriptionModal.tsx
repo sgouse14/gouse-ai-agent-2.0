@@ -143,9 +143,9 @@ export const BimBoqSubscriptionModal: React.FC<BimBoqSubscriptionModalProps> = (
 
   const handleDownloadInvoice = () => {
     const content = `========================================================
-GOUSE AI AGENT - ANNUAL SUBSCRIPTION TAX INVOICE
+ALVI GROUP AGENT - ANNUAL SUBSCRIPTION TAX INVOICE
 Principal Architecture & Construction Intelligence Studio
-Ar. S. Gouse | CoA Reg: CA/2012/55190 | Phone: +91 80739 47241
+Alvi Group | CoA Reg: CA/2012/55190 | Phone: +91 80739 47241
 ========================================================
 INVOICE NO   : INV-${subInfo.transactionId || 'BIM-2026-001'}
 DATE         : ${new Date().toLocaleDateString('en-IN')}
@@ -153,9 +153,9 @@ SUBSCRIPTION : FULL PLATFORM & BOQ PRO ANNUAL LICENSE (1 YEAR)
 AMOUNT PAID  : ₹1,500 (Inclusive of all taxes)
 VALID UNTIL  : ${subInfo.expiryDate ? new Date(subInfo.expiryDate).toLocaleDateString('en-IN') : '1 Year from Activation'}
 SECURITY     : Saqlain Cyber Security Zero-Trust SHA-256 Verified
-STATUS       : PAID & AUTHORIZED BY GOUSE AI AGENT
+STATUS       : PAID & AUTHORIZED BY ALVI GROUP AGENT
 ========================================================
-Thank you for trusting Gouse AI Autonomous Execution Agent.`;
+Thank you for trusting Alvi Group Autonomous Execution Agent.`;
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -203,7 +203,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-mono">
-                Excluded from 3-Month Free Trial • Free Lifelong for Gouse AI (sgouse14@gmail.com)
+                Excluded from 3-Month Free Trial • Free Lifelong for Alvi Group (Owner)
               </p>
             </div>
           </div>
@@ -224,7 +224,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-emerald-400 flex items-center gap-1.5 uppercase">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Subscription Active • Accepted by Gouse AI Agent</span>
+                <span>Subscription Active • Accepted by Alvi Group Agent</span>
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
                 PAID: ₹1,500/YR
@@ -314,12 +314,12 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             </div>
 
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-mono font-bold self-start sm:self-auto">
-              GOUSE AI: LIFETIME FREE
+              ALVI GROUP: LIFETIME FREE
             </span>
           </div>
 
           <p className="text-xs text-slate-300 leading-relaxed font-sans">
-            Full Platform access is not included in the 3-Month Free Trial. Upgrade any Studio account for ₹1,500/yr to unlock every module, autonomous agent, and utility — while <strong className="text-emerald-400">Gouse AI (sgouse14@gmail.com)</strong> retains 100% Free Lifetime access.
+            Full Platform access is not included in the 3-Month Free Trial. Upgrade any Studio account for ₹1,500/yr to unlock every module, autonomous agent, and utility — while <strong className="text-emerald-400">Alvi Group (Owner)</strong> retains 100% Free Lifetime access.
           </p>
 
           {/* Feature Checklist */}
@@ -334,7 +334,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Gouse AI Super Agent &amp; Natural Two-Way Voice Chat</span>
+              <span>Alvi Group Super Agent &amp; Natural Two-Way Voice Chat</span>
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -350,7 +350,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
             </div>
             <div className="flex items-start gap-2 text-slate-200">
               <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>CoA Ar. S. Gouse (CA/2012/55190) Professional Guidance</span>
+              <span>CoA Alvi Group (CA/2012/55190) Professional Guidance</span>
             </div>
           </div>
         </div>
@@ -491,7 +491,7 @@ Thank you for trusting Gouse AI Autonomous Execution Agent.`;
           </div>
           <div className="flex items-center gap-1">
             <Phone className="w-3 h-3 text-amber-400" />
-            <span>Billing Support: +91 80739 47241 (Ar. S. Gouse)</span>
+            <span>Billing Support: +91 80739 47241 (Alvi Group)</span>
           </div>
         </div>
       </div>

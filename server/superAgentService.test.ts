@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runSuperAgentOrchestration } from './superAgentService.ts';
 
-test('Gouse AI Super Agent auto-orchestrates missing IS 1200 trades, verification checks, and auto-eligible actions', async () => {
+test('Alvi Group Super Agent auto-orchestrates missing IS 1200 trades, verification checks, and auto-eligible actions', async () => {
   const result = await runSuperAgentOrchestration({
     objective: 'Automatically audit BOQ completeness and calibrate structural & MEP packages.',
     mode: 'auto_orchestrate',
@@ -31,7 +31,7 @@ test('Gouse AI Super Agent auto-orchestrates missing IS 1200 trades, verificatio
   assert.ok(result.executableActions.every((a) => a.autoApplySafe === true));
 });
 
-test('Gouse AI Super Agent detects full BOQ coverage without proposing duplicate trades', async () => {
+test('Alvi Group Super Agent detects full BOQ coverage without proposing duplicate trades', async () => {
   const completeBoq = [
     { id: '1', name: 'Foundation Excavation & PCC', category: 'Substructure', unit: 'm3', quantity: 140, rate: 980, amount: 137200 },
     { id: '2', name: 'Fe550D TMT Reinforcement Steel', category: 'Concrete Works', unit: 'MT', quantity: 12.6, rate: 64500, amount: 812700 },

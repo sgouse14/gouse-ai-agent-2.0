@@ -146,7 +146,7 @@ export const SaqlainSecurityView: React.FC<Props> = ({ activeProjectName }) => {
     100,
     openFindings.reduce((total, finding) => total + severityRank[finding.severity] * 8, 0),
   );
-  const target = activeProjectName?.trim() || 'Gouse AI workspace';
+  const target = activeProjectName?.trim() || 'Alvi Group workspace';
 
   async function refreshSummary(): Promise<void> {
     setRefreshing(true);

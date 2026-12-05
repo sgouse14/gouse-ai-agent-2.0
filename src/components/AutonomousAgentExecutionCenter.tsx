@@ -112,7 +112,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
         return;
       }
       window.speechSynthesis.cancel();
-      const text = `Gouse AI Autonomous Execution Agent online. Principal Architect Ar. S. Gouse, Council of Architecture registration CA/2012/55190. Five sub-agents synchronized: Architectural BIM with 1,500 rupees annual license, Zero Percent Brokerage, Smart Home SKA Autonomic IoT, Lumion 4K Media, and Daily Material Mandi Intelligence. Ready for your architectural, real estate, or material procurement objective.`;
+      const text = `Alvi Group Autonomous Execution Agent online. Principal Architect Alvi Group, Council of Architecture registration CA/2012/55190. Five sub-agents synchronized: Architectural BIM with 1,500 rupees annual license, Zero Percent Brokerage, Smart Home SKA Autonomic IoT, Lumion 4K Media, and Daily Material Mandi Intelligence. Ready for your architectural, real estate, or material procurement objective.`;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1.05;
       utterance.pitch = 1.0;
@@ -213,7 +213,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
       telemetry: 'CPWD DSR vs Spot Mandi: -6.2% Favorable • Realtime Feeds Active',
       metric: '₹1.48L Saved Today',
       risksIdentified: 'South India cement cartel flagged ₹15-20/bag price hike next week; locked 200 bags ahead of escalation.',
-      nextScheduledStep: 'Automated 08:30 AM daily spot price refresh and WhatsApp PO dispatch to Ar. S. Gouse.',
+      nextScheduledStep: 'Automated 08:30 AM daily spot price refresh and WhatsApp PO dispatch to Alvi Group.',
     },
   ]);
 
@@ -227,7 +227,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
     setIsExecutingGoal(true);
     setCompletedSolution(null);
     setExecutionLog([
-      `[STAGE 1: ANALYZE] Dispatching objective "${goal}" across 8 Gouse AI specialist agents...`,
+      `[STAGE 1: ANALYZE] Dispatching objective "${goal}" across 8 Alvi Group specialist agents...`,
       `[STAGE 2: BENCHMARK] Querying live regional material mandi rates and active project parameters...`,
     ]);
 
@@ -319,7 +319,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
           ],
           autonomousPlan: [
             '1. Arm Saqlain Cyber Security Sentinel active firewall on all sub-agents (BIM, Broker, SKA IoT, 4K Media).',
-            '2. Inject immutable cryptographic timestamp into Ar. S. Gouse project approvals and client payments.',
+            '2. Inject immutable cryptographic timestamp into Alvi Group project approvals and client payments.',
             '3. Maintain continuous real-time zero-trust audit trail visible on the agent HUD.',
           ],
           directActionTarget: 'sec-main-platform',
@@ -463,7 +463,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight">
-                    GOUSE AI: AUTONOMOUS AGENT
+                    ALVI GROUP: AUTONOMOUS AGENT
                   </span>
                   <span className="px-3 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 text-[11px] font-mono font-bold tracking-widest uppercase">
                     AUTONOMOUS EXECUTION ENGINE
@@ -475,7 +475,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
 
                 <div className="flex items-center gap-3 flex-wrap">
                   <p className="text-xs sm:text-sm text-cyan-200 font-mono tracking-tight font-medium">
-                    Principal Architect &amp; Engineering Direction: Ar. S. Gouse (+91 8073947241)
+                    Principal Architect &amp; Engineering Direction: Alvi Group (+91 8073947241)
                   </p>
 
                   {/* Speech Synthesis Directive Trigger */}
@@ -598,7 +598,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
             </div>
             <div className="bg-slate-950/90 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
               <span className="text-slate-400 text-[10px]">PRINCIPAL LEAD</span>
-              <span className="text-amber-300 font-bold mt-0.5 truncate">Ar. S. Gouse</span>
+              <span className="text-amber-300 font-bold mt-0.5 truncate">Alvi Group</span>
             </div>
           </div>
 
@@ -1144,7 +1144,7 @@ export const AutonomousAgentExecutionCenter: React.FC<AutonomousAgentExecutionCe
                 </p>
               </div>
               <div className="text-[9px] font-mono text-amber-300/80 pt-1 border-t border-slate-800 flex items-center justify-between">
-                <span>{getBimBoqSubscription().isSubscribed ? 'Ar. S. Gouse (Active)' : 'Accept License'}</span>
+                <span>{getBimBoqSubscription().isSubscribed ? 'Alvi Group (Active)' : 'Accept License'}</span>
                 <span className="text-amber-400 font-bold underline flex items-center gap-0.5">
                   <span>{getBimBoqSubscription().isSubscribed ? 'Manage' : 'Subscribe'}</span>
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />

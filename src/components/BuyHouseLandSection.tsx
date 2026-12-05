@@ -136,7 +136,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
       keyHighlights: [
         'Private heated plunge pool and biophilic courtyard garden',
         'NBC 2016 solar-passive daylit interiors with teak louvers',
-        '100% Vastu compliance certified by Ar. S. Gouse Studio',
+        '100% Vastu compliance certified by Alvi Group Studio',
         '5 kW rooftop solar PV system installed with net-metering',
       ],
       amenities: ['Private Pool', '2 Car Garage', 'Solar Inverter', 'Italian Marble', 'Home Automation', 'Clubhouse Access'],
@@ -191,7 +191,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
         'Zero common wall construction with 4-side open ventilation',
         'Walking distance to 27th Main startup corridor & cafes',
         'Cauvery water connection + dedicated 15,000L underground sump',
-        'Constructed by Ar. S. Gouse Studio with IS 456 M25 design-mix RCC',
+        'Constructed by Alvi Group Studio with IS 456 M25 design-mix RCC',
       ],
       amenities: ['Cauvery Water', 'Dedicated Sump', 'Car Port', 'CCTV 360', 'Granite Flooring'],
       ownerOrBuilder: 'Gouse Architectural Development',
@@ -262,7 +262,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
         'Direct BDA allottee sale with pristine chain of title documents',
         'Sanctioned for G+3 residential building or commercial co-living',
         'Cauvery water, UGD sanitary line, and underground BESCOM live',
-        '0% Brokerage direct facilitation through Ar. S. Gouse Studio',
+        '0% Brokerage direct facilitation through Alvi Group Studio',
       ],
       idealFor: 'Independent Luxury Residence or 18-Bed PG Building',
       ownerOrBroker: 'Direct BDA Allottee',
@@ -319,7 +319,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
         'Soil bearing capacity and topographical survey verified by CoA engineer',
       ],
       idealFor: 'Tech Park, Educational Campus, or 200+ Unit Co-Living',
-      ownerOrBroker: 'Exclusive Mandate with Ar. S. Gouse',
+      ownerOrBroker: 'Exclusive Mandate with Alvi Group',
       contactPhone: '+91 80739 47241',
     },
     {
@@ -459,7 +459,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
         galleryImages: [villaExteriorImg, courtyardInteriorImg, masterSuiteImg],
         keyHighlights: [
           'Listed directly by verified property owner with 0% brokerage',
-          'Document verification audit conducted by Gouse AI Agent',
+          'Document verification audit conducted by Alvi Group Agent',
           `Prime locality in ${sellLocality} with clear title history`,
           sellNotes || 'Immediate physical inspection available upon appointment',
         ],
@@ -625,7 +625,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
               Curated Houses, Designer Penthouses &amp; Turnkey Villas
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Direct developer and owner homes architecturally vetted by Ar. S. Gouse Studio with transparent carpet area pricing and IS 456 verification.
+              Direct developer and owner homes architecturally vetted by Alvi Group Studio with transparent carpet area pricing and IS 456 verification.
             </p>
           </div>
 
@@ -1684,7 +1684,7 @@ export const BuyHouseLandSection: React.FC<BuyHouseLandSectionProps> = ({
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-purple-400 font-bold text-sm">
               <Sparkles className="w-4 h-4" />
-              <span>Gouse AI Property Valuation Desk</span>
+              <span>Alvi Group Property Valuation Desk</span>
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed font-light">

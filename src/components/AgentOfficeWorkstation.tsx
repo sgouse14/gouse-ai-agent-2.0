@@ -384,7 +384,7 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
     }
   }, [initialDeskPrompt]);
 
-  // Load owner daily office briefs only when authenticated as Ar. S. Gouse (owner)
+  // Load owner daily office briefs only when authenticated as Alvi Group (owner)
   useEffect(() => {
     if (!isOwnerGouse || typeof window === 'undefined') {
       setDailyBriefs([]);
@@ -571,7 +571,7 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
           title: `Agent Office Daily Update (${todayKey})`,
           content: feedContent,
           authorName: sourceDeskName,
-          authorRole: 'Gouse AI Agent Office',
+          authorRole: 'Alvi Group Agent Office',
           date: new Date().toISOString(),
           category: 'regulatory',
           progressPercentage: Math.min(100, Math.max(25, complianceScoreValue)),
@@ -586,7 +586,7 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
         const auditEntry: AuditEvent = {
           id: `log-office-${Date.now()}`,
           projectId: updatedProject.id,
-          actor: `Gouse AI Agent Office (${sourceDeskName})`,
+          actor: `Alvi Group Agent Office (${sourceDeskName})`,
           action:
             appliedRecords.length > 0
               ? 'Platform Work & BOQ Synced'
@@ -878,10 +878,10 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
         const objective =
           customDirective?.trim() ||
           (officeLanguage === 'hi-IN'
-            ? `Admin (Ar. S. Gouse) के लिए ${activeProject.name} के सभी 8 डेस्क का दैनिक कार्य पूरा करें, BOQ और लाइव मंडी दरें प्लेटफ़ॉर्म पर अपडेट करें, और दैनिक एडमिन रिपोर्ट तैयार करें।`
+            ? `Admin (Alvi Group) के लिए ${activeProject.name} के सभी 8 डेस्क का दैनिक कार्य पूरा करें, BOQ और लाइव मंडी दरें प्लेटफ़ॉर्म पर अपडेट करें, और दैनिक एडमिन रिपोर्ट तैयार करें।`
             : officeLanguage === 'kn-IN'
-            ? `Admin (Ar. S. Gouse) ಅವರಿಗಾಗಿ ${activeProject.name} ಯೋಜನೆಯ ಎಲ್ಲಾ 8 ಡೆಸ್ಕ್‌ಗಳ ದೈನಂದಿನ ಕೆಲಸವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ, BOQ ಮತ್ತು ಲೈವ್ ಮಾರುಕಟ್ಟೆ ದರಗಳನ್ನು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನಲ್ಲಿ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ ಮತ್ತು ದೈನಂದಿನ ಅಡ್ಮಿನ್ ವರದಿ ನೀಡಿ.`
-            : `Execute daily office operations for Admin (Ar. S. Gouse) on ${activeProject.name}: update missing BOQ divisions, sync live market rates, verify code readiness, and compile today's Admin briefing.`);
+            ? `Admin (Alvi Group) ಅವರಿಗಾಗಿ ${activeProject.name} ಯೋಜನೆಯ ಎಲ್ಲಾ 8 ಡೆಸ್ಕ್‌ಗಳ ದೈನಂದಿನ ಕೆಲಸವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ, BOQ ಮತ್ತು ಲೈವ್ ಮಾರುಕಟ್ಟೆ ದರಗಳನ್ನು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನಲ್ಲಿ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ ಮತ್ತು ದೈನಂದಿನ ಅಡ್ಮಿನ್ ವರದಿ ನೀಡಿ.`
+            : `Execute daily office operations for Admin (Alvi Group) on ${activeProject.name}: update missing BOQ divisions, sync live market rates, verify code readiness, and compile today's Admin briefing.`);
 
         const res = await fetch('/api/agent/super-run', {
           method: 'POST',
@@ -1241,8 +1241,8 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
     const platformUpdates = activeBrief.platformUpdatesApplied || [];
     const workOrders = activeBrief.workOrders || [];
     const lines = [
-      `# Gouse AI Agent Office Daily Admin Report (${activeBrief.dateKey})`,
-      `Admin: Ar. S. Gouse (sgouse14@gmail.com)`,
+      `# Alvi Group Agent Office Daily Admin Report (${activeBrief.dateKey})`,
+      `Admin: Alvi Group (sgouse14@gmail.com)`,
       `Project: ${activeProject.name} · ${activeProject.location || 'India'}`,
       `Cadence: ${activeBrief.cadenceLabel} · Reported at ${activeBrief.generatedAt}`,
       '',
@@ -1308,7 +1308,7 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
             Agent Office operations, platform work syncing, and daily Admin briefings are private exclusively to Principal Admin{' '}
-            <span className="text-slate-200 font-medium">Ar. S. Gouse (sgouse14@gmail.com)</span>.
+            <span className="text-slate-200 font-medium">Alvi Group (sgouse14@gmail.com)</span>.
           </p>
           {user && (
             <p className="text-xs text-slate-500 pt-1">
@@ -1871,7 +1871,7 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Calendar className="w-4 h-4 text-amber-400" />
-              <span>Daily Report to Admin (Ar. S. Gouse)</span>
+              <span>Daily Report to Admin (Alvi Group)</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               {activeBrief.cadenceLabel} · Reported at {activeBrief.generatedAt}

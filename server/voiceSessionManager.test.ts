@@ -63,11 +63,11 @@ test('VoiceSessionManager manages real-time call lifecycle, agent identity, lang
   assert.ok(ended.ended_at);
 });
 
-test('buildGouseVoiceSystemPrompt and language normalization enforce Gouse AI rules', () => {
+test('buildGouseVoiceSystemPrompt and language normalization enforce Alvi Group rules', () => {
   const promptGouse = buildGouseVoiceSystemPrompt('gouse');
   const promptGhousia = buildGouseVoiceSystemPrompt('ghousia');
 
-  assert.match(promptGouse, /Gouse AI \(male voice\)/);
+  assert.match(promptGouse, /Alvi Group \(male voice\)/);
   assert.match(promptGouse, /Do not invent prices, availability, quotations/);
   assert.match(promptGhousia, /Ghousia \(female voice\)/);
 

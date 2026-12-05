@@ -16,7 +16,7 @@ const MUTATING_ACTIONS = new Set([
   ...HIGH_IMPACT_ACTIONS,
 ]);
 
-// Code/data exfiltration actions are blocked at Gouse AI's own security boundary.
+// Code/data exfiltration actions are blocked at Alvi Group's own security boundary.
 // Saqlain may terminate/reject the local session or connection, but must never attack
 // or take control of the external system that attempted the exfiltration.
 const PROTECTED_EXPORT_ACTIONS = new Set([
@@ -46,7 +46,7 @@ export function evaluateSaqlainAction(input: {
     return { decision: 'block', reason: 'Saqlain policy permanently forbids destructive or delete actions.' };
   }
   if (PROTECTED_EXPORT_ACTIONS.has(actionType)) {
-    return { decision: 'block', reason: 'Protected source/data export is blocked at the Gouse AI security boundary.' };
+    return { decision: 'block', reason: 'Protected source/data export is blocked at the Alvi Group security boundary.' };
   }
   if (APPROVAL_REQUIRED_ACTIONS.has(actionType)) {
     if (!input.actorAuthenticated) return { decision: 'block', reason: 'Authentication required.' };
@@ -113,7 +113,7 @@ export function buildSaqlainSecuritySummary(req: Request) {
   const requestedTarget = req.body?.target;
   const target = typeof requestedTarget === 'string' && requestedTarget.trim()
     ? requestedTarget.trim().slice(0, 200)
-    : 'Gouse AI workspace';
+    : 'Alvi Group workspace';
   const findings = [
     { id:'saq-local-storage', title:'Authoritative project state is browser-persisted', description:'Client-side persistence should not be treated as an authoritative or protected system of record.', category:'privacy', severity:'medium', status:'open', recommendation:'Move authoritative records to authenticated server-side storage with project-level authorization and audit logging.', evidence:'gouse_ai_projects / gouse_ai_boq_items', createdAt:now, updatedAt:now },
     { id:'saq-ai-mutation-gateway', title:'AI-driven state mutations need a server-side authorization gateway', description:'AI-generated actions that modify project or BOQ data should be schema-validated, authorized, logged and optionally approved.', category:'ai-actions', severity:'high', status:'open', recommendation:'Validate action type, actor permissions, project membership and approval requirements before mutation.', createdAt:now, updatedAt:now },

@@ -1004,7 +1004,7 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
         <div className="px-5 py-4 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-white truncate">
-              Gouse AI Voice Chat
+              Alvi Group Voice Chat
             </h2>
             <p className="text-xs text-slate-400 truncate tabular-nums">
               {activeProject.name} · BOQ {formatCurrency(boqSummary.grandTotal, currency)}
@@ -1325,7 +1325,7 @@ export const NaturalVoiceChatDrawer: React.FC<NaturalVoiceChatDrawerProps> = ({
                             : 'text-slate-400 hover:text-white'
                         }`}
                       >
-                        {id === 'gouse' ? 'Gouse AI (Male)' : 'Ghousia (Female)'}
+                        {id === 'gouse' ? 'Alvi Group (Male)' : 'Ghousia (Female)'}
                       </button>
                     );
                   })}

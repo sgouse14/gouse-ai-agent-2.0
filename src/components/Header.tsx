@@ -37,8 +37,8 @@ const TAB_LABELS: Record<TabType, string> = {
   boq: 'BOQ & Estimation · Scheduled Launch 2028',
   interior: 'Interior & Fit-Out · Scheduled Launch 2028',
   materials: 'Materials & Standards · Scheduled Launch 2028',
-  specialist: 'Gouse AI Super Agent · Scheduled Launch 2028',
-  marketplace: 'Vendor Marketplace · Scheduled Launch 2028',
+  specialist: 'Alvi Group Super Agent · Scheduled Launch 2028',
+  marketplace: 'Vendor Marketplace · Launching Jan 2029',
   broker: 'Zero-Broker Property · Scheduled Launch 2028',
   pg_coliving: 'PG & Co-Living · Scheduled Launch 2028',
   rent_house: 'Direct Rentals · Scheduled Launch 2028',
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
             <span className="font-semibold text-white whitespace-nowrap shrink-0 lg:hidden">
-              Gouse AI
+              Alvi Group
             </span>
             <span className="text-slate-600 lg:hidden" aria-hidden="true">
               /
@@ -184,11 +184,10 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={openLoginModal}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
-                title="Sign in or view workspace profiles"
+                title="Sign in to your account"
               >
                 <LogIn className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="hidden sm:inline">Sign In · Profiles</span>
-                <span className="sm:hidden">Profile</span>
+                <span>Sign In</span>
               </button>
             )}
 
@@ -207,15 +206,17 @@ export const Header: React.FC<HeaderProps> = ({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-bold text-white truncate">{user.name}</div>
-                    <div className="text-[11px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
-                      <Mail className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{user.email}</span>
-                    </div>
+                    {!userIsFree && (
+                      <div className="text-[11px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
+                        <Mail className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{user.email}</span>
+                      </div>
+                    )}
                     <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono">
                       {userIsFree ? (
                         <span className="text-emerald-400 font-semibold flex items-center gap-1">
                           <ShieldCheck className="w-3 h-3" />
-                          <span>Gouse AI · Lifetime Free (Full Platform)</span>
+                          <span>Alvi Group · Lifetime Free (Full Platform)</span>
                         </span>
                       ) : userHasFullPlatform ? (
                         <span className="text-amber-400 font-semibold flex items-center gap-1">
@@ -235,7 +236,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="space-y-1.5 text-[11px] text-slate-300">
                   <div className="flex items-center gap-2">
                     <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span className="truncate">{user.company || 'Gouse AI Studio'}</span>
+                    <span className="truncate">{user.company || 'Alvi Group Studio'}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />

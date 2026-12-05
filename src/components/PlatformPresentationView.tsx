@@ -128,12 +128,12 @@ function buildDefaultSlides(params: {
     {
       id: 'slide-01-cover',
       kicker: 'Executive Platform Overview',
-      title: 'Gouse AI — Architecture, BOQ & Construction Intelligence',
+      title: 'Alvi Group — Architecture, BOQ & Construction Intelligence',
       subtitle:
         'A unified operating system connecting architectural planning, dynamic quantity takeoffs, site audit milestone tracking, verified vendor sourcing, and zero-broker property management.',
       layout: 'cover',
       bullets: [
-        'Principal Architect: Ar. S. Gouse (COA Reg. CA/2012/55190) · Bangalore, India',
+        'Principal Architect: Alvi Group (COA Reg. CA/2012/55190) · Bangalore, India',
         'End-to-end project lifecycle from conceptual CAD workflows to audited handover',
         'Multi-currency costing across INR, USD, EUR, GBP, and AED with live export tools',
       ],
@@ -160,7 +160,7 @@ function buildDefaultSlides(params: {
         },
       ],
       speakerNotes:
-        'Introduce Gouse AI as an integrated architecture and construction intelligence workspace built for architects, quantity surveyors, contractors, clients, and zero-broker property owners.',
+        'Introduce Alvi Group as an integrated architecture and construction intelligence workspace built for architects, quantity surveyors, contractors, clients, and zero-broker property owners.',
     },
     {
       id: 'slide-02-problem-solution',
@@ -175,15 +175,15 @@ function buildDefaultSlides(params: {
         'Site inspections remain trapped in chat threads without milestone accountability',
         'Direct vendor sourcing lacks structured scope alignment and rate benchmarking',
       ],
-      secondaryTitle: 'Gouse AI Unified Architecture',
+      secondaryTitle: 'Alvi Group Unified Architecture',
       secondaryBullets: [
         'Sequential CAD-to-BOQ workflow engine with stage & floor breakdowns',
         'Daily Material Mandi rate benchmarks synced straight into estimates',
         'Interactive Site Audit Timeline linking camera inspections to project completion %',
-        'Guided Marketplace contact flow with Gouse AI verification & direct RFQs',
+        'Guided Marketplace contact flow with Alvi Group verification & direct RFQs',
       ],
       speakerNotes:
-        'Contrast traditional fragmented project delivery on the left with the single-source-of-truth workflow inside Gouse AI on the right.',
+        'Contrast traditional fragmented project delivery on the left with the single-source-of-truth workflow inside Alvi Group on the right.',
     },
     {
       id: 'slide-03-projects-timeline',
@@ -277,12 +277,12 @@ function buildDefaultSlides(params: {
     {
       id: 'slide-06-marketplace',
       kicker: '05 · Partner Network & Guided Contact',
-      title: 'Vendor Marketplace with Gouse AI Verification Gate',
+      title: 'Vendor Marketplace with Alvi Group Verification Gate',
       subtitle:
-        'A vetted regional network of architects, turnkey builders, and suppliers — protected by a guided Gouse AI contact flow.',
+        'A vetted regional network of architects, turnkey builders, and suppliers — protected by a guided Alvi Group contact flow.',
       layout: 'metrics',
       bullets: [
-        'Verification Gate: initiating RFQ, WhatsApp, Call, or Email first prompts connection with Gouse AI for rate & scope guidance',
+        'Verification Gate: initiating RFQ, WhatsApp, Call, or Email first prompts connection with Alvi Group for rate & scope guidance',
         'Full Transparency: once confirmed, the professional’s original phone, WhatsApp, email, and address remain accessible inside the message interface',
         'Side-by-side comparison (up to 4 vendors), Multi-Vendor Broadcast RFQ, and bid leveling',
         'Accepted vendor quotes sync directly back into the active Project BOQ',
@@ -305,22 +305,22 @@ function buildDefaultSlides(params: {
         },
         {
           label: 'Verification Gate',
-          value: 'Gouse AI',
+          value: 'Alvi Group',
           sublabel: 'Guided contact + original info',
         },
       ],
       speakerNotes:
-        'Demonstrate the new Marketplace contact verification gate: users first see the Gouse AI guidance modal before engaging a vendor, and once confirmed, all original vendor details stay accessible inside the message interface.',
+        'Demonstrate the new Marketplace contact verification gate: users first see the Alvi Group guidance modal before engaging a vendor, and once confirmed, all original vendor details stay accessible inside the message interface.',
     },
     {
       id: 'slide-07-super-agent',
       kicker: '06 · Autonomous AI & Studio Toolkit',
-      title: 'Gouse AI Super Agent & Integrated Studio Utilities',
+      title: 'Alvi Group Super Agent & Integrated Studio Utilities',
       subtitle:
         'Voice-enabled architectural intelligence, multilingual translation, site feasibility, and smart building IoT.',
       layout: 'pillars',
       bullets: [
-        'Gouse AI Super Agent: autonomous spec auditing, BOQ cost checks, and structured guidance',
+        'Alvi Group Super Agent: autonomous spec auditing, BOQ cost checks, and structured guidance',
         'Natural Two-Way Voice Chat: hands-free navigation, project switching, and live cost Q&A',
         'Multilingual Transel Engine: translates structural notes & dispatch slips while preserving IS codes',
         'Studio Toolkit: Site Feasibility & Yield, RFIs & Change Orders, and Smart Building (SKA IoT)',
@@ -343,7 +343,7 @@ function buildDefaultSlides(params: {
       bullets: [
         'Realstate Media (Launching 1 Jan 2027): architectural showcase reels, Google Map partners & 360° tours',
         'Zero-Broker & Paid Ads (Scheduled Launch 2028): 0% brokerage sales, direct rentals, PG/Co-Living & paid boosts',
-        'Gouse AI Owner Access enters directly without requiring separate login',
+        'Alvi Group Owner Access enters directly without requiring separate login',
       ],
       secondaryTitle: 'Client Access (Clients Only)',
       secondaryBullets: [
@@ -352,24 +352,24 @@ function buildDefaultSlides(params: {
         'Public-facing Client Showcase & enquiry intake linked directly to studio RFQs',
       ],
       speakerNotes:
-        'Emphasize security and UX separation: Client users stay inside Client Portal/Client View, Zero-Broker users stay inside Zero-Broker View, and Gouse AI has seamless access across the platform.',
+        'Emphasize security and UX separation: Client users stay inside Client Portal/Client View, Zero-Broker users stay inside Zero-Broker View, and Alvi Group has seamless access across the platform.',
     },
     {
       id: 'slide-09-pricing-access',
       kicker: '08 · Access & Commercial Model',
       title: 'Transparent Trial & Lifetime Free Ownership Structure',
       subtitle:
-        'Designed for rapid studio onboarding with Full Platform reserved for Pro Licensing — and Lifetime Free access for Gouse AI.',
+        'Designed for rapid studio onboarding with Full Platform reserved for Pro Licensing — and Lifetime Free access for Alvi Group.',
       layout: 'pricing',
       bullets: [
-        'Gouse AI (sgouse14@gmail.com) retains Lifetime Free (₹0 forever) access across the Full Platform',
+        'Alvi Group (sgouse14@gmail.com) retains Lifetime Free (₹0 forever) access across the Full Platform',
         'Other Studio Roles receive a 3-Month Free Trial scoped to Projects Overview & Guided Marketplace',
         'Full Platform is NOT included in the 3-Month Free Trial — unlock all modules & agents for ₹1,500 / year',
       ],
       table: {
         headers: ['Account Tier', '3-Month Trial Scope', 'Full Platform & Pro Tools', 'Zero-Broker & Client Access'],
         rows: [
-          ['Gouse AI (Owner)', 'Lifetime Free (₹0)', 'Lifetime Free (Full Platform)', 'Direct Access Without Login'],
+          ['Alvi Group (Owner)', 'Lifetime Free (₹0)', 'Lifetime Free (Full Platform)', 'Direct Access Without Login'],
           ['Studio Roles (Trial)', '3-Month Free Trial (Projects & Marketplace)', 'Paid Full Platform Pro (₹1,500/yr)', 'Separate Role Login Required'],
           ['Zero-Broker Users', 'Isolated Portal Only', 'Studio Access Restricted', 'Separate Zero-Broker Login (0% Fee)'],
           ['Client Stakeholders', 'Isolated Client View', 'Read-Only Milestone View', 'Separate Client Login Only'],
@@ -386,9 +386,9 @@ function buildDefaultSlides(params: {
         'Export this deck natively as a PowerPoint (.pptx) file, present full-screen inside the browser, or print executive handouts.',
       layout: 'closing',
       bullets: [
-        'Launch Schedule: Realstate Media (1 Jan 2027) · Architecture & Zero-Broker (2028) · Studio Utilities (2029)',
+        'Launch Schedule: Realstate Media (1 Jan 2027) · Architecture & Zero-Broker (2028) · Marketplace (Jan 2029) · Studio Utilities (2029)',
         'Built-in PowerPoint studio keeps metrics synchronized with live project data',
-        'Direct Principal Desk: Gouse AI · +91 80739 47241 · sgouse14@gmail.com',
+        'Direct Principal Desk: Alvi Group · +91 80739 47241 · sgouse14@gmail.com',
       ],
       stats: [
         { label: 'Projects Loaded', value: String(projects.length), sublabel: 'Live state' },
@@ -402,7 +402,7 @@ function buildDefaultSlides(params: {
           value: '1 Jan 2027',
           sublabel: 'First public release',
         },
-        { label: 'Arch & Utilities', value: '2028 · 2029', sublabel: 'Arch 2028 · Utilities 2029' },
+        { label: 'Arch, Mkt & Util', value: '2028 · Jan 2029', sublabel: 'Arch 2028 · Mkt Jan 2029 · Util 2029' },
       ],
       speakerNotes:
         'Wrap up with Q&A, invite stakeholders to click Present for fullscreen walkthrough or Download PowerPoint (.pptx) for offline sharing.',
@@ -530,17 +530,17 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
       id: `slide-custom-${Date.now()}`,
       kicker: `Slide ${String(slides.length + 1).padStart(2, '0')} · Custom Note`,
       title: `${activeProject?.name || 'Project'} — Executive Briefing`,
-      subtitle: 'Custom discussion slide added inside the Gouse AI Presentation Studio.',
+      subtitle: 'Custom discussion slide added inside the Alvi Group Presentation Studio.',
       layout: 'pillars',
       bullets: [
         'Confirm architectural milestones and client approval sign-offs',
         'Review stage-wise BOQ allocation and vendor shortlists',
-        'Align procurement timelines via Gouse AI Marketplace verification',
+        'Align procurement timelines via Alvi Group Marketplace verification',
       ],
       stats: [
         { label: 'Active Project', value: activeProject?.name || 'Workspace' },
         { label: 'Currency', value: currency },
-        { label: 'Prepared By', value: 'Gouse AI' },
+        { label: 'Prepared By', value: 'Alvi Group' },
       ],
       speakerNotes: 'Custom slide for stakeholder review.',
       isCustom: true,
@@ -572,10 +572,10 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
     try {
       const pres = new PptxGenJS();
       pres.layout = 'LAYOUT_WIDE';
-      pres.author = 'Gouse AI';
-      pres.company = 'Gouse AI Architecture & Construction Studio';
+      pres.author = 'Alvi Group';
+      pres.company = 'Alvi Group Architecture & Construction Studio';
       pres.subject = 'Platform Overview Presentation';
-      pres.title = 'Gouse AI — Platform PowerPoint Presentation';
+      pres.title = 'Alvi Group — Platform PowerPoint Presentation';
 
       slides.forEach((s, idx) => {
         const slide = pres.addSlide();
@@ -690,7 +690,7 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
             fill: { color: '1E293B' },
             line: { color: '10B981', width: 1 },
           });
-          slide.addText(s.secondaryTitle || 'Gouse AI Solution', {
+          slide.addText(s.secondaryTitle || 'Alvi Group Solution', {
             x: 7.1,
             y: 2.55,
             w: 5.25,
@@ -833,7 +833,7 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
         }
 
         // Footer
-        slide.addText('Gouse AI · Architecture, Cost Engineering & Marketplace Platform', {
+        slide.addText('Alvi Group · Architecture, Cost Engineering & Marketplace Platform', {
           x: 0.7,
           y: 7.0,
           w: 8.5,
@@ -858,8 +858,8 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
         }
       });
 
-      await pres.writeFile({ fileName: 'Gouse_AI_Platform_Presentation.pptx' });
-      notify('Downloaded Gouse_AI_Platform_Presentation.pptx successfully.');
+      await pres.writeFile({ fileName: 'Alvi_Group_Platform_Presentation.pptx' });
+      notify('Downloaded Alvi_Group_Platform_Presentation.pptx successfully.');
     } catch (err) {
       notify(
         err instanceof Error
@@ -914,7 +914,7 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
                   {slide.kicker}
                 </div>
                 <div className="text-xs text-slate-400 truncate">
-                  Gouse AI Platform Deck
+                  Alvi Group Platform Deck
                 </div>
               </div>
             </div>
@@ -985,7 +985,7 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
 
               <div className="p-5 rounded-xl bg-slate-950 border border-emerald-500/35 space-y-3">
                 <h3 className="text-sm font-bold text-emerald-400">
-                  {slide.secondaryTitle || 'Gouse AI Solution'}
+                  {slide.secondaryTitle || 'Alvi Group Solution'}
                 </h3>
                 <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
                   {slide.secondaryBullets.map((b, i) => (
@@ -1058,7 +1058,7 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
 
         {/* Slide Footer */}
         <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-          <span>Gouse AI · Architecture, Cost Engineering &amp; Marketplace Platform</span>
+          <span>Alvi Group · Architecture, Cost Engineering &amp; Marketplace Platform</span>
           <span className="font-mono">sgouse14@gmail.com · +91 80739 47241</span>
         </div>
       </div>

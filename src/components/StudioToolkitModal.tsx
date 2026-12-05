@@ -305,13 +305,13 @@ export const StudioToolkitModal: React.FC<StudioToolkitModalProps> = ({
       ...catLines,
       ``,
       `## 3. Assigned Studio Team`,
-      ...(teamLines.length > 0 ? teamLines : ['- Principal Architect: Gouse AI']),
+      ...(teamLines.length > 0 ? teamLines : ['- Principal Architect: Alvi Group']),
       ``,
       `## 4. Recent Audit & Inspection Trail`,
       ...(recentLogs.length > 0 ? recentLogs : ['- No recent logs recorded.']),
       ``,
       `---`,
-      `Generated via Gouse AI Studio Utilities · ${new Date().toISOString().slice(0, 10)}`,
+      `Generated via Alvi Group Studio Utilities · ${new Date().toISOString().slice(0, 10)}`,
     ].join('\n');
   };
 

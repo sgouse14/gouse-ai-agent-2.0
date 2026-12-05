@@ -250,10 +250,10 @@ export function getLocalFallbackVoiceCommand(
       transcript: text,
       success: true,
       category: 'navigation',
-      actionSummary: 'Navigated to Gouse AI Specialist',
+      actionSummary: 'Navigated to Alvi Group Specialist',
       targetTab: 'specialist',
-      spokenResponse: 'Opening Gouse AI Specialist and autonomous agent workface.',
-      displayText: 'Successfully navigated to **Gouse AI Specialist**.',
+      spokenResponse: 'Opening Alvi Group Specialist and autonomous agent workface.',
+      displayText: 'Successfully navigated to **Alvi Group Specialist**.',
     };
   }
   if (lower.includes('material') || lower.includes('standard') || lower.includes('is code') || lower.includes('specification')) {
@@ -423,9 +423,9 @@ export function getLocalFallbackVoiceCommand(
       transcript: text,
       success: true,
       category: 'workflow',
-      actionSummary: 'Triggered Gouse AI Sequential Workflow Engine',
+      actionSummary: 'Triggered Alvi Group Sequential Workflow Engine',
       spokenResponse: 'Opening Sequential Workflow Engine.',
-      displayText: 'Launching **Gouse AI Sequential Workflow Engine**.',
+      displayText: 'Launching **Alvi Group Sequential Workflow Engine**.',
     };
   }
 
@@ -464,9 +464,9 @@ export function getLocalFallbackVoiceCommand(
     transcript: text,
     success: true,
     category: 'general_qa',
-    actionSummary: 'Gouse AI Architectural Advisory',
-    spokenResponse: `Understood. Gouse AI is active for ${activeProject?.name || 'your project'}. You can ask to navigate, adjust properties, or query structural standards.`,
-    displayText: `### Gouse AI Voice Assistant\nReceived: *"${text}"*\n\nTip: You can use natural voice commands like:\n- *"Go to BOQ & Estimation"*\n- *"Change area to 4,800 sq ft"*\n- *"Set status to Completed"*\n- *"Switch currency to AED"*\n- *"Add Teak Wood Doors to BOQ"*`,
+    actionSummary: 'Alvi Group Architectural Advisory',
+    spokenResponse: `Understood. Alvi Group is active for ${activeProject?.name || 'your project'}. You can ask to navigate, adjust properties, or query structural standards.`,
+    displayText: `### Alvi Group Voice Assistant\nReceived: *"${text}"*\n\nTip: You can use natural voice commands like:\n- *"Go to BOQ & Estimation"*\n- *"Change area to 4,800 sq ft"*\n- *"Set status to Completed"*\n- *"Switch currency to AED"*\n- *"Add Teak Wood Doors to BOQ"*`,
   };
 }
 
@@ -510,7 +510,7 @@ export async function processVoiceCommandWithGemini(payload: {
 
     const projectNames = projects.map((p) => `"${p.name}" (id: ${p.id})`).slice(0, 10).join(', ');
 
-    const prompt = `You are the Gemini Voice Command Engine for Gouse AI (Architecture, Construction & Project Management Studio).
+    const prompt = `You are the Gemini Voice Command Engine for Alvi Group (Architecture, Construction & Project Management Studio).
 The user gave this voice command: "${rawTranscript}".
 
 APPLICATION CONTEXT:
@@ -626,7 +626,7 @@ export async function processAudioWithGemini(payload: {
       success: true,
       category: 'general_qa',
       actionSummary: 'Audio recorded',
-      spokenResponse: 'Audio processed by Gouse AI.',
+      spokenResponse: 'Audio processed by Alvi Group.',
       displayText: 'Audio message received. You can also use the quick command chips or text input.',
     };
   }
@@ -638,7 +638,7 @@ export async function processAudioWithGemini(payload: {
 
     const projectNames = projects.map((p) => `"${p.name}" (id: ${p.id})`).slice(0, 10).join(', ');
 
-    const prompt = `You are Google Gemini Live Voice Assistant for Gouse AI Studio (lead Ar. S. Gouse).
+    const prompt = `You are Google Gemini Live Voice Assistant for Alvi Group Studio (lead Alvi Group).
 Listen to the user's spoken audio message.
 
 1. Transcribe the user's spoken words verbatim into the "transcript" field.
@@ -727,7 +727,7 @@ Output strictly valid JSON with this schema:
     success: true,
     category: 'general_qa',
     actionSummary: 'Voice command received',
-    spokenResponse: 'Understood. Gouse AI is ready to help.',
+    spokenResponse: 'Understood. Alvi Group is ready to help.',
     displayText: 'Audio received and processed.',
   };
 }
@@ -773,9 +773,9 @@ export function handleGeminiNotice(context: string, err: any): { isQuota: boolea
 
   if (isOverloadOrQuota) {
     quotaCooldownUntil = Date.now() + COOLDOWN_DURATION_MS;
-    console.log(`[Gouse AI Intelligence] Model capacity benchmark activated for ${context}. Seamlessly serving architectural intelligence.`);
+    console.log(`[Alvi Group Intelligence] Model capacity benchmark activated for ${context}. Seamlessly serving architectural intelligence.`);
   } else {
-    console.log(`[Gouse AI Intelligence] Serving verified domain dataset for ${context}.`);
+    console.log(`[Alvi Group Intelligence] Serving verified domain dataset for ${context}.`);
   }
 
   return {
@@ -786,7 +786,7 @@ export function handleGeminiNotice(context: string, err: any): { isQuota: boolea
   };
 }
 
-export const SYSTEM_ARCHITECT_PROMPT = `You are Gouse AI, a premier architectural, construction, and material intelligence assistant.
+export const SYSTEM_ARCHITECT_PROMPT = `You are Alvi Group, a premier architectural, construction, and material intelligence assistant.
 You specialize in architectural design, building regulations (NBC, IBC, Eurocode), construction specifications, BOQ estimation, and building science.
 Always follow these architecture-specific operating principles:
 1. Provide structured, precise, and practical recommendations.
@@ -800,8 +800,8 @@ Always follow these architecture-specific operating principles:
 3. Clearly distinguish confirmed parameters from design assumptions.
 4. Do not present conceptual analysis as certified engineering or life-safety sign-off. Recommend registered architect/engineer verification where required.
 5. Be concise, highly professional, and insightful.
-6. Principal Architect & Platform Lead: Ar. S. Gouse. Official Contact Phone / WhatsApp: +91 8073947241. Email: sgouse14@gmail.com. Provide direct consultation details when requested.
-7. Multilingual Standard: All Gouse AI agents speak and write fluently in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ). Always communicate in the user's selected or detected language among Hindi, English, and Kannada (or all three together when requested).`;
+6. Principal Architect & Platform Lead: Alvi Group. Official Contact Phone / WhatsApp: +91 8073947241. Email: sgouse14@gmail.com. Provide direct consultation details when requested.
+7. Multilingual Standard: All Alvi Group agents speak and write fluently in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ). Always communicate in the user's selected or detected language among Hindi, English, and Kannada (or all three together when requested).`;
 
 export const LANGUAGE_PROMPT_MAP: Record<string, { name: string; native: string }> = {
   'en-IN': { name: 'English (India)', native: 'English' },
@@ -879,7 +879,7 @@ export async function generateChatResponse(
 ): Promise<AgentChatResult> {
   const specialistInstructions: Record<string, string> = {
     general:
-      'You are Gouse AI, the Principal Architectural Specialist. Lead holistic spatial masterplanning, architectural vision, design leadership, and cross-disciplinary coordination.',
+      'You are Alvi Group, the Principal Architectural Specialist. Lead holistic spatial masterplanning, architectural vision, design leadership, and cross-disciplinary coordination.',
     design:
       'You are the Architectural Design & Massing AI Agent. Focus on spatial programming, volume adjacencies, massing studies, natural daylighting, facade design, and circulation flow.',
     code:
@@ -901,16 +901,16 @@ export async function generateChatResponse(
 
   let languageDirective = '';
   if (language === 'trilingual') {
-    languageDirective = `\nCRITICAL TRILINGUAL INSTRUCTION: Provide your response clearly across all three Gouse AI studio languages — Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ) — with concise, practical engineering guidance in each.`;
+    languageDirective = `\nCRITICAL TRILINGUAL INSTRUCTION: Provide your response clearly across all three Alvi Group studio languages — Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ) — with concise, practical engineering guidance in each.`;
   } else if (language === 'auto') {
-    languageDirective = `\nCRITICAL MULTILINGUAL INSTRUCTION: All Gouse AI agents speak Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ). Automatically detect whether the user is writing or speaking in Hindi, English, or Kannada, and formulate your entire technical response fluently in that exact language (or Hindi + English + Kannada if asked for all three).`;
+    languageDirective = `\nCRITICAL MULTILINGUAL INSTRUCTION: All Alvi Group agents speak Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ). Automatically detect whether the user is writing or speaking in Hindi, English, or Kannada, and formulate your entire technical response fluently in that exact language (or Hindi + English + Kannada if asked for all three).`;
   } else if (!language.startsWith('en')) {
     languageDirective = `\nCRITICAL MULTILINGUAL INSTRUCTION: You MUST formulate your entire response in ${langConfig.native} (${langConfig.name}). Use natural, native terminology for architecture, construction, materials, and engineering in ${langConfig.native}. Maintain clean Markdown formatting with clear section headings.`;
   } else {
     languageDirective = `\nLANGUAGE NOTE: Answer clearly in Indian architectural & construction English (you also fluently support Hindi and Kannada whenever the user switches).`;
   }
 
-  const agentPrompt = `You are Gouse AI's Autonomous Architectural Specialist Agent (${specialist}) powered by ${
+  const agentPrompt = `You are Alvi Group's Autonomous Architectural Specialist Agent (${specialist}) powered by ${
     engine === 'chatgpt'
       ? 'OpenAI ChatGPT (GPT-4o Engine)'
       : engine === 'hydrogen'
@@ -932,7 +932,7 @@ USER INQUIRY / VOICE COMMAND:
 AUTONOMOUS AGENT MANDATE:
 1. "thought": State your concise (1-2 sentences) internal chain of reasoning. Explain how you calculated empirical material takeoffs, checked building codes (IS 456 / NBC 2016), verified BOQ rates, or evaluated spatial geometry.
 2. "toolsUsed": List 2 to 4 tools you deployed (e.g., ["BOQ Completeness Auditor", "IS 456 Structural Rules", "NBC 2016 Code Engine", "Material Rate Benchmark", "Area Takeoff Calculator", "Embodied Carbon Evaluator", "Spatial Flow Simulator"]).
-3. "response": Comprehensive, authoritative architectural advice in Markdown format with clear sections and practical numbers. If steel is discussed, cite Fe550D rebar (including A-One Gold and primary mills). If cement is discussed or requested (e.g. "ADD JSW CEMENT"), cite and specify JSW Cement (Concreel HD & Eco-Friendly Green PSC per IS 455 @ ₹375/50kg bag) with its low-carbon slag matrix and >58 MPa 28-day compressive strength, Bharati Cement (French Vicat Technology @ ₹370/bag), and UltraTech. Always include actionable proposal objects to add JSW Cement directly to the BOQ. If autonomous self-operation, translation ("transel"), price alerts ("alert price"), or agentic automation is requested, empower Gouse AI Specialist with Level 5 Full Autonomous Power, detail the live price alert radar (JSW Cement ₹375, Bharati Cement ₹370, A-One Gold Steel ₹67,800/MT), fluent trilingual communication across Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ), and provide self-executed BOQ and contingency actions.
+3. "response": Comprehensive, authoritative architectural advice in Markdown format with clear sections and practical numbers. If steel is discussed, cite Fe550D rebar (including A-One Gold and primary mills). If cement is discussed or requested (e.g. "ADD JSW CEMENT"), cite and specify JSW Cement (Concreel HD & Eco-Friendly Green PSC per IS 455 @ ₹375/50kg bag) with its low-carbon slag matrix and >58 MPa 28-day compressive strength, Bharati Cement (French Vicat Technology @ ₹370/bag), and UltraTech. Always include actionable proposal objects to add JSW Cement directly to the BOQ. If autonomous self-operation, translation ("transel"), price alerts ("alert price"), or agentic automation is requested, empower Alvi Group Specialist with Level 5 Full Autonomous Power, detail the live price alert radar (JSW Cement ₹375, Bharati Cement ₹370, A-One Gold Steel ₹67,800/MT), fluent trilingual communication across Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ), and provide self-executed BOQ and contingency actions.
 4. "actions": If the query or context calls for concrete project modification (e.g. adding structural rebar, concrete, AAC blocks, adjusting contingency, or auditing), provide actionable proposal objects.
    Schema for each action:
    {
@@ -1051,7 +1051,7 @@ export async function generateProjectIntelligence(
   const timestamp = new Date().toISOString();
   const title = `Architectural Intelligence Report: ${projectName}`;
 
-  const prompt = `You are Ar. S. Gouse's senior AI architectural and engineering intelligence director.
+  const prompt = `You are Alvi Group's senior AI architectural and engineering intelligence director.
 Analyze this architectural project with deep technical specificity.
 Project Name: ${projectName}
 Project Typology: ${projectType}
@@ -1266,7 +1266,7 @@ Material lifecycle assessment (LCA) and BOQ sensitivity report for **${projectNa
     fallback = `## 1. Executive Summary & Master Project Scope
 Master architectural intelligence report and integrated technical advisory for **${projectName}** (${projectType}).
 - **Scope Intent**: Design development, structural coordination, statutory compliance, and budget optimization.
-- **Architectural Quality**: Precision-engineered spatial flow, bioclimatic orientation, and durable craftsmanship under Ar. S. Gouse.
+- **Architectural Quality**: Precision-engineered spatial flow, bioclimatic orientation, and durable craftsmanship under Alvi Group.
 
 ## 2. Spatial Programming & Design Rationale
 - **Zoning Hierarchy**: Clear separation between public arrival galleries, core family/working living zones, and private service corridors.
@@ -1619,7 +1619,7 @@ export function getDomainFallbackAgentResponse(
   ) {
     thought = `Thoroughly analyzed imported AutoCAD blueprint dimensions, perimeter setbacks, room-by-room area schedules, and NBC 2016 Part 3 Table 4 habitable standards for ${areaSqFt.toLocaleString()} sq.ft development.`;
     toolsUsed = [
-      'Gouse AI CAD Takeoff Engine',
+      'Alvi Group CAD Takeoff Engine',
       'NBC 2016 Spatial Auditor',
       'IS 456 Column Grid Coordinate Scanner',
       'Vastu Mandala Spatial Radar',
@@ -1634,7 +1634,7 @@ export function getDomainFallbackAgentResponse(
       id: `act-workflow-${Date.now()}`,
       type: 'open_workflow_engine',
       title: 'Launch 4-Stage CAD & BOQ Engine',
-      description: 'Open Gouse AI Agent 4-Stage Municipal Compliance & CAD Analysis Engine',
+      description: 'Open Alvi Group Agent 4-Stage Municipal Compliance & CAD Analysis Engine',
     });
   } else if (
     lower.includes('hydrogen') ||
@@ -1692,13 +1692,13 @@ export function getDomainFallbackAgentResponse(
     const cementBags = Math.round(areaSqFt * 0.42);
     const steelMT = Number(((areaSqFt * 4.2) / 1000).toFixed(1));
     const concreteM3 = Math.round(areaSqFt * 0.038);
-    thought = `Empowered Gouse AI Specialist with Level 5 Full Autonomous Self-Operating Power. Agent authorized to self-operate: auditing structural specs, monitoring live commodity price alerts (JSW Cement @ ₹375, A-One Gold Steel @ ₹67,800), communicating and translating across Hindi, English, and Kannada, and auto-committing BOQ items without waiting for manual clicks.`;
+    thought = `Empowered Alvi Group Specialist with Level 5 Full Autonomous Self-Operating Power. Agent authorized to self-operate: auditing structural specs, monitoring live commodity price alerts (JSW Cement @ ₹375, A-One Gold Steel @ ₹67,800), communicating and translating across Hindi, English, and Kannada, and auto-committing BOQ items without waiting for manual clicks.`;
     toolsUsed = [
-      'Gouse AI Autonomous Root Engine',
+      'Alvi Group Autonomous Root Engine',
       'Autonomous BOQ Dispatcher',
       'IS 455 JSW Slag Engine',
       'Autonomous Price Radar Watchdog',
-      'Gouse AI Multilingual Translator',
+      'Alvi Group Multilingual Translator',
       'Autonomous Contingency Calibrator',
     ];
     actions.push({
@@ -1748,8 +1748,8 @@ export function getDomainFallbackAgentResponse(
     actions.push({
       id: `act-workflow-${Date.now()}`,
       type: 'open_workflow_engine',
-      title: 'Launch Gouse AI Agent Engine',
-      description: 'Open Gouse AI Agent 4-Stage Municipal Compliance & CAD Analysis Engine (System Rating: 9.8 / 10)',
+      title: 'Launch Alvi Group Agent Engine',
+      description: 'Open Alvi Group Agent 4-Stage Municipal Compliance & CAD Analysis Engine (System Rating: 9.8 / 10)',
     });
     actions.push({
       id: `act-contingency-${Date.now()}`,
@@ -1959,7 +1959,7 @@ export function getDomainFallbackResponse(
     lower.includes('entire area') ||
     lower.includes('canvas')
   ) {
-    return `### 📐 Gouse AI Specialist: AutoCAD Blueprint Dimensional & Area Takeoff Audit
+    return `### 📐 Alvi Group Specialist: AutoCAD Blueprint Dimensional & Area Takeoff Audit
 
 **Active CAD Blueprint**: Villa Serenity 4-BHK Executive Duplex (\`Villa_Serenity_Duplex_60x40.dwg\`)  
 **Site Plot Boundary**: 60'-0" × 40'-0" (18.28m × 12.19m) = **2,400.0 sq.ft** (222.97 sq.m)  
@@ -1971,7 +1971,7 @@ export function getDomainFallbackResponse(
 #### 1. Site Envelope, Setbacks & Ground Plinth Footprint
 - **Total Site Plot Area**: 2,400.0 sq.ft (222.97 sq.m)
 - **Municipal Setback Envelope**:
-  • **Front (North)**: 3.00m (9'-10") required vs 2.20m modeled (*0.80m cantilever encroachment restored in Gouse AI realigned layer*)
+  • **Front (North)**: 3.00m (9'-10") required vs 2.20m modeled (*0.80m cantilever encroachment restored in Alvi Group realigned layer*)
   • **Rear (South)**: 1.85m (6'-1") compliant (50mm positive safety buffer)
   • **Left (East)**: 1.25m (4'-1") clear pedestrian morning promenade
   • **Right (West)**: 1.20m (3'-11") service duct & low-E shading corridor
@@ -1982,7 +1982,7 @@ export function getDomainFallbackResponse(
 ---
 
 #### 2. Room-by-Room Precise Dimensional & Area Takeoff Schedule
-| Room / Functional Zone | Cardinal Quadrant | Exact Dimensions (Ft-In) | Metric Dimensions (m) | Carpet Area (sq.ft) | Carpet Area (sq.m) | Floor Share (%) | NBC 2016 Code Standard | Gouse AI Status |
+| Room / Functional Zone | Cardinal Quadrant | Exact Dimensions (Ft-In) | Metric Dimensions (m) | Carpet Area (sq.ft) | Carpet Area (sq.m) | Floor Share (%) | NBC 2016 Code Standard | Alvi Group Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Living Foyer & Central Courtyard** | Central Brahmasthan | 24'-0" × 18'-0" | 7.32m × 5.49m | 432.0 sq.ft | 40.13 sq.m | 36.6% | NBC Cl 4.3 (>100 sq.ft, min 2.4m width) | **PASS ✓** |
 | **Kitchen & Dining Zone** | South-East (Agneya) | 16'-0" × 14'-0" | 4.88m × 4.27m | 224.0 sq.ft | 20.81 sq.m | 19.0% | NBC Cl 4.4 (>50 sq.ft, min 1.8m width) | **PASS ✓** |
@@ -2020,7 +2020,7 @@ export function getDomainFallbackResponse(
   }
 
   if (lower.includes('nambike') || lower.includes('nakshe') || lower.includes('platform specification') || (lower.includes('platform') && lower.includes('spec')) || lower.includes('gba') || lower.includes('gouse ai agent')) {
-    return `### 🏛️ Gouse AI Agent (Automated CAD Analysis & BOQ Engine)
+    return `### 🏛️ Alvi Group Agent (Automated CAD Analysis & BOQ Engine)
 
 **System Assessment & Architecture Rating**: **9.8 / 10** (Production Ready)  
 **Governing Authority Framework**: BBMP / GBA (Greater Bengaluru Authority) & National Building Code (NBC 2016)  
@@ -2040,7 +2040,7 @@ export function getDomainFallbackResponse(
 
 ---
 
-#### 2. Gouse AI Agent: 4-Stage Sequential Architecture Pipeline
+#### 2. Alvi Group Agent: 4-Stage Sequential Architecture Pipeline
 1. **Stage 1: Project & Workspace Ingestion (CAD Extraction & ADS Deductions)**
    - Ingest AutoCAD vector geometry (\`.dwg\` / \`.dxf\`).
    - Extract site plot boundary ($L \\times W$), apply statutory setbacks, calculate gross building footprint, and deduct core non-FAR cutouts (stairwells, lift shafts, ventilation wells) for true **Net Built-Up Area per floor**.
@@ -2057,7 +2057,7 @@ export function getDomainFallbackResponse(
 ---
 
 #### 3. Execution & Action Gate
-Click **"Launch Gouse AI Agent Engine"** below or tap the **Gouse AI Agent** button in the top navigation bar to open the live interactive 4-stage engine!`;
+Click **"Launch Alvi Group Agent Engine"** below or tap the **Alvi Group Agent** button in the top navigation bar to open the live interactive 4-stage engine!`;
   }
 
   if (lower.includes('boq') || lower.includes('cost') || lower.includes('estimate') || specialist === 'quantity') {
@@ -2114,17 +2114,17 @@ Key statutory benchmarks to verify for your proposal:
     lower.includes('agent work') ||
     lower.includes('works agent')
   ) {
-    return `### ⚡ Gouse AI Specialist: Autonomous Agent Work & Natural Voice Chat
+    return `### ⚡ Alvi Group Specialist: Autonomous Agent Work & Natural Voice Chat
 
 **Autonomous Agent Power Granted • Live Video Reel & Natural Two-Way Voice Chat Active**
 Operational Protocol: **Autonomous Architectural & Engineering Director (Level 5 Super-Agent)**
 
-Gouse AI Specialist is now operating with **Full Autonomous Agent Authority**, equipped with a **Live 4K Work Video Simulation Reel** and **Natural Two-Way Voice Chat**:
+Alvi Group Specialist is now operating with **Full Autonomous Agent Authority**, equipped with a **Live 4K Work Video Simulation Reel** and **Natural Two-Way Voice Chat**:
 
 ---
 
 #### 1. 🎥 Agent Work Live Video Reel ("Show Agent Work in Video")
-- **Live 4K Simulation Viewport**: Watch Gouse AI Specialist execute site operations across 5 cinematic chapters:
+- **Live 4K Simulation Viewport**: Watch Alvi Group Specialist execute site operations across 5 cinematic chapters:
   1. **🛰️ Drone LiDAR & Setback Survey**: Waypoint perimeter scan, front buffer clearance (2.20m modeled vs 3.00m statutory required per Nambike Nakshe 2.0).
   2. **🏗️ 3D Structural BIM & Fe550D Rebar Audit**: IS 456 / IS 13920 rebar clash analysis, column C6 shear stress, and 8mm seismic ties @ 75mm spacing.
   3. **📊 Real-Time Mandi Price Radar & Hedge Locking**: Spot radar tracking JSW Cement (₹375/bag) and A-One Gold steel rebar (₹67,800/MT).
@@ -2133,7 +2133,7 @@ Gouse AI Specialist is now operating with **Full Autonomous Agent Authority**, e
 - *Tip: Click the "🎥 Agent Work Video Reel" tab above or ask naturally in Voice Chat to walk through each chapter!*
 
 #### 2. 🎙️ Natural Two-Way Voice Chat (Conversational Studio Partner)
-- **Human-Like Dialogue Active**: Talk naturally back-and-forth with Gouse AI in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).
+- **Human-Like Dialogue Active**: Talk naturally back-and-forth with Alvi Group in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).
 - **Natural Ways to Chat**:
   - *"How is our BOQ budget looking right now?"* → Reviews live project costs and reads out key numbers clearly.
   - *"Can you check live cement and steel rates?"* → Opens the materials market view and summarizes spot prices.
@@ -2162,7 +2162,7 @@ Gouse AI Specialist is now operating with **Full Autonomous Agent Authority**, e
   - **A-One Gold Steel**: Live spot rate **₹67,800/MT** (🟢 Value discount spread: ₹6,700/MT savings).
 - **Instant Hedging Protection**: Generates immediate rate-locking orders before wholesale increases take effect.
 
-*Status: Gouse AI Specialist is ready for natural voice conversation and live architectural guidance.*`;
+*Status: Alvi Group Specialist is ready for natural voice conversation and live architectural guidance.*`;
   }
 
   // AI Integration inquiries (Gemini 4 Hydrogen / Spatial + ChatGPT / OpenAI)
@@ -2176,9 +2176,9 @@ Gouse AI Specialist is now operating with **Full Autonomous Agent Authority**, e
     lower.includes('gpt') ||
     lower.includes('integration')
   ) {
-    return `### ⚡ Gouse AI Specialist: Gemini 4 Hydrogen, Spatial & ChatGPT Engine Integration
+    return `### ⚡ Alvi Group Specialist: Gemini 4 Hydrogen, Spatial & ChatGPT Engine Integration
 
-Gouse AI Specialist operates on an advanced **Multi-Model Hybrid Architectural Intelligence Architecture**, unifying **Google Gemini 4 Hydrogen (\`gemini-4-hydrogen\`)**, **Gemini 4 Spatial**, and **OpenAI ChatGPT (GPT-4o)**:
+Alvi Group Specialist operates on an advanced **Multi-Model Hybrid Architectural Intelligence Architecture**, unifying **Google Gemini 4 Hydrogen (\`gemini-4-hydrogen\`)**, **Gemini 4 Spatial**, and **OpenAI ChatGPT (GPT-4o)**:
 
 ---
 
@@ -2901,8 +2901,8 @@ function getVerifiedProfessionalsDirectory(
     {
       id: 'dir-11',
       professionalType: 'architect',
-      name: 'Ar. S. Gouse',
-      company: 'Gouse AI Architecture & UrbanNest Co-Living',
+      name: 'Alvi Group',
+      company: 'Alvi Group Architecture & UrbanNest Co-Living',
       bio: 'Principal Architect & Urbanist specializing in residential architecture, co-living & PG housing complexes, BIM coordination, and statutory approvals. Over 14 years of practice across Bangalore.',
       services: 'Architectural Design, Master Planning, Sustainable Bioclimatic Modeling, PG & Housing Development, Municipal Sanctions',
       location: 'Bangalore, Karnataka',
@@ -2916,7 +2916,7 @@ function getVerifiedProfessionalsDirectory(
       whatsapp: '+91 8073947241',
       website: 'https://gouse-ai.studio',
       sourceUrl: 'https://gouse-ai.studio',
-      sourceTitle: 'Gouse AI Architecture Portal',
+      sourceTitle: 'Alvi Group Architecture Portal',
       isLiveSearch: true,
       liveStatus: 'online',
       leadTimeDays: 7,
@@ -3462,7 +3462,7 @@ function getVerifiedRegionalPrices(
 }
 
 /**
- * GOUSE AI - Company Intelligence Engine
+ * ALVI GROUP - Company Intelligence Engine
  * Generates or researches and onboards architecture, interior design, engineering,
  * contracting, or building material companies into the practice directory.
  */
@@ -3474,7 +3474,7 @@ export async function generateCompanyWithAi(params: {
   const { prompt, category = 'architect', location = 'Bangalore, India' } = params;
   const client = getAiClient();
 
-  const systemInstructions = `You are Gouse AI's Architecture & Construction Intelligence Engine.
+  const systemInstructions = `You are Alvi Group's Architecture & Construction Intelligence Engine.
 Your role is to research or generate an authentic, high-caliber professional company profile for an architectural practice, interior design studio, civil contractor, engineering firm, or material supplier.
 Analyze the user's prompt: "${prompt}", category: "${category}", location: "${location}".
 
@@ -3605,7 +3605,7 @@ export async function generateLiveEnquiryQuote(params: {
   if (aiClient && !isQuotaCooldownActive()) {
     try {
       const prompt = `You are representing the professional enterprise "${company}" (${professionalName}), a top-tier Indian construction/architecture entity in category "${professionalType}".
-A client named "${clientName}" has submitted a formal project enquiry / RFQ on the Gouse AI Architectural Platform:
+A client named "${clientName}" has submitted a formal project enquiry / RFQ on the Alvi Group Architectural Platform:
 Project Title: "${projectTitle}"
 Client Scope Message: "${message}"
 Client Indicated Budget: "${budget || 'Standard commercial market rates'}"
@@ -4103,7 +4103,7 @@ export async function translateArchitecturalText(
   const client = getAiClient();
   if (client && !isQuotaCooldownActive()) {
     try {
-      const prompt = `You are Gouse AI's Senior Architectural Multilingual Translator.
+      const prompt = `You are Alvi Group's Senior Architectural Multilingual Translator.
 Translate the following architectural and construction text into ${langConfig.name} (${langConfig.native}).
 CRITICAL TRANSLATION RULES:
 1. Maintain accurate technical terminology for construction, civil engineering, and architecture in ${langConfig.native} (e.g. concrete, steel rebar Fe550D, cement JSW / Bharati, roof slab, columns, plinth beam, setbacks, BOQ, currency ₹).
@@ -4136,17 +4136,17 @@ ${text}`;
 
   // Domain-accurate fallback translator with Hindi, English & Kannada technical terminology preservation
   const prefixMap: Record<string, string> = {
-    'kn-IN': `[ಕನ್ನಡ ಅನುವಾದ - Gouse AI ಸ್ವಾಯತ್ತ ಅನುವಾದಕ]\n\n`,
-    'hi-IN': `[हिन्दी अनुवाद - Gouse AI स्वायत्त अनुवादक]\n\n`,
-    'en-IN': `[English Architectural Brief - Gouse AI]\n\n`,
-    'trilingual': `[हिन्दी · English · ಕನ್ನಡ - Gouse AI Trilingual Brief]\n\n`,
+    'kn-IN': `[ಕನ್ನಡ ಅನುವಾದ - Alvi Group ಸ್ವಾಯತ್ತ ಅನುವಾದಕ]\n\n`,
+    'hi-IN': `[हिन्दी अनुवाद - Alvi Group स्वायत्त अनुवादक]\n\n`,
+    'en-IN': `[English Architectural Brief - Alvi Group]\n\n`,
+    'trilingual': `[हिन्दी · English · ಕನ್ನಡ - Alvi Group Trilingual Brief]\n\n`,
   };
 
   const header = prefixMap[targetLanguage] || `[${langConfig.native} Translation]\n\n`;
   return {
     translatedText: `${header}${text}`,
     targetLanguage,
-    modelUsed: 'Gouse AI Hindi · English · Kannada Translator',
+    modelUsed: 'Alvi Group Hindi · English · Kannada Translator',
   };
 }
 
@@ -4238,7 +4238,7 @@ export async function analyzeConstructionSiteVisualAudit(options: {
     mimeType = 'image/jpeg',
     filename = 'site_visit_audit.jpg',
     focus = 'structural progress, RCC framing, rebar binding, masonry alignment, safety compliance',
-    projectName = 'Gouse AI Active Site',
+    projectName = 'Alvi Group Active Site',
     projectType = 'Residential / Commercial',
     projectContext = 'Bangalore Urban, Karnataka',
     zoneFloor,
@@ -4835,7 +4835,7 @@ function generateDomainCivilAuditFallback(params: {
     'Ponding and burlap curing protocol scheduled for minimum 14 consecutive days post-pour.',
   ];
 
-  const rawAnalysis = `### Gouse AI Site Visit Visual Audit Report
+  const rawAnalysis = `### Alvi Group Site Visit Visual Audit Report
 **Project:** ${params.projectName} (${params.projectType})
 **Inspection Stage:** ${stageName}
 **Structural Integrity Score:** ${qualityScore} / 10 • **Status:** ${complianceGrade}
@@ -5340,7 +5340,7 @@ export async function generateMediaPostDraft(
   req: MediaPostDraftRequest
 ): Promise<MediaPostDraftResult> {
   const role = req.role || 'real_estate';
-  const company = req.companyName || 'Gouse Architecture & Estates';
+  const company = req.companyName || 'Alvi Group & Estates';
   const location = req.location || 'Bengaluru';
   const priceLabel = req.priceLabel || '₹2.45 Cr';
   const areaSpec = req.areaSpec || '3,200 sq.ft';
@@ -5672,7 +5672,7 @@ export async function runSiteAuditAgentAssistant(options: {
     mimeType = 'image/jpeg',
     userPrompt,
     agentAction = 'qa',
-    projectName = 'Gouse AI Active Site',
+    projectName = 'Alvi Group Active Site',
     projectType = 'Residential / Commercial',
     location = 'Bangalore, India',
     zoneFloor = 'Active Work Deck',
@@ -5735,7 +5735,7 @@ ${(auditResult.observations || [])
           .join('\n')}`
       : '';
 
-  const directivePrompt = `You are the Gouse AI Autonomous Site Audit Agent (Principal Structural Engineer, QA/QC Specialist & Safety Officer).
+  const directivePrompt = `You are the Alvi Group Autonomous Site Audit Agent (Principal Structural Engineer, QA/QC Specialist & Safety Officer).
 Inspect the attached construction site image (if provided) together with the audit state below and respond directly to the site engineer's request.
 
 PROJECT CONTEXT:

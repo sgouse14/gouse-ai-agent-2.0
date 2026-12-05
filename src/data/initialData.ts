@@ -17,7 +17,7 @@ export const INITIAL_PROJECTS: Project[] = [
         size: '6.2 MB',
         type: 'application/pdf',
         uploadDate: '2026-03-12',
-        extractedText: 'GOUSE AI ARCHITECTURE: Detailed architectural and structural working drawings. G+2 framed RCC structure with M30 grade concrete, Fe550D TMT bars. Column grid: 5.5m x 6.5m. Double height living zone with acoustic wood baffles and sunken court.'
+        extractedText: 'ALVI GROUP ARCHITECTURE: Detailed architectural and structural working drawings. G+2 framed RCC structure with M30 grade concrete, Fe550D TMT bars. Column grid: 5.5m x 6.5m. Double height living zone with acoustic wood baffles and sunken court.'
       },
       {
         id: 'file-02',
@@ -52,12 +52,12 @@ This project represents a unified design-to-build approach where architectural m
       }
     ],
     members: [
-      { id: 'mem-1', name: 'Ar. S. Gouse (Lead Architect)', email: 'sgouse14@gmail.com', role: 'owner' },
+      { id: 'mem-1', name: 'Alvi Group (Lead Architect)', email: 'sgouse14@gmail.com', role: 'owner' },
       { id: 'mem-2', name: 'Project Engineering Team', email: 'sgouse14@gmail.com', role: 'quantity_surveyor' },
       { id: 'mem-3', name: 'Sameer Khan (Client)', email: 'sameer.khan@prestigeheights.com', role: 'client' }
     ],
     auditLogs: [
-      { id: 'log-01', projectId: 'proj-01', actor: 'Ar. S. Gouse', action: 'Project Created', details: 'Initialized Palm Crest turnkey architectural & interior project', timestamp: '2026-03-12T09:00:00Z' }
+      { id: 'log-01', projectId: 'proj-01', actor: 'Alvi Group', action: 'Project Created', details: 'Initialized Palm Crest turnkey architectural & interior project', timestamp: '2026-03-12T09:00:00Z' }
     ],
     createdAt: '2026-03-12T09:00:00Z',
     clientId: 'user-sameer-05',
@@ -79,7 +79,7 @@ This project represents a unified design-to-build approach where architectural m
         totalStages: 6,
         escrowReleaseAmount: 3500000,
         escrowStatus: 'released',
-        verifiedBy: 'Ar. S. Gouse (Lead Architect)',
+        verifiedBy: 'Alvi Group (Lead Architect)',
         deliverables: ['Sanctioned BBMP Drawings', '3D Photorealistic Renderings', 'Structural Grid Plan'],
         clientSignOffRequired: true,
         isClientSignedOff: true,
@@ -135,7 +135,7 @@ This project represents a unified design-to-build approach where architectural m
         totalStages: 6,
         escrowReleaseAmount: 7000000,
         escrowStatus: 'pending_verification',
-        verifiedBy: 'Ar. S. Gouse & Er. Rajesh Kumar',
+        verifiedBy: 'Alvi Group & Er. Rajesh Kumar',
         deliverables: ['Second Floor Level Survey Report', 'Thermal Blockwork Inspection', 'Conduit Chasing Alignment'],
         clientSignOffRequired: true,
         isClientSignedOff: false
@@ -194,7 +194,7 @@ This project represents a unified design-to-build approach where architectural m
         projectId: 'proj-01',
         title: 'Bespoke Fluted Walnut & Brass Joinery Shop Drawings Approved',
         content: 'Detailed 1:10 scale shop drawings for the master bedroom headboard paneling and living room double-height partition have been finalized. Hafele Concealed Slide-On hinges and acoustic rockwool dampening have been incorporated.',
-        authorName: 'Ar. S. Gouse',
+        authorName: 'Alvi Group',
         authorRole: 'Principal Architect',
         date: 'Yesterday at 04:15 PM',
         category: 'finishes',
@@ -238,7 +238,7 @@ This project represents a unified design-to-build approach where architectural m
         fileSize: '14.8 MB',
         fileType: 'pdf',
         category: 'architectural_drawings',
-        uploadedBy: 'Ar. S. Gouse (Lead Architect)',
+        uploadedBy: 'Alvi Group (Lead Architect)',
         uploadedAt: '2026-03-10',
         version: 'v3.2 Final Approved',
         status: 'approved',
@@ -280,7 +280,7 @@ This project represents a unified design-to-build approach where architectural m
         fileSize: '8.6 MB',
         fileType: 'pdf',
         category: 'site_audit',
-        uploadedBy: 'Ar. S. Gouse',
+        uploadedBy: 'Alvi Group',
         uploadedAt: '2026-03-13',
         version: 'v1.2 Live',
         status: 'approved',
@@ -320,7 +320,7 @@ This project represents a unified design-to-build approach where architectural m
       foodType: 'North & South Indian (3 Times Daily) + Weekend Special',
       noticePeriodDays: 30,
       gateClosingTime: '11:00 PM (Biometric post-hours access)',
-      contactPerson: 'Ar. S. Gouse / UrbanNest Estate Manager',
+      contactPerson: 'Alvi Group / UrbanNest Estate Manager',
       contactPhone: '+91 8073947241',
       depositMonths: 2,
       amenities: {
@@ -462,7 +462,7 @@ This project represents a unified design-to-build approach where architectural m
         size: '4.5 MB',
         type: 'application/pdf',
         uploadDate: '2026-03-14',
-        extractedText: 'GOUSE AI AGENT: G+3 Commercial-Residential PG House layout. Ground: 2 rooms + dining hall + commercial kitchen. Floors 1-3: 16 studio rooms with attached bath shafts and utility ducts.'
+        extractedText: 'ALVI GROUP AGENT: G+3 Commercial-Residential PG House layout. Ground: 2 rooms + dining hall + commercial kitchen. Floors 1-3: 16 studio rooms with attached bath shafts and utility ducts.'
       }
     ],
     analyses: [
@@ -481,7 +481,7 @@ A purpose-built 5,200 sq.ft co-living asset yielding ~11.8% gross annual ROI in 
     members: [
       {
         id: 'mem-pg-1',
-        name: 'Gouse AI',
+        name: 'Alvi Group',
         email: 'sgouse14@gmail.com',
         role: 'owner',
         avatarUrl: AVATARS.principal,
@@ -490,7 +490,7 @@ A purpose-built 5,200 sq.ft co-living asset yielding ~11.8% gross annual ROI in 
       }
     ],
     auditLogs: [
-      { id: 'log-pg-1', projectId: 'proj-pg-01', actor: 'Gouse AI', action: 'Project Created', details: 'Initialized UrbanNest Executive PG House property workspace', timestamp: '2026-03-14T09:00:00Z' }
+      { id: 'log-pg-1', projectId: 'proj-pg-01', actor: 'Alvi Group', action: 'Project Created', details: 'Initialized UrbanNest Executive PG House property workspace', timestamp: '2026-03-14T09:00:00Z' }
     ],
     createdAt: '2026-03-14T09:00:00Z'
   },
@@ -530,7 +530,7 @@ Features 14 high-demand residential flats generating solid recurring monthly cas
     members: [
       {
         id: 'mem-rent-1',
-        name: 'Gouse AI',
+        name: 'Alvi Group',
         email: 'sgouse14@gmail.com',
         role: 'owner',
         avatarUrl: AVATARS.principal,
@@ -548,7 +548,7 @@ Features 14 high-demand residential flats generating solid recurring monthly cas
       }
     ],
     auditLogs: [
-      { id: 'log-rent-1', projectId: 'proj-rent-01', actor: 'Gouse AI', action: 'Project Created', details: 'Initialized Prestige Rental Flats & Houses workspace', timestamp: '2026-03-15T10:00:00Z' }
+      { id: 'log-rent-1', projectId: 'proj-rent-01', actor: 'Alvi Group', action: 'Project Created', details: 'Initialized Prestige Rental Flats & Houses workspace', timestamp: '2026-03-15T10:00:00Z' }
     ],
     createdAt: '2026-03-15T10:00:00Z'
   },
@@ -612,7 +612,7 @@ The Villa Serenity project presents a well-articulated biophilic response to the
     members: [
       {
         id: 'mem-1',
-        name: 'Gouse AI',
+        name: 'Alvi Group',
         email: 'principal@gouseai.com',
         role: 'owner',
         avatarUrl: AVATARS.principal,
@@ -648,8 +648,8 @@ The Villa Serenity project presents a well-articulated biophilic response to the
       }
     ],
     auditLogs: [
-      { id: 'log-01', projectId: 'proj-001', actor: 'Gouse AI', action: 'Project Initialized', details: 'Created Villa Serenity architectural project profile', timestamp: '2026-03-10T09:15:00Z' },
-      { id: 'log-02', projectId: 'proj-001', actor: 'Gouse AI', action: 'Drawing Attached', details: 'Uploaded Villa_Floorplan_Schematic_L1.pdf', timestamp: '2026-03-10T10:45:00Z' },
+      { id: 'log-01', projectId: 'proj-001', actor: 'Alvi Group', action: 'Project Initialized', details: 'Created Villa Serenity architectural project profile', timestamp: '2026-03-10T09:15:00Z' },
+      { id: 'log-02', projectId: 'proj-001', actor: 'Alvi Group', action: 'Drawing Attached', details: 'Uploaded Villa_Floorplan_Schematic_L1.pdf', timestamp: '2026-03-10T10:45:00Z' },
       { id: 'log-03', projectId: 'proj-001', actor: 'Priya Sundaram', action: 'Intelligence Run', details: 'Executed Passive Solar & Cross-Ventilation Review audit', timestamp: '2026-03-12T14:30:00Z' }
     ],
     createdAt: '2026-03-10T09:15:00Z'
@@ -676,7 +676,7 @@ The Villa Serenity project presents a well-articulated biophilic response to the
     members: [
       {
         id: 'mem-1',
-        name: 'Gouse AI',
+        name: 'Alvi Group',
         email: 'principal@gouseai.com',
         role: 'owner',
         avatarUrl: AVATARS.principal,
@@ -694,7 +694,7 @@ The Villa Serenity project presents a well-articulated biophilic response to the
       }
     ],
     auditLogs: [
-      { id: 'log-04', projectId: 'proj-002', actor: 'Gouse AI', action: 'Project Initialized', details: 'Created Nexus Commercial Hub project space', timestamp: '2026-03-05T11:00:00Z' }
+      { id: 'log-04', projectId: 'proj-002', actor: 'Alvi Group', action: 'Project Initialized', details: 'Created Nexus Commercial Hub project space', timestamp: '2026-03-05T11:00:00Z' }
     ],
     createdAt: '2026-03-05T11:00:00Z'
   },
@@ -711,7 +711,7 @@ The Villa Serenity project presents a well-articulated biophilic response to the
     members: [
       {
         id: 'mem-1',
-        name: 'Gouse AI',
+        name: 'Alvi Group',
         email: 'principal@gouseai.com',
         role: 'owner',
         avatarUrl: AVATARS.principal,
@@ -720,7 +720,7 @@ The Villa Serenity project presents a well-articulated biophilic response to the
       }
     ],
     auditLogs: [
-      { id: 'log-05', projectId: 'proj-003', actor: 'Gouse AI', action: 'Project Initialized', details: 'Created Haveli Conservation project', timestamp: '2026-02-28T16:20:00Z' }
+      { id: 'log-05', projectId: 'proj-003', actor: 'Alvi Group', action: 'Project Initialized', details: 'Created Haveli Conservation project', timestamp: '2026-02-28T16:20:00Z' }
     ],
     createdAt: '2026-02-28T16:20:00Z'
   },
@@ -1313,8 +1313,8 @@ export const INITIAL_PROFESSIONALS: ProfessionalProfile[] = [
   {
     id: 'prof-01',
     professionalType: 'architect',
-    name: 'Ar. S. Gouse',
-    company: 'Gouse AI Architecture & UrbanNest Co-Living',
+    name: 'Alvi Group',
+    company: 'Alvi Group Architecture & UrbanNest Co-Living',
     bio: 'Principal Architect & Urbanist specializing in modern residential architecture, PG & co-living design, BIM modeling, and municipal sanctions. Registered with Council of Architecture (COA).',
     services: 'Architectural Design, Master Planning, Sustainable Bioclimatic Modeling, PG & Housing Development, Statutory Approvals',
     location: 'Bangalore, Karnataka',
@@ -2503,7 +2503,7 @@ export const INITIAL_ENQUIRIES: MarketplaceEnquiry[] = [
     professionalName: 'TerraCraft Eco-Materials Co.',
     company: 'TerraCraft Sustainable Solutions',
     professionalType: 'material_supplier',
-    clientName: 'Ar. Gouse',
+    clientName: 'Alvi Group',
     clientEmail: 'principal@gouseai.com',
     clientPhone: '+91 98450 33421',
     projectTitle: 'AAC Block Bulk Supply for Sarjapur Residence',
@@ -2512,7 +2512,7 @@ export const INITIAL_ENQUIRIES: MarketplaceEnquiry[] = [
     status: 'quoted',
     createdAt: '2026-03-12T09:40:00Z',
     quotedAmount: '₹ 4,35,000 (Incl. 18% GST & Direct Delivery)',
-    responseMessage: 'Dear Ar. Gouse, TerraCraft confirms direct factory allocation of 82 m3 of 200mm Grade 1 AAC blocks along with 45 bags of polymeric jointing thin-bed mortar. Batch test reports provided on delivery.',
+    responseMessage: 'Dear Alvi Group, TerraCraft confirms direct factory allocation of 82 m3 of 200mm Grade 1 AAC blocks along with 45 bags of polymeric jointing thin-bed mortar. Batch test reports provided on delivery.',
     estimatedDelivery: 'Dispatch in 2 batches starting March 26th via hydraulic crane flatbed truck',
     respondedAt: '2026-03-12T16:15:00Z',
     isLiveQuote: true
@@ -2523,7 +2523,7 @@ export const INITIAL_ENQUIRIES: MarketplaceEnquiry[] = [
     professionalName: 'Panther Steel & Rebars Logistics',
     company: 'Jindal Panther Authorized Master Yard',
     professionalType: 'material_supplier',
-    clientName: 'Ar. Gouse',
+    clientName: 'Alvi Group',
     clientEmail: 'principal@gouseai.com',
     clientPhone: '+91 98450 33421',
     projectTitle: 'Jindal Panther Fe550D Rebar Supply for Villa Project',
@@ -2532,7 +2532,7 @@ export const INITIAL_ENQUIRIES: MarketplaceEnquiry[] = [
     status: 'quoted',
     createdAt: '2026-03-14T10:15:00Z',
     quotedAmount: '₹ 3,96,900 (₹ 73,500/MT landed + GST)',
-    responseMessage: 'Dear Ar. Gouse, Panther Peenya yard has reserved 5.4 MT of Jindal Panther Fe550D (primary JSPL billet). Mill Test Certificates (MTC) and ultrasonic test tags attached with dispatch manifest.',
+    responseMessage: 'Dear Alvi Group, Panther Peenya yard has reserved 5.4 MT of Jindal Panther Fe550D (primary JSPL billet). Mill Test Certificates (MTC) and ultrasonic test tags attached with dispatch manifest.',
     estimatedDelivery: 'Same-day or next-day site delivery with mobile boom crane offloading',
     respondedAt: '2026-03-14T12:00:00Z',
     isLiveQuote: true

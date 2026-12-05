@@ -34,12 +34,12 @@ export interface BackupReport {
 }
 
 export const SAQLAIN_BACKUP_TEAM: readonly SaqlainBackupAgent[] = Object.freeze([
-  { id: 'saq-backup-gouse', name: 'Gouse AI Backup Agent', role: 'BACKUP', mission: 'Create versioned Gouse AI snapshots.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
+  { id: 'saq-backup-gouse', name: 'Alvi Group Backup Agent', role: 'BACKUP', mission: 'Create versioned Alvi Group snapshots.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
   { id: 'saq-backup-saqlain', name: 'Saqlain AI Backup Agent', role: 'BACKUP', mission: 'Create versioned Saqlain AI snapshots.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
   { id: 'saq-backup-files', name: 'Protected Files Backup Agent', role: 'BACKUP', mission: 'Copy protected project files to authorized backup storage.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
   { id: 'saq-backup-verify', name: 'Backup Verification Agent', role: 'BACKUP', mission: 'Verify backup integrity and readability.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
   { id: 'saq-recovery-primary', name: 'Saqlain Recovery Agent', role: 'RECOVERY', mission: 'Coordinate safe recovery from verified snapshots without modifying protected originals.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
-  { id: 'saq-communication-agent', name: 'Saqlain Communication Agent', role: 'COMMUNICATION', mission: 'Prepare sanitized internal cycle-status reports for the queue manager, Saqlain security review, and Gouse AI final review; do not send external messages.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
+  { id: 'saq-communication-agent', name: 'Saqlain Communication Agent', role: 'COMMUNICATION', mission: 'Prepare sanitized internal cycle-status reports for the queue manager, Saqlain security review, and Alvi Group final review; do not send external messages.', intervalMinutes: 30, canDeleteSourceFiles: false, canOverwriteSourceFiles: false },
 ]);
 
 export const SAQLAIN_BACKUP_INTERVAL_MINUTES = 30;

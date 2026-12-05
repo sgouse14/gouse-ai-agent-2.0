@@ -1,7 +1,7 @@
 {
-  "name": "Gouse AI - Architecture Intelligence Workspace",
-  "short_name": "Gouse AI",
-  "description": "Gouse AI - Architecture & Construction Intelligence Workspace. AI-powered architectural intelligence, interior styling, turnkey construction, and BOQ estimation workspace",
+  "name": "ALVI'S Architects & Developers - Architecture Intelligence Workspace",
+  "short_name": "ALVI'S",
+  "description": "ALVI'S Architects & Developers - Architecture & Construction Intelligence Workspace. AI-powered architectural intelligence, interior styling, turnkey construction, and BOQ estimation workspace",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -176,7 +176,7 @@ export const BimBoqMaterialNewsWire: React.FC<BimBoqMaterialNewsWireProps> = ({
       const topNews = DAILY_MATERIAL_NEWS_DATA.slice(0, 3)
         .map((n, i) => `News ${i + 1}: ${n.title}. Rate: ${n.currentMandiRate}, changing ${n.changeBadge}. Recommendation: ${n.boqRecommendation}`)
         .join('. ');
-      const text = `BIM and BOQ Agent Daily Material Market News Briefing. Principal Architect Ar. S. Gouse CoA CA/2012/55190. ${topNews}. Contact Ar. Gouse directly on WhatsApp at plus 91 80739 47241 for verified wholesale dispatch.`;
+      const text = `BIM and BOQ Agent Daily Material Market News Briefing. Principal Architect Alvi Group CoA CA/2012/55190. ${topNews}. Contact Alvi Group directly on WhatsApp at plus 91 80739 47241 for verified wholesale dispatch.`;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1.05;
       utterance.pitch = 1.0;
@@ -195,7 +195,7 @@ export const BimBoqMaterialNewsWire: React.FC<BimBoqMaterialNewsWireProps> = ({
 
   const getWhatsAppNewsInquiryLink = (item: MaterialNewsItem) => {
     const text = encodeURIComponent(
-      `Hello Ar. S. Gouse (Lead Architect - BIM & BOQ Agent),\n\nRegarding today's Daily Material News bulletin:\n"${item.title}"\n• Spot Mandi Rate: ${item.currentMandiRate} (${item.changeBadge})\n• Hub: ${item.sourceHub}\n\nPlease share verified supplier procurement invoice terms under CoA: CA/2012/55190.`
+      `Hello Alvi Group (Lead Architect - BIM & BOQ Agent),\n\nRegarding today's Daily Material News bulletin:\n"${item.title}"\n• Spot Mandi Rate: ${item.currentMandiRate} (${item.changeBadge})\n• Hub: ${item.sourceHub}\n\nPlease share verified supplier procurement invoice terms under CoA: CA/2012/55190.`
     );
     return `https://wa.me/918073947241?text=${text}`;
   };
@@ -248,7 +248,7 @@ export const BimBoqMaterialNewsWire: React.FC<BimBoqMaterialNewsWireProps> = ({
           </button>
 
           <a
-            href="https://wa.me/918073947241?text=Hello%20Ar.%20S.%20Gouse,%20I%20am%20reviewing%20the%20Daily%20Material%20News%20inside%20the%20BIM%20%26%20BOQ%20Agent.%20Please%20guide%20bulk%20procurement%20rates."
+            href="https://wa.me/918073947241?text=Hello%20Alvi%20Group,%20I%20am%20reviewing%20the%20Daily%20Material%20News%20inside%20the%20BIM%20%26%20BOQ%20Agent.%20Please%20guide%20bulk%20procurement%20rates."
             target="_blank"
             rel="noopener noreferrer"
             className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 transition"
@@ -418,7 +418,7 @@ export const BimBoqMaterialNewsWire: React.FC<BimBoqMaterialNewsWireProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-800 hover:border-emerald-500/50 transition"
-                    title="WhatsApp Ar. S. Gouse regarding this material bulletin"
+                    title="WhatsApp Alvi Group regarding this material bulletin"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                   </a>

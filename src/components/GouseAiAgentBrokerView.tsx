@@ -11,7 +11,6 @@ import {
   Clock,
   Bell,
   Lock,
-  Unlock,
   Calendar,
   ArrowLeft,
   LogIn,
@@ -23,7 +22,6 @@ import {
   Eye,
   EyeOff,
   Compass,
-  UserCheck,
 } from 'lucide-react';
 import { Project } from '../types';
 import { CurrencyCode } from '../utils/formatters';
@@ -31,7 +29,6 @@ import {
   useAuth,
   isFreeProfile,
   isZeroBrokerRole,
-  ZERO_BROKER_ROLES,
 } from '../context/AuthContext';
 
 interface GouseAiAgentBrokerViewProps {
@@ -62,6 +59,21 @@ interface WaitlistEntry {
   createdAt: string;
 }
 
+const formatZeroBrokerRole = (role: string): string => {
+  switch (role) {
+    case 'owner':
+      return 'Alvi Group Owner';
+    case 'property_owner':
+      return 'Property Owner';
+    case 'broker_agent':
+      return 'Zero-Broker Advisor';
+    case 'tenant':
+      return 'Tenant / Buyer';
+    default:
+      return role.replace(/_/g, ' ');
+  }
+};
+
 export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
   initialSubTab = 'all',
   isOutsidePlatform = false,
@@ -69,14 +81,12 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
 }) => {
   const {
     user,
-    users,
     logout,
     loginZeroBrokerOnly,
-    quickSignInZeroBroker,
     signupZeroBrokerOnly,
   } = useAuth();
 
-  // Direct owner entry without login (only allowed when unauthenticated; Gouse AI signed-in auto-unlocks)
+  // Direct owner entry without login (only allowed when unauthenticated; Alvi Group signed-in auto-unlocks)
   const [gouseDirectBypass, setGouseDirectBypass] = useState(false);
 
   // Separate Zero-Broker Login form state
@@ -115,21 +125,6 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
   const isOtherRoleSignedIn = Boolean(user && !isOwnerSignedIn && !isZeroBrokerMember);
   const hasZeroBrokerAccess =
     isOwnerSignedIn || isZeroBrokerMember || (!user && gouseDirectBypass);
-
-  const zeroBrokerProfiles = users.filter((u) => ZERO_BROKER_ROLES.includes(u.role));
-
-  const formatZeroBrokerRole = (role: string) => {
-    switch (role) {
-      case 'property_owner':
-        return 'Property Owner';
-      case 'tenant':
-        return 'Verified Tenant';
-      case 'broker_agent':
-        return 'Zero-Broker Advisor';
-      default:
-        return role;
-    }
-  };
 
   const handleZeroBrokerSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,7 +211,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
       ? 'Owner-Direct House Rentals'
       : 'Zero-Broker Direct Property Hub';
 
-  // GATE VIEW: Separate Zero-Broker Login Required (Gouse AI enters without login)
+  // GATE VIEW: Separate Zero-Broker Login Required (Alvi Group enters without login)
   if (!hasZeroBrokerAccess) {
     return (
       <div
@@ -239,13 +234,12 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
                 {sectionLabel}
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Zero-Broker Access uses a <strong className="text-white">Separate Zero-Broker Login</strong> for Property Owners, Tenants, and Zero-Broker Advisors.{' '}
-                <strong className="text-emerald-400">Gouse AI (sgouse14@gmail.com)</strong> can access directly without logging in.
+                Zero-Broker Access uses a <strong className="text-white">Separate Zero-Broker Login</strong> for Property Owners, Tenants, and Zero-Broker Advisors.
               </p>
             </div>
 
             {isOtherRoleSignedIn && user ? (
-              /* Signed in as non-Gouse Studio role or Client -> Strictly Blocked from bypass */
+              /* Signed in as non-Alvi Studio role or Client -> Strictly Blocked from bypass */
               <div
                 id="zero-broker-access-denied-other-role"
                 className="p-5 rounded-xl bg-rose-950/35 border border-rose-500/45 space-y-4"
@@ -257,7 +251,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
                       Separate Zero-Broker Login Required
                     </div>
                     <p className="text-xs text-rose-200/90 leading-relaxed">
-                      You are signed in as <strong>{user.name}</strong> ({user.email}). Studio and Client accounts cannot access Zero-Broker directly—please sign out and use a Zero-Broker account (only <strong>Gouse AI</strong> accesses without login).
+                      You are signed in as <strong>{user.name}</strong> ({user.email}). Studio and Client accounts cannot access Zero-Broker directly—please sign out and use a Zero-Broker account (only <strong>Alvi Group</strong> accesses without login).
                     </p>
                   </div>
                 </div>
@@ -288,41 +282,8 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
                 </div>
               </div>
             ) : (
-              /* Guest / Unauthenticated: Direct Gouse AI Owner Access (No Login) + Separate Zero-Broker Login */
+              /* Guest / Unauthenticated: Separate Zero-Broker Login */
               <div id="zero-broker-separate-login-card" className="space-y-5">
-                {/* Gouse AI Direct Owner Access Without Login */}
-                <div className="p-4 rounded-xl bg-emerald-950/35 border border-emerald-500/40 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 shrink-0" />
-                        <span>Gouse AI Owner Access (No Login Needed)</span>
-                      </div>
-                      <p className="text-[11px] text-slate-300 leading-relaxed">
-                        Founder / Owner (<span className="font-mono text-emerald-300">sgouse14@gmail.com</span>) can open Zero-Broker immediately without entering credentials.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    id="btn-gouse-zero-broker-no-login"
-                    type="button"
-                    onClick={() => {
-                      setAuthError(null);
-                      setGouseDirectBypass(true);
-                    }}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
-                  >
-                    <Unlock className="w-4 h-4 shrink-0" />
-                    <span>Gouse AI Owner · Enter Without Login</span>
-                  </button>
-                </div>
-
-                {/* Divider */}
-                <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500">
-                  <div className="flex-1 h-px bg-slate-800" />
-                  <span>OTHERS · SEPARATE ZERO-BROKER LOGIN ONLY</span>
-                  <div className="flex-1 h-px bg-slate-800" />
-                </div>
 
                 {/* Sign In / Register Switch */}
                 <div className="grid grid-cols-2 bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-semibold">
@@ -426,48 +387,6 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
                         {isSubmittingAuth ? 'Verifying Zero-Broker...' : 'Sign In to Zero-Broker'}
                       </span>
                     </button>
-
-                    {zeroBrokerProfiles.length > 0 && (
-                      <div className="pt-3 border-t border-slate-800 space-y-2">
-                        <div className="text-[11px] text-slate-400 font-medium">
-                          Registered Zero-Broker Accounts (Owner / Tenant / Advisor)
-                        </div>
-                        <div className="space-y-1.5">
-                          {zeroBrokerProfiles.map((zp) => (
-                            <button
-                              key={zp.id}
-                              id={`btn-zb-quick-${zp.id}`}
-                              type="button"
-                              onClick={() => {
-                                setAuthError(null);
-                                const res = quickSignInZeroBroker(zp.id);
-                                if (!res.success) {
-                                  setAuthError(res.error || 'Zero-Broker sign-in unavailable.');
-                                } else {
-                                  setGouseDirectBypass(false);
-                                }
-                              }}
-                              className="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/40 text-left transition-colors"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-white truncate">
-                                    {zp.name}
-                                  </div>
-                                  <div className="text-[11px] text-slate-400 truncate">
-                                    {zp.email} · {formatZeroBrokerRole(zp.role)}
-                                  </div>
-                                </div>
-                              </div>
-                              <span className="text-[11px] font-mono text-amber-300 shrink-0">
-                                Zero-Broker →
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </form>
                 ) : (
                   <form onSubmit={handleZeroBrokerSignup} className="space-y-3 text-xs">
@@ -480,7 +399,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
                           required
                           value={signupName}
                           onChange={(e) => setSignupName(e.target.value)}
-                          placeholder="e.g. Vikramaditya Reddy"
+                          placeholder="Enter full name"
                           className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                         />
                       </div>
@@ -615,7 +534,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <Compass className="w-5 h-5 text-amber-400 shrink-0" />
               <span className="text-sm font-bold text-white truncate">
-                Gouse AI · Separate Zero-Broker Portal
+                Alvi Group · Separate Zero-Broker Portal
               </span>
             </div>
             {user && (
@@ -648,8 +567,8 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             {isOwnerSignedIn || (!user && gouseDirectBypass) ? (
               <span className="text-slate-200">
-                <strong className="text-emerald-400">Gouse AI Owner Access</strong> — Unlocked directly{' '}
-                <strong>without Zero-Broker login</strong> (sgouse14@gmail.com)
+                <strong className="text-emerald-400">Alvi Group Owner Access</strong> — Unlocked directly{' '}
+                <strong>without Zero-Broker login</strong>
               </span>
             ) : (
               <span className="text-slate-200">
@@ -703,7 +622,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
               {sectionLabel} — <span className="text-amber-400">Opening in 2028</span>
             </h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Gouse AI&apos;s Zero-Broker Property platform (PG &amp; Co-Living, Owner-Direct Rental Houses, Verified Villas, Land &amp; Plots, and Digital e-Stamp Agreements) is scheduled to launch in{' '}
+              Alvi Group&apos;s Zero-Broker Property platform (PG &amp; Co-Living, Owner-Direct Rental Houses, Verified Villas, Land &amp; Plots, and Digital e-Stamp Agreements) is scheduled to launch in{' '}
               <strong className="text-white">2028</strong>. Public bookings and listings remain closed until 2028.
             </p>
           </div>
@@ -793,7 +712,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
               <span className="text-[11px] font-mono text-amber-400">2028</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Commute-aware matching across Bangalore tech corridors paired directly with Gouse AI turnkey fit-out intelligence.
+              Commute-aware matching across Bangalore tech corridors paired directly with Alvi Group turnkey fit-out intelligence.
             </p>
           </div>
         </div>
@@ -861,7 +780,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Realstate Media launches 1 Jan 2027 · Architecture &amp; Zero-Broker launch 2028</span>
+              <span>Realstate Media: 1 Jan 2027 · Architecture &amp; Zero-Broker: 2028 · Marketplace: Jan 2029 · Utilities: 2029</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-amber-400" />

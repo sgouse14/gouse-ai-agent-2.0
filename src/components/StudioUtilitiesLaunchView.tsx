@@ -12,7 +12,6 @@ import {
   Cpu,
   Workflow,
   Unlock,
-  LogIn,
   ShieldCheck,
 } from 'lucide-react';
 import { Project } from '../types';
@@ -20,7 +19,7 @@ import { Project } from '../types';
 interface StudioUtilitiesLaunchViewProps {
   activeProject: Project;
   isOwnerUser: boolean;
-  isSignedIn: boolean;
+  isSignedIn?: boolean;
   selectedUtilityName?: string;
   onEnterPreLaunchUtilities?: () => void;
   onOpenSignIn?: () => void;
@@ -40,10 +39,8 @@ interface Utilities2029WaitlistEntry {
 export const StudioUtilitiesLaunchView: React.FC<StudioUtilitiesLaunchViewProps> = ({
   activeProject,
   isOwnerUser,
-  isSignedIn,
   selectedUtilityName = 'Studio Utilities Suite',
   onEnterPreLaunchUtilities,
-  onOpenSignIn,
   onClose,
 }) => {
   const [entries, setEntries] = useState<Utilities2029WaitlistEntry[]>(() => {
@@ -113,8 +110,9 @@ export const StudioUtilitiesLaunchView: React.FC<StudioUtilitiesLaunchViewProps>
             Advanced Studio Utilities (Site Feasibility &amp; Yield, RFIs &amp; Change Orders, Engineering &amp; Carbon Calculators, AI Render &amp; Site Translator, Smart Building SKA IoT, Natural Voice Chat, CAD Workflow Engine, and Site Camera Audit) for{' '}
             <span className="text-white font-medium">{activeProject.name}</span> are on{' '}
             <strong className="text-white">Scheduled Launch 2029</strong>. Realstate Media launches{' '}
-            <strong className="text-emerald-400">1 Jan 2027</strong>, and Architecture &amp; Zero-Broker launch in{' '}
-            <strong className="text-amber-300">2028</strong>.
+            <strong className="text-emerald-400">1 Jan 2027</strong>, Architecture &amp; Zero-Broker launch in{' '}
+            <strong className="text-amber-300">2028</strong>, and Marketplace launches{' '}
+            <strong className="text-amber-300">Jan 2029</strong>.
           </p>
         </div>
 
@@ -148,40 +146,31 @@ export const StudioUtilitiesLaunchView: React.FC<StudioUtilitiesLaunchViewProps>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          {isOwnerUser && onEnterPreLaunchUtilities ? (
-            <button
-              id="btn-studio-utilities-owner-prelaunch"
-              type="button"
-              onClick={onEnterPreLaunchUtilities}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors whitespace-nowrap"
-            >
-              <Unlock className="w-3.5 h-3.5" />
-              <span>Owner Pre-Launch Utilities (Prepare for 2029)</span>
-            </button>
-          ) : (
-            onOpenSignIn && (
+        {((isOwnerUser && onEnterPreLaunchUtilities) || onClose) && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {isOwnerUser && onEnterPreLaunchUtilities && (
+              <button
+                id="btn-studio-utilities-owner-prelaunch"
+                type="button"
+                onClick={onEnterPreLaunchUtilities}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors whitespace-nowrap"
+              >
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Owner Pre-Launch Utilities (Prepare for 2029)</span>
+              </button>
+            )}
+
+            {onClose && (
               <button
                 type="button"
-                onClick={onOpenSignIn}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+                onClick={onClose}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors whitespace-nowrap"
               >
-                <LogIn className="w-3.5 h-3.5 text-amber-400" />
-                <span>{isSignedIn ? 'Switch Account (Owner Pre-Launch)' : 'Owner Sign In (Gouse AI)'}</span>
+                <span>Close</span>
               </button>
-            )
-          )}
-
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors whitespace-nowrap"
-            >
-              <span>Close</span>
-            </button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Studio Utilities 2029 Roadmap Grid */}
@@ -333,7 +322,7 @@ export const StudioUtilitiesLaunchView: React.FC<StudioUtilitiesLaunchViewProps>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>Architecture &amp; Zero-Broker: 2028 · Studio Utilities: 2029</span>
+            <span>Architecture &amp; Zero-Broker: 2028 · Marketplace: Jan 2029 · Studio Utilities: 2029</span>
           </span>
         </div>
       </div>

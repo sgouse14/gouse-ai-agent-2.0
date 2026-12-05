@@ -533,8 +533,8 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
               notes:
                 act.payload.notes ||
                 (isAutomatic
-                  ? 'Auto-added by Gouse AI Autonomous Super Agent'
-                  : 'Committed by Gouse AI Super Agent'),
+                  ? 'Auto-added by Alvi Group Autonomous Super Agent'
+                  : 'Committed by Alvi Group Super Agent'),
               stage: act.payload.stage || 'Superstructure',
               status: 'approved',
             });
@@ -608,7 +608,7 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
             {
               id: `log-super-${Date.now()}`,
               projectId: updatedProject.id,
-              actor: isAutomatic ? 'Gouse AI Super Agent (Auto-Pilot)' : 'Gouse AI Super Agent',
+              actor: isAutomatic ? 'Alvi Group Super Agent (Auto-Pilot)' : 'Alvi Group Super Agent',
               action: isAutomatic ? 'Autonomous Execution Batch' : 'Applied Multi-Agent Execution Batch',
               details: appliedTitles.join('; '),
               timestamp: new Date().toISOString(),
@@ -965,7 +965,7 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-              Ask Gouse AI — One Command, Complete Studio Execution
+              Ask Alvi Group — One Command, Complete Studio Execution
             </h2>
           </div>
 
@@ -1058,7 +1058,7 @@ export const SuperAgentCommandCenter: React.FC<SuperAgentCommandCenterProps> = (
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 fill-slate-950" />
-                  <span>Ask Gouse AI</span>
+                  <span>Ask Alvi Group</span>
                 </>
               )}
             </button>

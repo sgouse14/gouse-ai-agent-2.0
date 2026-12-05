@@ -337,7 +337,7 @@ export const SmartHomeSkaAgent: React.FC<SmartHomeSkaAgentProps> = ({
               </h2>
             </div>
             <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              Supervisory Kontrol &amp; Automation (SKA) architecture designed by <strong>Ar. S. Gouse</strong> (+91 8073947241). Real-time Matter, KNX, DALI-2, Daikin VRV, and Solar Grid Energy orchestration.
+              Supervisory Kontrol &amp; Automation (SKA) architecture designed by <strong>Alvi Group</strong> (+91 8073947241). Real-time Matter, KNX, DALI-2, Daikin VRV, and Solar Grid Energy orchestration.
             </p>
           </div>
         </div>
@@ -765,7 +765,7 @@ export const SmartHomeSkaAgent: React.FC<SmartHomeSkaAgentProps> = ({
           </div>
           <div>
             <h4 className="text-xs font-bold text-white">
-              Turnkey Smart Automation by Ar. S. Gouse
+              Turnkey Smart Automation by Alvi Group
             </h4>
             <p className="text-[11px] text-slate-400">
               Concealed conduit maps, Schneider KNX panels, Legrand Arteor smart modules, and Lutron lighting integrated before civil plastering.
@@ -782,7 +782,7 @@ export const SmartHomeSkaAgent: React.FC<SmartHomeSkaAgentProps> = ({
             <span>+91 8073947241</span>
           </a>
           <a
-            href="https://wa.me/918073947241?text=Hi%20Ar.%20S.%20Gouse,%20I%20would%20like%20to%20consult%20regarding%20the%20Smart%20Home%20SKA%20Agent%20and%20turnkey%20home%20automation%20for%20my%20residence."
+            href="https://wa.me/918073947241?text=Hi%20Alvi%20Group,%20I%20would%20like%20to%20consult%20regarding%20the%20Smart%20Home%20SKA%20Agent%20and%20turnkey%20home%20automation%20for%20my%20residence."
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-sm"

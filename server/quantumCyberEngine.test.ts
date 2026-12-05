@@ -10,7 +10,7 @@ import { createGousiyaFullProtectionEngine } from './gousiyaFullProtectionEngine
 test('Dual-Cyber Quantum Engine executes both Saqlain and Gouse tracks concurrently with SHA3-512 + BLAKE2b512 seals', async () => {
   const report = await runDualCyberQuantumSweep({ probePreset: 'none', runStressBenchmark: false });
 
-  assert.equal(report.engineName, 'Gouse AI & Saqlain Super-Fast Dual Quantum Engine');
+  assert.equal(report.engineName, 'Alvi Group & Saqlain Super-Fast Dual Quantum Engine');
   assert.equal(report.quantumSafeAlgorithm, 'SHA3-512 + BLAKE2b512 Hybrid Continuity Matrix');
   assert.ok(report.totalDurationMs >= 0);
   assert.equal(report.unifiedQuantumSealHash.length, 128);

@@ -80,7 +80,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
       builtUpArea: '3,850 Sq.Ft (G+3 Floors)',
       rating: 5,
       testimonial:
-        'Ar. S. Gouse delivered our biophilic duplex residence with zero contractor cost variance. The dynamic CPWD-indexed BOQ locked all steel and concrete rates beforehand. Handover was executed 12 days ahead of schedule!',
+        'Alvi Group delivered our biophilic duplex residence with zero contractor cost variance. The dynamic CPWD-indexed BOQ locked all steel and concrete rates beforehand. Handover was executed 12 days ahead of schedule!',
       clientAvatarUrl: AVATARS.principal,
       handoverPhotos: [
         {
@@ -114,7 +114,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
       builtUpArea: '4,200 Sq.Ft with Private Pool',
       rating: 5,
       testimonial:
-        'Residing in Singapore, managing home construction remotely in India was daunting until we partnered with Ar. S. Gouse. The daily 360° AI site camera scans and automated rebar inspection ensured 100% transparency.',
+        'Residing in Singapore, managing home construction remotely in India was daunting until we partnered with Alvi Group. The daily 360° AI site camera scans and automated rebar inspection ensured 100% transparency.',
       clientAvatarUrl: AVATARS.seniorArchitect,
       handoverPhotos: [
         {
@@ -143,7 +143,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
       builtUpArea: '32 Beds Co-Living + 2 Rental Floors',
       rating: 5,
       testimonial:
-        'Turnkey architectural design, structural M25 casting, and Gouse AI Agent Broker leasing filled our 32-bed facility in just 11 days. Complete end-to-end execution without third-party broker cuts.',
+        'Turnkey architectural design, structural M25 casting, and Alvi Group Agent Broker leasing filled our 32-bed facility in just 11 days. Complete end-to-end execution without third-party broker cuts.',
       clientAvatarUrl: AVATARS.structuralEngineer,
       handoverPhotos: [
         {
@@ -172,7 +172,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
       builtUpArea: '2,900 Sq.Ft Independent Floor',
       rating: 5,
       testimonial:
-        'Ar. S. Gouse’s automated BIM clash detection caught a critical 100mm MEP duct collision before slab casting began. The final finished residence is peaceful, energy-efficient, and acoustically dampened.',
+        'Alvi Group’s automated BIM clash detection caught a critical 100mm MEP duct collision before slab casting began. The final finished residence is peaceful, energy-efficient, and acoustically dampened.',
       clientAvatarUrl: AVATARS.qsDirector,
       handoverPhotos: [
         {
@@ -183,7 +183,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
         {
           title: 'Completed Boutique Residence Elevation',
           url: villaExteriorImg,
-          caption: 'Final handover inspection with lead architect Ar. S. Gouse.',
+          caption: 'Final handover inspection with lead architect Alvi Group.',
         },
       ],
       verifiedBadge: 'Verified Client • IS 456 Structural Audit',
@@ -239,13 +239,13 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
       category: 'Luxury Villa',
       builtUpArea: 'Turnkey Client Project',
       rating: 5,
-      testimonial: postCaption || 'Delighted with the architectural craftsmanship and turnkey execution by Ar. S. Gouse Studio.',
+      testimonial: postCaption || 'Delighted with the architectural craftsmanship and turnkey execution by Alvi Group Studio.',
       clientAvatarUrl: AVATARS.seniorArchitect,
       handoverPhotos: [
         {
           title: postPhotoTitle || 'Delivered Client Space',
           url: postSelectedPresetImage,
-          caption: postCaption || 'Client photo shared directly to Gouse AI Social & Media Hub.',
+          caption: postCaption || 'Client photo shared directly to Alvi Group Social & Media Hub.',
         },
       ],
       verifiedBadge: 'Client Post • Verified Submission',
@@ -291,7 +291,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
           </h2>
 
           <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-            Browse authentic handover ceremony photographs, completed living room interiors, and delivered turnkey villas designed and constructed by Ar. S. Gouse Studio across Bangalore. Clients can also post their own space photos directly to the gallery.
+            Browse authentic handover ceremony photographs, completed living room interiors, and delivered turnkey villas designed and constructed by Alvi Group Studio across Bangalore. Clients can also post their own space photos directly to the gallery.
           </p>
         </div>
 
@@ -441,7 +441,7 @@ export const ClientPastProjectsShowcase: React.FC<ClientPastProjectsShowcaseProp
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Your Testimonial / Story with Ar. S. Gouse Studio
+                Your Testimonial / Story with Alvi Group Studio
               </label>
               <textarea
                 rows={2}

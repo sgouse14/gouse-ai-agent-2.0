@@ -67,7 +67,7 @@ export function exportFloorWiseReportToPDF({
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(245, 158, 11); // amber-500
-  doc.text('GOUSE AI  •  ARCHITECTURE, ENGINEERING & CONSTRUCTION INTELLIGENCE', margin, 7);
+  doc.text('ALVI GROUP  •  ARCHITECTURE, ENGINEERING & CONSTRUCTION INTELLIGENCE', margin, 7);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
@@ -317,8 +317,8 @@ export function exportFloorWiseReportToPDF({
 
   const sigColWidth = (pageWidth - margin * 2) / 4;
   const sigTitles = [
-    { role: 'Lead Quantity Surveyor', org: 'Gouse AI Agent Q.S. Division' },
-    { role: 'Principal Architect', org: 'Ar. S. Gouse & Partners' },
+    { role: 'Lead Quantity Surveyor', org: 'Alvi Group Agent Q.S. Division' },
+    { role: 'Principal Architect', org: 'Alvi Group & Partners' },
     { role: 'Structural Consultant', org: 'IS 456 Structural Audit' },
     { role: 'Client / Employer', org: 'Acceptance & Sign-off' },
   ];

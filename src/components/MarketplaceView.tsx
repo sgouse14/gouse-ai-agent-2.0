@@ -91,7 +91,7 @@ interface PendingContactGate {
 }
 
 const GOUSE_AI_GUIDANCE = {
-  name: 'Gouse AI',
+  name: 'Alvi Group',
   role: 'Principal Architectural & Procurement Guidance Desk',
   phone: '+91 8073947241',
   whatsappDigits: '918073947241',
@@ -265,7 +265,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [manualQuoteDelivery, setManualQuoteDelivery] = useState<string>('');
   const [manualQuoteNotes, setManualQuoteNotes] = useState<string>('');
 
-  // Send Single RFQ / Message Interface & Gouse AI Verification Gate State
+  // Send Single RFQ / Message Interface & Alvi Group Verification Gate State
   const [confirmedContactProfIds, setConfirmedContactProfIds] = useState<string[]>([]);
   const [pendingContactGate, setPendingContactGate] = useState<PendingContactGate | null>(null);
   const [gateGouseConnected, setGateGouseConnected] = useState<boolean>(false);
@@ -274,7 +274,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [enquiryProjectTitle, setEnquiryProjectTitle] = useState('');
   const [enquiryMessage, setEnquiryMessage] = useState('');
   const [enquiryBudget, setEnquiryBudget] = useState('');
-  const [enquiryClientName, setEnquiryClientName] = useState(user?.name || 'Ar. S. Gouse');
+  const [enquiryClientName, setEnquiryClientName] = useState(user?.name || 'Alvi Group');
   const [enquiryClientEmail, setEnquiryClientEmail] = useState(user?.email || 'sgouse14@gmail.com');
   const [enquiryClientPhone, setEnquiryClientPhone] = useState(user?.phone || '+91 8073947241');
   const [enquirySentSuccess, setEnquirySentSuccess] = useState(false);
@@ -290,8 +290,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   // Practice Management Form State
   const [profileType, setProfileType] = useState<ProfessionalType>('architect');
-  const [profileName, setProfileName] = useState('Ar. S. Gouse');
-  const [profileCompany, setProfileCompany] = useState('Gouse AI Architecture & Construction');
+  const [profileName, setProfileName] = useState('Alvi Group');
+  const [profileCompany, setProfileCompany] = useState('Alvi Group Architecture & Construction');
   const [profileLocation, setProfileLocation] = useState('Bangalore, Karnataka');
   const [profileAddress, setProfileAddress] = useState(
     'Sector 2, 27th Main Rd, HSR Layout, Bangalore, Karnataka 560102'
@@ -759,7 +759,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     if (gate.mode === 'broadcast') {
       setIsCompareModalOpen(false);
       openBroadcastRfqModalDirect();
-      showToast('Gouse AI guidance confirmed. Original partner details unlocked for broadcast.');
+      showToast('Alvi Group guidance confirmed. Original partner details unlocked for broadcast.');
       return;
     }
 
@@ -770,7 +770,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       setIsCompareModalOpen(false);
       openSingleRfqModal(gate.prof, gate.channel, gate.customScope);
       showToast(
-        `Gouse AI guidance confirmed. ${gate.prof.company || gate.prof.name}'s original details are accessible in the message interface.`
+        `Alvi Group guidance confirmed. ${gate.prof.company || gate.prof.name}'s original details are accessible in the message interface.`
       );
     }
   };
@@ -1125,8 +1125,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const handleStartNewPractice = () => {
     setEditingProfileId(null);
     setProfileType('architect');
-    setProfileName('Ar. S. Gouse');
-    setProfileCompany('Gouse Architectural Intelligence Studio');
+    setProfileName('Alvi Group');
+    setProfileCompany('Alvi Group Architectural Intelligence Studio');
     setProfileLocation(projectCity || 'Bangalore, Karnataka');
     setProfileAddress('Koramangala 4th Block, Bangalore, Karnataka 560034');
     setProfilePhone('+91 98450 12345');
@@ -3549,7 +3549,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold text-emerald-400 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Original Partner Contact Info (Gouse AI Guidance Confirmed)</span>
+                      <span>Original Partner Contact Info (Alvi Group Guidance Confirmed)</span>
                     </span>
                     <span className="text-[11px] text-slate-400">
                       {selectedCompareVendors.length} partners
@@ -3706,7 +3706,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <span>Professional&apos;s Original Information</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-300 font-medium">
-                  Gouse AI Guidance Confirmed
+                  Alvi Group Guidance Confirmed
                 </span>
               </div>
 
@@ -4412,7 +4412,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* GOUSE AI GUIDANCE VERIFICATION GATE MODAL                             */}
+      {/* ALVI GROUP GUIDANCE VERIFICATION GATE MODAL                             */}
       {/* ===================================================================== */}
       {pendingContactGate && (
         <div
@@ -4427,10 +4427,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 </div>
                 <div>
                   <div className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">
-                    Gouse AI Verification Gate
+                    Alvi Group Verification Gate
                   </div>
                   <h3 className="text-base font-bold text-white mt-0.5">
-                    Connect with &apos;Gouse AI&apos; for Guidance First
+                    Connect with &apos;Alvi Group&apos; for Guidance First
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {pendingContactGate.mode === 'broadcast'
@@ -4466,13 +4466,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
               <p className="text-slate-200 leading-relaxed">
-                Connect with <strong className="text-amber-300">Gouse AI</strong> first for project guidance — validating BOQ scope alignment, regional market rates, payment milestones, and quality benchmarks before engaging external partners.
+                Connect with <strong className="text-amber-300">Alvi Group</strong> first for project guidance — validating BOQ scope alignment, regional market rates, payment milestones, and quality benchmarks before engaging external partners.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <a
                   href={`https://wa.me/${GOUSE_AI_GUIDANCE.whatsappDigits}?text=${encodeURIComponent(
-                    `Hello Gouse AI, I need guidance before contacting ${
+                    `Hello Alvi Group, I need guidance before contacting ${
                       pendingContactGate.mode === 'broadcast'
                         ? `${pendingContactGate.vendors?.length || 0} marketplace partners`
                         : `${pendingContactGate.prof?.company || pendingContactGate.prof?.name}`
@@ -4484,7 +4484,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
-                  <span>WhatsApp Gouse AI</span>
+                  <span>WhatsApp Alvi Group</span>
                 </a>
 
                 <a
@@ -4498,7 +4498,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
                 <a
                   href={`mailto:${GOUSE_AI_GUIDANCE.email}?subject=${encodeURIComponent(
-                    `Gouse AI Guidance Request — ${
+                    `Alvi Group Guidance Request — ${
                       pendingContactGate.prof?.company ||
                       pendingContactGate.prof?.name ||
                       'Marketplace Partner'
@@ -4508,7 +4508,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Email Gouse AI</span>
+                  <span>Email Alvi Group</span>
                 </a>
 
                 {onNavigateToGouseAI && (
@@ -4522,7 +4522,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-medium transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Ask Gouse AI Agent</span>
+                    <span>Ask Alvi Group Agent</span>
                   </button>
                 )}
               </div>
@@ -4531,7 +4531,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <div className="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
-                    Gouse AI connection initiated. Click confirm below to proceed to the message interface.
+                    Alvi Group connection initiated. Click confirm below to proceed to the message interface.
                   </span>
                 </div>
               )}

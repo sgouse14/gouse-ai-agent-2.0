@@ -127,7 +127,7 @@ const INITIAL_LISTINGS: CompletePropertyListing[] = [
     genderCategory: 'Coliving (Unisex)',
     locationAddress: 'Sector 2, 27th Main Rd, HSR Layout, Bangalore 560102',
     zone: 'South Bangalore / ORR Corridor',
-    contactPerson: 'Ar. S. Gouse / Estate Manager',
+    contactPerson: 'Alvi Group / Estate Manager',
     contactPhone: '+91 8073947241',
     depositMonths: 2,
     noticePeriodDays: 30,
@@ -263,7 +263,7 @@ const INITIAL_LISTINGS: CompletePropertyListing[] = [
     genderCategory: 'Ladies PG',
     locationAddress: '100ft Road, Near 12th Main, Indiranagar, Bangalore 560038',
     zone: 'East Bangalore / Indiranagar Metro Corridor',
-    contactPerson: 'Ar. S. Gouse / Resident Warden',
+    contactPerson: 'Alvi Group / Resident Warden',
     contactPhone: '+91 8073947241',
     depositMonths: 2,
     noticePeriodDays: 30,
@@ -360,7 +360,7 @@ const INITIAL_LISTINGS: CompletePropertyListing[] = [
     genderCategory: 'Gents PG',
     locationAddress: 'Near RMZ Ecospace, Outer Ring Road, Bellandur, Bangalore 560103',
     zone: 'Outer Ring Road / Bellandur Tech Park',
-    contactPerson: 'Ar. S. Gouse / Facility Lead',
+    contactPerson: 'Alvi Group / Facility Lead',
     contactPhone: '+91 8073947241',
     depositMonths: 1,
     noticePeriodDays: 30,
@@ -454,7 +454,7 @@ const INITIAL_LISTINGS: CompletePropertyListing[] = [
     genderCategory: 'Family & Working Professionals',
     locationAddress: 'Green Glen Layout, Bellandur, Bangalore 560103',
     zone: 'Outer Ring Road / Bellandur Tech Corridor',
-    contactPerson: 'Ar. S. Gouse / Property Manager',
+    contactPerson: 'Alvi Group / Property Manager',
     contactPhone: '+91 8073947241',
     depositMonths: 3,
     noticePeriodDays: 30,
@@ -586,7 +586,7 @@ const INITIAL_LISTINGS: CompletePropertyListing[] = [
     genderCategory: 'Family & Working Professionals',
     locationAddress: 'Phase 1, Near Infosys Gate 4, Electronic City, Bangalore 560100',
     zone: 'South Bangalore / Electronic City Hub',
-    contactPerson: 'Ar. S. Gouse / Owner Representative',
+    contactPerson: 'Alvi Group / Owner Representative',
     contactPhone: '+91 8073947241',
     depositMonths: 3,
     noticePeriodDays: 30,
@@ -679,7 +679,7 @@ const INITIAL_LISTINGS: CompletePropertyListing[] = [
     genderCategory: 'Family & Working Professionals',
     locationAddress: 'Defence Colony, 6th Main, Indiranagar, Bangalore 560038',
     zone: 'Central-East Bangalore',
-    contactPerson: 'Ar. S. Gouse / Principal Architect',
+    contactPerson: 'Alvi Group / Principal Architect',
     contactPhone: '+91 8073947241',
     depositMonths: 3,
     noticePeriodDays: 60,
@@ -911,7 +911,7 @@ export const PgHousePropertyListingSection: React.FC<PgHousePropertyListingSecti
         genderCategory: project.pgPropertyDetails.genderCategory || (isProjHouse ? 'Family & Working Professionals' : 'Coliving (Unisex)'),
         locationAddress: project.location || 'Sector 2, HSR Layout, Bangalore',
         zone: 'South Bangalore / ORR',
-        contactPerson: project.pgPropertyDetails.contactPerson || 'Ar. S. Gouse / Estate Manager',
+        contactPerson: project.pgPropertyDetails.contactPerson || 'Alvi Group / Estate Manager',
         contactPhone: project.pgPropertyDetails.contactPhone || '+91 8073947241',
         depositMonths: project.pgPropertyDetails.depositMonths || (isProjHouse ? 3 : 2),
         noticePeriodDays: project.pgPropertyDetails.noticePeriodDays || 30,
@@ -1007,7 +1007,7 @@ export const PgHousePropertyListingSection: React.FC<PgHousePropertyListingSecti
   const [listingAddress, setListingAddress] = useState('');
   const [listingZone, setListingZone] = useState('South Bangalore / HSR Layout');
   const [listingFloors, setListingFloors] = useState('G+3 Floors');
-  const [listingContactName, setListingContactName] = useState('Ar. S. Gouse / Estate Manager');
+  const [listingContactName, setListingContactName] = useState('Alvi Group / Estate Manager');
   const [listingContactPhone, setListingContactPhone] = useState('+91 8073947241');
   const [listingDepositMonths, setListingDepositMonths] = useState(2);
   const [listingNoticeDays, setListingNoticeDays] = useState(30);
@@ -1134,7 +1134,7 @@ export const PgHousePropertyListingSection: React.FC<PgHousePropertyListingSecti
       genderCategory: isHouseListing ? 'Family & Working Professionals' : listingGender,
       locationAddress: listingAddress.trim() || `${listingName}, Bangalore, Karnataka`,
       zone: listingZone,
-      contactPerson: listingContactName.trim() || 'Ar. S. Gouse / Estate Manager',
+      contactPerson: listingContactName.trim() || 'Alvi Group / Estate Manager',
       contactPhone: listingContactPhone.trim() || '+91 8073947241',
       depositMonths: isHouseListing ? 3 : Number(listingDepositMonths) || 2,
       noticePeriodDays: Number(listingNoticeDays) || 30,
@@ -3051,7 +3051,7 @@ export const PgHousePropertyListingSection: React.FC<PgHousePropertyListingSecti
                     type="text"
                     value={listingContactName}
                     onChange={(e) => setListingContactName(e.target.value)}
-                    placeholder="e.g. S. Gouse"
+                    placeholder="e.g. Alvi Group"
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-400"
                   />
                 </div>

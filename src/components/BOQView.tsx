@@ -504,7 +504,7 @@ export const BOQView: React.FC<BOQViewProps> = ({
   // Tender Enquiry modal
   const [isEnquiryModal, setIsEnquiryModal] = useState(false);
   const [enquirySuccess, setEnquirySuccess] = useState(false);
-  const [enquiryClientName, setEnquiryClientName] = useState('Ar. S. Gouse');
+  const [enquiryClientName, setEnquiryClientName] = useState('Alvi Group');
   const [enquiryClientEmail, setEnquiryClientEmail] = useState('sgouse14@gmail.com');
   const [enquiryClientPhone, setEnquiryClientPhone] = useState('+91 8073947241');
   const [enquiryTenderNotes, setEnquiryTenderNotes] = useState('');

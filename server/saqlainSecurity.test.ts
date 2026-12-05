@@ -25,7 +25,7 @@ test('security summary returns a bounded baseline posture report', () => {
 
 test('security summary ignores invalid target values and truncates oversized labels', () => {
   const invalid = buildSaqlainSecuritySummary(requestWith({ target: 42 }));
-  assert.equal(invalid.target, 'Gouse AI workspace');
+  assert.equal(invalid.target, 'Alvi Group workspace');
 
   const longTarget = 'x'.repeat(400);
   const bounded = buildSaqlainSecuritySummary(requestWith({ target: longTarget }));

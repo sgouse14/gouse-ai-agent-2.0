@@ -16,7 +16,6 @@ import {
   CheckCircle2,
   AlertCircle,
   KeyRound,
-  Users,
   Home,
   Crown,
   MapPin,
@@ -40,17 +39,13 @@ export interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
   const {
     user,
-    users,
-    hasPaidLicense,
     hasFullPlatformAccess,
     getTrialStatus,
-    canAccessProfile,
     isAuthModalOpen,
     setIsAuthModalOpen,
     authModalMode,
     setAuthModalMode,
     login,
-    quickSignIn,
     signup,
     logout,
     setIsProfileEditorOpen,
@@ -68,7 +63,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
   const [loginUseZeroBrokerPortal, setLoginUseZeroBrokerPortal] = useState(false);
   const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [profileGroupFilter, setProfileGroupFilter] = useState<'studio' | 'all' | 'zero_broker'>('studio');
 
   // Sign Up state
   const [signupName, setSignupName] = useState('');
@@ -115,21 +109,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
     tenant: { label: 'Tenant · Coming 2028', desc: 'Zero-Broker launches 2028' },
     broker_agent: { label: 'Zero-Broker · Coming 2028', desc: 'Zero-Broker launches 2028' },
   };
-
-  const studioProfiles = useMemo(
-    () => users.filter((u) => !ZERO_BROKER_ROLES.includes(u.role) && !isClientRole(u.role)),
-    [users]
-  );
-
-  const filteredProfiles = useMemo(() => {
-    if (profileGroupFilter === 'zero_broker') {
-      return users.filter((u) => ZERO_BROKER_ROLES.includes(u.role));
-    }
-    if (profileGroupFilter === 'studio') {
-      return studioProfiles;
-    }
-    return users;
-  }, [users, studioProfiles, profileGroupFilter]);
 
   const passwordStrength = useMemo(() => {
     const pw = signupPassword;
@@ -244,20 +223,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
     }
   };
 
-  const handleQuickLogin = (userId: string) => {
-    setLoginError(null);
-    setLoginRequiresUpgrade(false);
-    setLoginUseClientPortal(false);
-    setLoginUseZeroBrokerPortal(false);
-    const res = quickSignIn(userId);
-    if (!res.success) {
-      setLoginError(res.error || 'Unable to sign in with this profile.');
-      setLoginRequiresUpgrade(Boolean(res.requiresUpgrade));
-      setLoginUseClientPortal(Boolean(res.useClientPortal));
-      setLoginUseZeroBrokerPortal(Boolean(res.useZeroBrokerPortal));
-    }
-  };
-
   const handleForgotPasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotEmail.trim() || !forgotEmail.includes('@')) {
@@ -299,10 +264,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
             </div>
             <div>
               <h2 id="auth-modal-title" className="text-base sm:text-lg font-bold text-white tracking-tight">
-                Gouse AI Studio Login
+                Alvi Group Studio Login
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                <strong className="text-emerald-400">Gouse AI</strong> is Free Lifelong (Full Platform). Other studio roles get a <strong>3-Month Free Trial</strong> (Full Platform excluded · ₹1,500/yr).
+                <strong className="text-emerald-400">Alvi Group</strong> is Free Lifelong (Full Platform). Other studio roles get a <strong>3-Month Free Trial</strong> (Full Platform excluded · ₹1,500/yr).
               </p>
               {onSelectUnauthView && (
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2 text-[11px]">
@@ -418,7 +383,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 truncate">
-                      {roleLabels[user.role]?.label || user.role} · {user.email}
+                      {roleLabels[user.role]?.label || user.role}
+                      {!isFreeProfile(user) ? ` · ${user.email}` : ''}
                     </div>
                   </div>
                 </div>
@@ -470,7 +436,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                 <span>Account Recovery</span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Enter your registered work or Zero-Broker email address to request access recovery, or sign in freely with Gouse AI.
+                Enter your registered work or Zero-Broker email address to request access recovery.
               </p>
 
               {forgotSentSuccess ? (
@@ -507,7 +473,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         required
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder="e.g. sgouse14@gmail.com"
+                        placeholder="name@domain.com"
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                       />
                     </div>
@@ -583,15 +549,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         <span>Unlock Full Platform Pro (₹1,500/yr)</span>
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleQuickLogin('user-gouse-01')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors whitespace-nowrap"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Sign in as Gouse AI (Lifetime Free)</span>
-                    </button>
                   </div>
                 </div>
               )}
@@ -611,7 +568,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         autoComplete="email"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="sgouse14@gmail.com"
+                        placeholder="name@domain.com"
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                       />
                     </div>
@@ -667,7 +624,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                     <span>Keep me signed in on this browser</span>
                   </label>
                   <span className="text-[11px] text-emerald-400 font-medium">
-                    Gouse AI: Free Lifelong · Others: 3-Mo Trial (Full Platform Paid)
+                    Alvi Group: Free Lifelong · Others: 3-Mo Trial (Full Platform Paid)
                   </span>
                 </div>
 
@@ -684,156 +641,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                   <span>{isSubmittingLogin ? 'Signing In...' : 'Sign In with Email'}</span>
                 </button>
               </form>
-
-              {/* STUDIO PROFILES & ACCESS TIERS */}
-              <div className="pt-4 border-t border-slate-800 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                    <Users className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Workspace Profiles</span>
-                  </div>
-
-                  <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setProfileGroupFilter('studio')}
-                      className={`px-2 py-1 rounded-md transition-colors whitespace-nowrap ${
-                        profileGroupFilter === 'studio'
-                          ? 'bg-amber-500/20 text-amber-300 font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      Studio ({studioProfiles.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setProfileGroupFilter('zero_broker')}
-                      className={`px-2 py-1 rounded-md transition-colors whitespace-nowrap ${
-                        profileGroupFilter === 'zero_broker'
-                          ? 'bg-slate-800 text-amber-300 font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      Zero-Broker (2028)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setProfileGroupFilter('all')}
-                      className={`px-2 py-1 rounded-md transition-colors whitespace-nowrap ${
-                        profileGroupFilter === 'all'
-                          ? 'bg-slate-800 text-white font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      All ({users.length})
-                    </button>
-                  </div>
-                </div>
-
-                {!hasPaidLicense && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
-                    <span>
-                      <strong>Gouse AI</strong> gets Lifetime Free (Full Platform). Other studio accounts get a <strong>3-Month Free Trial</strong> (Full Platform excluded · ₹1,500/yr).
-                    </span>
-                    <button
-                      type="button"
-                      onClick={openSubscriptionModal}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors whitespace-nowrap"
-                    >
-                      <Crown className="w-3 h-3" />
-                      <span>Unlock Full Platform (₹1,500/yr)</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1 scrollbar-thin">
-                  {filteredProfiles.map((p) => {
-                    const isSelected = user?.id === p.id;
-                    const free = isFreeProfile(p);
-                    const zeroBroker2028 = isZeroBrokerRole(p.role);
-                    const clientOnly = isClientRole(p.role);
-                    const unlocked = canAccessProfile(p);
-                    const trialInfo = getTrialStatus(p);
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          if (clientOnly && onSelectUnauthView) {
-                            setIsAuthModalOpen(false);
-                            onSelectUnauthView('client_page');
-                            return;
-                          }
-                          if (zeroBroker2028 && onSelectUnauthView) {
-                            setIsAuthModalOpen(false);
-                            onSelectUnauthView('broker');
-                            return;
-                          }
-                          handleQuickLogin(p.id);
-                        }}
-                        className={`text-left p-2.5 rounded-xl border transition-colors flex items-center gap-2.5 ${
-                          isSelected
-                            ? 'bg-amber-500/10 border-amber-500/40 text-amber-100'
-                            : free
-                            ? 'bg-emerald-950/35 border-emerald-500/45 hover:border-emerald-400 text-white'
-                            : zeroBroker2028
-                            ? 'bg-slate-950/40 border-slate-800 text-slate-500'
-                            : clientOnly
-                            ? 'bg-slate-950/60 border-amber-500/25 hover:border-amber-400 text-slate-200'
-                            : unlocked
-                            ? 'bg-slate-950/60 border-slate-700 hover:border-sky-400/50 text-slate-200 hover:text-white'
-                            : 'bg-slate-950/40 border-slate-800/80 hover:border-amber-500/40 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <img
-                          src={p.avatarUrl}
-                          alt={p.name}
-                          referrerPolicy="no-referrer"
-                          className={`w-8 h-8 rounded-lg object-cover border shrink-0 ${
-                            unlocked && !zeroBroker2028 ? 'border-slate-700' : 'border-slate-800 opacity-65'
-                          }`}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold truncate flex items-center justify-between gap-1.5">
-                            <span className="truncate">{p.name}</span>
-                            {isSelected ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                            ) : free ? (
-                              <span className="text-[10px] font-mono text-emerald-400 shrink-0">
-                                Lifetime Free
-                              </span>
-                            ) : zeroBroker2028 ? (
-                              <span className="text-[10px] font-mono text-amber-400 shrink-0">
-                                Soon · 2028
-                              </span>
-                            ) : clientOnly ? (
-                              <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                                Client Login →
-                              </span>
-                            ) : hasFullPlatformAccess(p) ? (
-                              <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                                Full Pro
-                              </span>
-                            ) : trialInfo.isActive ? (
-                              <span className="text-[10px] font-mono text-sky-400 shrink-0">
-                                3-Mo Trial
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-amber-400 shrink-0">
-                                <Lock className="w-3 h-3" />
-                                <span>Pro</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 truncate">
-                            {roleLabels[p.role]?.label || p.role}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
 
               {/* Switch to Sign Up */}
               <div className="pt-1 text-center text-xs text-slate-400">
@@ -878,7 +685,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
               <div className="p-3 rounded-xl bg-sky-950/30 border border-sky-500/30 flex items-center gap-2.5 text-xs text-sky-200">
                 <Home className="w-4 h-4 text-sky-400 shrink-0" />
                 <span>
-                  New Studio accounts start with a <strong>3-Month Free Trial</strong> (Projects &amp; Marketplace). Full Platform is NOT included in the 3-month trial (₹1,500/yr) — <strong>Free Lifelong for Gouse AI</strong>.
+                  New Studio accounts start with a <strong>3-Month Free Trial</strong> (Projects &amp; Marketplace). Full Platform is NOT included in the 3-month trial (₹1,500/yr) — <strong>Free Lifelong for Alvi Group</strong>.
                 </span>
               </div>
 
@@ -896,7 +703,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                         required
                         value={signupName}
                         onChange={(e) => setSignupName(e.target.value)}
-                        placeholder={isZeroBrokerRoleSelected ? 'e.g. Karthik Rao' : 'e.g. Ar. Gouse Mohiuddin'}
+                        placeholder={isZeroBrokerRoleSelected ? 'e.g. Karthik Rao' : 'e.g. Alvi Group Mohiuddin'}
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                       />
                     </div>
@@ -962,7 +769,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                             ? 'e.g. GreenGlen Residency HSR'
                             : signupRole === 'tenant'
                             ? 'e.g. HSR Layout / Bellandur'
-                            : 'e.g. Gouse Architecture'
+                            : 'e.g. Alvi Group'
                         }
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                       />
@@ -1105,7 +912,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSelectUnauthView }) => {
                     className="mt-0.5 rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0 focus:outline-none"
                   />
                   <span className="text-[11px] text-slate-400 leading-snug">
-                    I agree to the Gouse AI Professional Practice Standards and Zero-Brokerage Direct Housing Charter (0% middleman commission).
+                    I agree to the Alvi Group Professional Practice Standards and Zero-Brokerage Direct Housing Charter (0% middleman commission).
                   </span>
                 </label>
 

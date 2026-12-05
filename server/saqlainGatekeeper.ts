@@ -47,7 +47,7 @@ export function evaluateExternalAccess(request: ExternalAccessRequest, now = new
     return result(request, "BLOCK", "Missing API authorization credential.", timestamp);
   }
   if (request.requestedScope.some((scope) => PROTECTED_SCOPES.has(scope))) {
-    return result(request, "BLOCK", "External access to protected Gouse AI resources is not permitted.", timestamp);
+    return result(request, "BLOCK", "External access to protected Alvi Group resources is not permitted.", timestamp);
   }
   if (request.requestedScope.some((scope) => !ALLOWED_EXTERNAL_SCOPE.has(scope))) {
     return result(request, "HOLD", "Requested scope requires security verification.", timestamp);

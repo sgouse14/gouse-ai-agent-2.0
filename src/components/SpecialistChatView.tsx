@@ -158,7 +158,7 @@ export const INITIAL_ARCHITECTURAL_PROBLEMS: ArchitecturalProblem[] = [
         unit: 'cum',
         quantity: 4.2,
         rate: 6800,
-        notes: 'Resolved IS 456 cantilever deflection compliance via Gouse AI Specialist',
+        notes: 'Resolved IS 456 cantilever deflection compliance via Alvi Group Specialist',
         stage: 'Superstructure',
         status: 'approved',
       },
@@ -194,7 +194,7 @@ export const INITIAL_ARCHITECTURAL_PROBLEMS: ArchitecturalProblem[] = [
         unit: 'sq.m',
         quantity: 28,
         rate: 2200,
-        notes: 'ECBC / GRIHA bioclimatic thermal compliance engineered by Gouse AI Specialist',
+        notes: 'ECBC / GRIHA bioclimatic thermal compliance engineered by Alvi Group Specialist',
         stage: 'Finishes',
         status: 'approved',
       },
@@ -254,7 +254,7 @@ export const INITIAL_ARCHITECTURAL_PROBLEMS: ArchitecturalProblem[] = [
         unit: 'nos',
         quantity: 180,
         rate: 160,
-        notes: 'Rebar scrap optimization engineered by Gouse AI Specialist (saved 6.4% steel wastage)',
+        notes: 'Rebar scrap optimization engineered by Alvi Group Specialist (saved 6.4% steel wastage)',
         stage: 'Superstructure',
         status: 'approved',
       },
@@ -314,7 +314,7 @@ export const INITIAL_ARCHITECTURAL_PROBLEMS: ArchitecturalProblem[] = [
         unit: 'nos',
         quantity: 2,
         rate: 12000,
-        notes: 'Statutory CGWB & municipal rainwater harvesting compliance engineered by Gouse AI Specialist',
+        notes: 'Statutory CGWB & municipal rainwater harvesting compliance engineered by Alvi Group Specialist',
         stage: 'Substructure',
         status: 'approved',
       },
@@ -350,7 +350,7 @@ export const INITIAL_ARCHITECTURAL_PROBLEMS: ArchitecturalProblem[] = [
         unit: 'kg',
         quantity: 260,
         rate: 72,
-        notes: 'IS 13920 seismic ductile confinement engineered by Gouse AI Specialist',
+        notes: 'IS 13920 seismic ductile confinement engineered by Alvi Group Specialist',
         stage: 'Superstructure',
         status: 'approved',
       },
@@ -1314,7 +1314,7 @@ interface SpecialistConfig {
 const SPECIALISTS: SpecialistConfig[] = [
   {
     id: 'general',
-    title: 'Gouse AI',
+    title: 'Alvi Group',
     role: 'Principal Architectural Specialist',
     voiceName: 'Zephyr',
     icon: Building,
@@ -1402,14 +1402,14 @@ const VOICE_LANGUAGES: LanguageConfig[] = [
 ];
 
 const QUICK_PROMPTS = [
-  'Gouse AI Specialist give power operation himself: work transel, alert price, and do everything automatic like an agent.',
+  'Alvi Group Specialist give power operation himself: work transel, alert price, and do everything automatic like an agent.',
   '🚨 Trigger live wholesale material price alert watchdog (JSW Cement ₹375, Bharati Cement ₹370, Steel ₹67,800/MT).',
   '🌐 Work Transel: Translate project specifications, BOQ rates, and site work orders into Hindi, English, and Kannada.',
   'ADD JSW CEMENT: Add JSW Cement Concreel HD (Green PSC) to BOQ schedule',
   'Audit structural specifications for JSW Cement (Concreel HD) and Bharati Cement vs market benchmarks.',
-  'How do Google Gemini and OpenAI ChatGPT integrate in Gouse AI Specialist to audit our CAD drawings and structural steel?',
+  'How do Google Gemini and OpenAI ChatGPT integrate in Alvi Group Specialist to audit our CAD drawings and structural steel?',
   'Compare A-One Gold Fe550D TMT steel and Bharati Cement (Vicat Tech) vs market benchmarks.',
-  'Gouse AI, thoroughly analyze our imported CAD blueprint measurements, dimensions, and net area takeoff.',
+  'Alvi Group, thoroughly analyze our imported CAD blueprint measurements, dimensions, and net area takeoff.',
   'Audit room dimension ratios and circulation efficiency vs NBC 2016 Part 8.',
   'What is the formula to calculate reinforcement steel weight in RCC slabs?',
   'What are the NBC requirements for fire exit stairwell corridor widths?',
@@ -1424,19 +1424,19 @@ const AGENT_WORKFLOWS = [
     title: 'Autonomous Self-Operation',
     icon: '⚡',
     tag: 'Super-Agent L5',
-    prompt: 'Gouse AI Specialist give power operation himself: work transel, alert price, and do everything automatic like an agent.',
+    prompt: 'Alvi Group Specialist give power operation himself: work transel, alert price, and do everything automatic like an agent.',
   },
   {
     title: 'Live Price Alert Radar',
     icon: '🚨',
     tag: 'Market Watchdog',
-    prompt: 'Gouse AI Specialist, scan live commodity price alerts for JSW Cement, Bharati Cement, UltraTech, and A-One Gold steel, and formulate automated hedge actions.',
+    prompt: 'Alvi Group Specialist, scan live commodity price alerts for JSW Cement, Bharati Cement, UltraTech, and A-One Gold steel, and formulate automated hedge actions.',
   },
   {
     title: 'Work Transel Multilingual',
     icon: '🌐',
     tag: 'Hindi · English · Kannada',
-    prompt: 'Gouse AI Specialist, activate Work Transel engine: translate our project structural specifications, BOQ, and site notes into Hindi, English, and Kannada.',
+    prompt: 'Alvi Group Specialist, activate Work Transel engine: translate our project structural specifications, BOQ, and site notes into Hindi, English, and Kannada.',
   },
   {
     title: 'JSW Cement & Green PSC',
@@ -1448,7 +1448,7 @@ const AGENT_WORKFLOWS = [
     title: 'Dual AI: Gemini & ChatGPT',
     icon: '⚡',
     tag: 'Dual Brain Engine',
-    prompt: 'How do Google Gemini 4 Hydrogen and OpenAI ChatGPT (GPT-4o) integrate in Gouse AI Specialist to cross-validate structural calculations, code compliance, and CAD takeoffs?',
+    prompt: 'How do Google Gemini 4 Hydrogen and OpenAI ChatGPT (GPT-4o) integrate in Alvi Group Specialist to cross-validate structural calculations, code compliance, and CAD takeoffs?',
   },
   {
     title: 'A-One Gold & Bharati Cement',
@@ -1459,20 +1459,20 @@ const AGENT_WORKFLOWS = [
   {
     title: 'CAD Area Takeoff Audit',
     icon: '📐',
-    tag: 'Gouse AI Specialist',
-    prompt: 'Act as the Gouse AI Specialist Agent within the Interact Blueprint AutoCAD canvas. Your task is to thoroughly analyze any imported CAD blueprint by studying its precise measurements and dimensions to understand the entire area in detail.',
+    tag: 'Alvi Group Specialist',
+    prompt: 'Act as the Alvi Group Specialist Agent within the Interact Blueprint AutoCAD canvas. Your task is to thoroughly analyze any imported CAD blueprint by studying its precise measurements and dimensions to understand the entire area in detail.',
   },
   {
-    title: 'Gouse AI Agent Audit',
+    title: 'Alvi Group Agent Audit',
     icon: '🏛️',
     tag: 'Municipal Gatekeeper',
-    prompt: 'Run Gouse AI Agent statutory compliance audit: verify GBA 15% deviation regularization, small plot relaxed setbacks, and FAR limits.',
+    prompt: 'Run Alvi Group Agent statutory compliance audit: verify GBA 15% deviation regularization, small plot relaxed setbacks, and FAR limits.',
   },
   {
-    title: 'Gouse AI Agent Spec',
+    title: 'Alvi Group Agent Spec',
     icon: '⚡',
     tag: 'Spec 9.8/10',
-    prompt: 'Generate Gouse AI Agent Platform Specification: explain the 4-stage CAD extraction, municipal gatekeeper, BOQ mapping, and material takeoff.',
+    prompt: 'Generate Alvi Group Agent Platform Specification: explain the 4-stage CAD extraction, municipal gatekeeper, BOQ mapping, and material takeoff.',
   },
   {
     title: 'Audit Project BOQ',
@@ -1533,7 +1533,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
     type: 'success' | 'info';
   } | null>(null);
 
-  // Autonomous Self-Operating Power State (Gouse AI operates himself)
+  // Autonomous Self-Operating Power State (Alvi Group operates himself)
   const [autonomousPowerActive, setAutonomousPowerActive] = useState<boolean>(true);
   const [autoExecutedCount, setAutoExecutedCount] = useState<number>(0);
   const [isSelfOperatingCycleRunning, setIsSelfOperatingCycleRunning] = useState<boolean>(false);
@@ -1622,7 +1622,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
       setAgentAuditLogs((prev) => [
         {
           id: `log-auto-heartbeat-${Date.now()}`,
-          agentName: 'Gouse AI Autonomous Specialist (L5)',
+          agentName: 'Alvi Group Autonomous Specialist (L5)',
           action: `🤖 [Auto-Pilot Watchdog] Verified live market rates (JSW Cement ₹375, A-One Gold Steel ₹67,800/MT, Bharati Cement ₹370). IS 456 / NBC 2016 statutory guards in sync.`,
           timestamp: 'Just now',
           status: 'verified',
@@ -1909,7 +1909,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
       facing: 'East Facing Entrance',
       vastuInitialScore: 84,
       setbackStatus: 'Setback clearances verified',
-      description: `Imported AutoCAD drawing: ${file.name} (${(file.size / 1024).toFixed(1)} KB) synchronized with Gouse AI Specialist Engine.`,
+      description: `Imported AutoCAD drawing: ${file.name} (${(file.size / 1024).toFixed(1)} KB) synchronized with Alvi Group Specialist Engine.`,
       rooms: customRooms,
       dimensionTags: [
         { id: `dim-cw-${Date.now()}`, label: `WIDTH: ${plotW}'-0"`, metricLabel: `${(plotW * 0.3048).toFixed(2)}m`, x1: 50, y1: 22, x2: 750, y2: 22, textX: 400, textY: 17, orientation: 'horizontal', type: 'boundary' },
@@ -1992,7 +1992,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
           quantity: 12.5,
           rate: 4200,
           amount: 52500,
-          notes: 'Brahmasthan open core realigned via Gouse AI Vastu Shastra Engine',
+          notes: 'Brahmasthan open core realigned via Alvi Group Vastu Shastra Engine',
           stage: 'Finishes',
           status: 'approved',
         },
@@ -2021,7 +2021,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
           {
             id: `log-vastu-${Date.now()}`,
             projectId: activeProject.id,
-            actor: 'Gouse AI',
+            actor: 'Alvi Group',
             action: 'Vastu Shastra Blueprint Realignment',
             details: 'Cleared Brahmasthan column load, repositioned NE water sump, restored 3.0m North setback',
             timestamp: new Date().toISOString(),
@@ -2047,7 +2047,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
   }>>([
     {
       id: 'log-ag-1',
-      agentName: 'Gouse AI Master Specialist',
+      agentName: 'Alvi Group Master Specialist',
       action: 'Synchronized spatial model with project parameters',
       timestamp: 'Just now',
       status: 'verified',
@@ -2100,7 +2100,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
         quantity: prob.actionPayload.boqItem.quantity || 1,
         rate: prob.actionPayload.boqItem.rate || 0,
         amount: (prob.actionPayload.boqItem.quantity || 1) * (prob.actionPayload.boqItem.rate || 0),
-        notes: prob.actionPayload.boqItem.notes || `Engineered by Gouse AI Specialist (${prob.codeReference})`,
+        notes: prob.actionPayload.boqItem.notes || `Engineered by Alvi Group Specialist (${prob.codeReference})`,
         stage: prob.actionPayload.boqItem.stage || 'Superstructure',
         status: 'approved',
       };
@@ -2116,7 +2116,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
           {
             id: `log-prob-${Date.now()}`,
             projectId: activeProject.id,
-            actor: 'Gouse AI',
+            actor: 'Alvi Group',
             action: 'Architectural Resolution Applied',
             details: `Resolved ${prob.title} via autonomous engineering solver`,
             timestamp: new Date().toISOString(),
@@ -2132,7 +2132,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
       content: `✅ **Architectural Problem Resolved**: **${prob.title}**\n\n- **Standard Verified**: ${prob.codeReference}\n- **Engineered Resolution**: ${prob.proposedFix}\n- **Financial & Operational Impact**: ${prob.costImpact}\n- **Platform Synchronization**: Injected into active project blueprint & schedule.`,
       timestamp: new Date().toISOString(),
       specialist: 'general',
-      agentToolsUsed: ['Gouse AI Architecture Engine', 'IS Code Auditor', 'BOQ Synchronizer'],
+      agentToolsUsed: ['Alvi Group Architecture Engine', 'IS Code Auditor', 'BOQ Synchronizer'],
     };
     setMessages((prev) => [...prev, aiNotice]);
 
@@ -2165,7 +2165,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
           quantity: prob.actionPayload.boqItem.quantity || 1,
           rate: prob.actionPayload.boqItem.rate || 0,
           amount: (prob.actionPayload.boqItem.quantity || 1) * (prob.actionPayload.boqItem.rate || 0),
-          notes: prob.actionPayload.boqItem.notes || `Gouse AI Automated Solution`,
+          notes: prob.actionPayload.boqItem.notes || `Alvi Group Automated Solution`,
           stage: prob.actionPayload.boqItem.stage || 'Superstructure',
           status: 'approved',
         });
@@ -2185,7 +2185,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
           {
             id: `log-batch-${Date.now()}`,
             projectId: activeProject.id,
-            actor: 'Gouse AI',
+            actor: 'Alvi Group',
             action: 'Batch Architectural Problem Resolution',
             details: `Autonomous resolution of ${unresolved.length} architectural problems across bylaws, structural, bioclimatic, fire safety, and BOQ`,
             timestamp: new Date().toISOString(),
@@ -2195,7 +2195,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
     }
 
     setToastNotification({
-      message: `All ${unresolved.length} architectural problems engineered & resolved by Gouse AI! Synced with Platform BOQ.`,
+      message: `All ${unresolved.length} architectural problems engineered & resolved by Alvi Group! Synced with Platform BOQ.`,
       type: 'success',
     });
   };
@@ -2275,7 +2275,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
       setIsScanningAgents(false);
       const newLog = {
         id: `log-ag-${Date.now()}`,
-        agentName: 'Gouse AI Orchestrator',
+        agentName: 'Alvi Group Orchestrator',
         action: `Deep scan executed: 8 architectural nodes audited, ${unresolvedCount} active constraints monitored`,
         timestamp: 'Just now',
         status: 'verified' as const,
@@ -2293,7 +2293,7 @@ export const SpecialistChatView: React.FC<SpecialistChatViewProps> = ({
     {
       id: 'msg-init',
       role: 'assistant',
-      content: `Welcome to **Gouse AI**! I am your **Autonomous Principal Architectural Specialist**.
+      content: `Welcome to **Alvi Group**! I am your **Autonomous Principal Architectural Specialist**.
 Active Project: **${activeProject.name}** (${activeProject.projectType || 'Architecture'}, ${activeProject.location || 'Site'}).
 Built-up Footprint: **${(activeProject.builtUpAreaSqFt || 3500).toLocaleString()} sq.ft** | Live BOQ Items: **${boqItems?.length || 0} line items**.
 
@@ -2302,14 +2302,14 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
 - ⚡ **4-Stage Platform Engine**: CAD ingestion & net area extraction, gatekeeper compliance, BOQ population, and IS material consumption takeoffs (System Rating: 9.8/10)
 - 🧠 **Transparent Chain-of-Thought Reasoning**: Live architectural tools (IS 456 Structural Rules, NBC 2016 Code Engine, IS 1200 SMM Auditor, Market Pricing Benchmark)
 - 📋 **Concrete 1-Click Action Proposals**: Execute BOQ adjustments or launch the Nambike Nakshe 2.0 engine directly
-- 🎙️ **Trilingual Voice & Chat**: Talk naturally with all Gouse AI agents in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).`,
+- 🎙️ **Trilingual Voice & Chat**: Talk naturally with all Alvi Group agents in Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ).`,
       timestamp: new Date().toISOString(),
       specialist: 'general',
       language: 'en-IN',
       aiEngine: 'hybrid',
       modelName: 'Gemini 4 + ChatGPT Dual Ensemble',
       agentToolsUsed: ['Nambike Nakshe 2.0 Gatekeeper', 'IS 456 Structural Rules', 'BOQ Inspector'],
-      agentThought: `Synchronized with ${activeProject.name} active spatial data (${(activeProject.builtUpAreaSqFt || 3500).toLocaleString()} sq.ft). Ready to audit Nambike Nakshe 2.0 bylaws, structural framing, NBC statutory egress, and bill of quantities as Gouse AI.`,
+      agentThought: `Synchronized with ${activeProject.name} active spatial data (${(activeProject.builtUpAreaSqFt || 3500).toLocaleString()} sq.ft). Ready to audit Nambike Nakshe 2.0 bylaws, structural framing, NBC statutory egress, and bill of quantities as Alvi Group.`,
     },
   ]);
 
@@ -2334,7 +2334,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
         quantity: qty,
         rate: rate,
         amount: qty * rate,
-        notes: action.payload.notes || (isAutonomous ? '⚡ Auto-committed by Gouse AI Specialist' : 'Specialist AI Agent item proposal'),
+        notes: action.payload.notes || (isAutonomous ? '⚡ Auto-committed by Alvi Group Specialist' : 'Specialist AI Agent item proposal'),
         stage: 'Superstructure',
         status: 'approved',
       };
@@ -2347,7 +2347,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
 
       setToastNotification({
         message: isAutonomous
-          ? `⚡ [Gouse AI Self-Operated] "${newItem.name}" (${qty} ${newItem.unit} @ ${currency} ${rate.toLocaleString()}) committed to Project BOQ!`
+          ? `⚡ [Alvi Group Self-Operated] "${newItem.name}" (${qty} ${newItem.unit} @ ${currency} ${rate.toLocaleString()}) committed to Project BOQ!`
           : `Added "${newItem.name}" (${qty} ${newItem.unit} @ ${currency} ${rate.toLocaleString()}) to Project BOQ!`,
         type: 'success',
       });
@@ -2361,7 +2361,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
       setAutoExecutedCount((prev) => prev + 1);
       setToastNotification({
         message: isAutonomous
-          ? `⚡ [Gouse AI Self-Operated] Contingency reserve calibrated to ${action.payload.percent}%!`
+          ? `⚡ [Alvi Group Self-Operated] Contingency reserve calibrated to ${action.payload.percent}%!`
           : `Updated project contingency reserve to ${action.payload.percent}%!`,
         type: 'success',
       });
@@ -2370,7 +2370,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
         onOpenWorkflowEngine();
       }
       setToastNotification({
-        message: 'Opened Gouse AI Agent Engine (4-Stage Pipeline)',
+        message: 'Opened Alvi Group Agent Engine (4-Stage Pipeline)',
         type: 'info',
       });
     } else if (action.type === 'run_audit' || action.type === 'inspect_pricing') {
@@ -2384,8 +2384,8 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
       setAgentAuditLogs((prev) => [
         {
           id: `log-auto-${Date.now()}-${Math.random()}`,
-          agentName: 'Gouse AI Autonomous Specialist',
-          action: `⚡ [Self-Operating Power] Gouse AI autonomously executed "${action.title}" and committed to project schedule.`,
+          agentName: 'Alvi Group Autonomous Specialist',
+          action: `⚡ [Self-Operating Power] Alvi Group autonomously executed "${action.title}" and committed to project schedule.`,
           timestamp: 'Just now',
           status: 'verified',
           latencyMs: 12,
@@ -2487,7 +2487,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
     setAgentAuditLogs((prev) => [
       {
         id: `log-auto-cycle-${Date.now()}`,
-        agentName: 'Gouse AI Autonomous Specialist',
+        agentName: 'Alvi Group Autonomous Specialist',
         action: `⚡ [Level 5 Self-Operation Cycle] Independently committed ${cementBags} bags JSW Cement, ${steelMT} MT A-One Gold steel, and ${concreteM3} m³ M25 concrete. Contingency locked at 7.5%.`,
         timestamp: 'Just now',
         status: 'verified',
@@ -2500,7 +2500,7 @@ I operate as your **Autonomous Engineering & Municipal Specialist**:
     const autoReportMsg: ChatMessage = {
       id: autoMsgId,
       role: 'assistant',
-      content: `### ⚡ Gouse AI Autonomous Self-Operation Execution Report
+      content: `### ⚡ Alvi Group Autonomous Self-Operation Execution Report
 **Operational Protocol: Level 5 Full Power Autonomous Self-Operation**
 Project: **${activeProject.name}** (${activeProject.projectType || 'Architecture'}, ${area.toLocaleString()} sq.ft)
 
@@ -2517,7 +2517,7 @@ I have taken full operational power and independently resolved and committed all
       specialist: 'general',
       language: selectedLanguage,
       aiEngine: selectedEngine,
-      modelName: 'Gouse AI Autonomous Root Engine (L5)',
+      modelName: 'Alvi Group Autonomous Root Engine (L5)',
       agentThought: `Autonomous Self-Operation active. Evaluated ${area.toLocaleString()} sq.ft built-up area. Resolved primary materials: JSW Cement (${cementBags} bags), A-One Gold Steel (${steelMT} MT), M25 Concrete (${concreteM3} m³). Committed directly to project database.`,
       agentToolsUsed: ['Autonomous BOQ Committer', 'IS 455 JSW Slag Engine', 'IS 1786 Steel Radar', 'NBC 2016 Statutory Gate', 'Contingency Calibrator'],
       agentActions: newItems.map((it) => ({
@@ -2539,7 +2539,7 @@ I have taken full operational power and independently resolved and committed all
     }
 
     setToastNotification({
-      message: '⚡ Gouse AI Specialist successfully self-operated and committed all project items!',
+      message: '⚡ Alvi Group Specialist successfully self-operated and committed all project items!',
       type: 'success',
     });
 
@@ -2578,7 +2578,7 @@ I have taken full operational power and independently resolved and committed all
         },
       }));
       setToastNotification({
-        message: `🌐 Gouse AI translated message into ${VOICE_LANGUAGES.find((l) => l.code === lang)?.native || lang}!`,
+        message: `🌐 Alvi Group translated message into ${VOICE_LANGUAGES.find((l) => l.code === lang)?.native || lang}!`,
         type: 'success',
       });
     } catch (_err) {
@@ -2589,7 +2589,7 @@ I have taken full operational power and independently resolved and committed all
         [msgId]: {
           text: `${prefix}${textToTranslate}`,
           language: lang,
-          model: 'Gouse AI Multilingual Domain Translator',
+          model: 'Alvi Group Multilingual Domain Translator',
         },
       }));
     } finally {
@@ -2629,11 +2629,11 @@ I have taken full operational power and independently resolved and committed all
     const priceAlertMsg: ChatMessage = {
       id: alertMsgId,
       role: 'assistant',
-      content: `### 🚨 Gouse AI Autonomous Material Price Alert Bulletin
+      content: `### 🚨 Alvi Group Autonomous Material Price Alert Bulletin
 **Live Market Spot Rates & Wholesale Price Movement Radar**
 Project Built-up Area: **${area.toLocaleString()} sq.ft** | Regional Supply Hub: **${activeProject.location || 'Bangalore / South Hub'}**
 
-Gouse AI Specialist has audited live wholesale commodity indexes and issued the following real-time price volatility alerts:
+Alvi Group Specialist has audited live wholesale commodity indexes and issued the following real-time price volatility alerts:
 
 1. **🌱 JSW Cement (Concreel HD / Eco-Friendly Green PSC)**:
    - **Live Spot Rate**: **₹375 / 50kg bag** (Trend: 🔺 **+1.1% surge**)
@@ -2658,7 +2658,7 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
       specialist: 'quantity',
       language: selectedLanguage,
       aiEngine: selectedEngine,
-      modelName: 'Gouse AI Autonomous Price Radar Engine',
+      modelName: 'Alvi Group Autonomous Price Radar Engine',
       agentThought: `Scanned wholesale commodity indices. Detected +1.1% surge on JSW Cement and +1.4% on Bharati Cement. Identified ₹6,700/MT savings window on A-One Gold steel. Generated hedging actions for ${area.toLocaleString()} sq.ft project.`,
       agentToolsUsed: ['Material Price Radar', 'IS 455 JSW Slag Benchmark', 'A-One Gold Steel Radar', 'Wholesale Spot Auditor', 'Inflation Hedge Calculator'],
       agentActions: [
@@ -2730,7 +2730,7 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
       quantity: qty,
       rate: alert.currentPrice,
       amount: Math.round(qty * alert.currentPrice),
-      notes: `⚡ Auto-hedged by Gouse AI Specialist: Locked spot rate @ ${currency} ${alert.currentPrice.toLocaleString()}/${unit}`,
+      notes: `⚡ Auto-hedged by Alvi Group Specialist: Locked spot rate @ ${currency} ${alert.currentPrice.toLocaleString()}/${unit}`,
       stage: 'Superstructure',
       status: 'approved',
     };
@@ -2740,7 +2740,7 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
     }
     setAutoExecutedCount((prev) => prev + 1);
     setToastNotification({
-      message: `⚡ [Gouse AI Self-Operated] Hedged & locked ${alert.brand} (@ ${currency} ${alert.currentPrice.toLocaleString()}) into Project BOQ!`,
+      message: `⚡ [Alvi Group Self-Operated] Hedged & locked ${alert.brand} (@ ${currency} ${alert.currentPrice.toLocaleString()}) into Project BOQ!`,
       type: 'success',
     });
   };
@@ -3099,7 +3099,7 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
     if (isAutonomousPowerRequest) {
       setAutonomousPowerActive(true);
       setToastNotification({
-        message: '⚡ Gouse AI Specialist empowered with Full Autonomous Self-Operating Authority (Level 5)!',
+        message: '⚡ Alvi Group Specialist empowered with Full Autonomous Self-Operating Authority (Level 5)!',
         type: 'success',
       });
       if (qLower.includes('alert price') || qLower.includes('price alert')) {
@@ -3117,7 +3117,7 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
     if (isAgentWorkfaceRequest) {
       setStudioTab('office_workstation');
       setToastNotification({
-        message: 'Loaded Gouse AI Agent Office Workstation!',
+        message: 'Loaded Alvi Group Agent Office Workstation!',
         type: 'success',
       });
     }
@@ -3210,14 +3210,14 @@ ${autonomousPowerActive ? '*Autonomous Agent Status: All price hedge actions are
       let fallbackTools = ['BOQ Completeness Auditor', 'IS 456 Structural Rules', 'NBC 2016 Code Engine', 'JSW Cement Green Radar', 'A-One Gold Steel Radar', 'Bharati Cement Benchmark'];
 
       if (isAutonomousPowerRequest) {
-        fallbackThought = `Empowered Gouse AI Specialist with Level 5 Full Autonomous Self-Operating Power. Agent authorized to self-operate: auditing structural specs, monitoring live commodity price alerts (JSW Cement @ ₹375, A-One Gold Steel @ ₹67,800), managing work translation ('transel'), and auto-committing BOQ items without waiting for manual clicks.`;
-        fallbackTools = ['Gouse AI Autonomous Root Engine', 'Autonomous BOQ Dispatcher', 'IS 455 JSW Slag Engine', 'Autonomous Price Radar Watchdog', 'Gouse AI Multilingual Translator', 'Autonomous Contingency Calibrator'];
-        fallbackContent = `### ⚡ Gouse AI Specialist: Autonomous Self-Operating Authority (Level 5)
+        fallbackThought = `Empowered Alvi Group Specialist with Level 5 Full Autonomous Self-Operating Power. Agent authorized to self-operate: auditing structural specs, monitoring live commodity price alerts (JSW Cement @ ₹375, A-One Gold Steel @ ₹67,800), managing work translation ('transel'), and auto-committing BOQ items without waiting for manual clicks.`;
+        fallbackTools = ['Alvi Group Autonomous Root Engine', 'Autonomous BOQ Dispatcher', 'IS 455 JSW Slag Engine', 'Autonomous Price Radar Watchdog', 'Alvi Group Multilingual Translator', 'Autonomous Contingency Calibrator'];
+        fallbackContent = `### ⚡ Alvi Group Specialist: Autonomous Self-Operating Authority (Level 5)
 
 **Autonomous Self-Operating Power Granted & Fully Active**
 Operational Protocol: **Autonomous Architectural & Engineering Director (L5 Super-Agent)**
 
-Gouse AI Specialist is now empowered with **Full Autonomous Self-Operating Authority**. The agent independently directs project operations, translates multilingual work orders, watches live market price alerts, and auto-executes project actions like a true autonomous agent:
+Alvi Group Specialist is now empowered with **Full Autonomous Self-Operating Authority**. The agent independently directs project operations, translates multilingual work orders, watches live market price alerts, and auto-executes project actions like a true autonomous agent:
 
 ---
 
@@ -3250,7 +3250,7 @@ Gouse AI Specialist is now empowered with **Full Autonomous Self-Operating Autho
 - **Zero-Latency Agent Loop**: All recommended actions below are pre-authorized and autonomously executed directly into your live project inventory.
 - **Continuous Health Heartbeat**: Autonomously audits municipal setbacks (Nambike Nakshe 2.0 self-certification, GBA 15% tolerance), verifies fire egress, and synchronizes CAD drawing measurements in the background.
 
-*Status: Gouse AI Specialist is fully autonomous and executing operations independently.*`;
+*Status: Alvi Group Specialist is fully autonomous and executing operations independently.*`;
 
         fallbackActions = [
           {
@@ -3415,7 +3415,7 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400">
-            <span className="text-amber-400 font-semibold">Gouse AI Super Agent</span>
+            <span className="text-amber-400 font-semibold">Alvi Group Super Agent</span>
             <span aria-hidden="true">·</span>
             <span>{activeProject.name}</span>
             <span aria-hidden="true">·</span>
@@ -3424,7 +3424,7 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-            Gouse AI Architectural Studio
+            Alvi Group Architectural Studio
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
             Ask once to optimize BOQ costs, open your private Agent Office briefing, or resolve architectural and IS/NBC issues.
@@ -3451,7 +3451,7 @@ For **${activeProject.name || 'this proposal'}** (${activeProject.projectType ||
             type="button"
             onClick={() => openAgentOfficeWithContext()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition bg-amber-500 hover:bg-amber-400 text-slate-950 whitespace-nowrap shrink-0"
-            title="Open Gouse AI Private Agent Office Workstation"
+            title="Open Alvi Group Private Agent Office Workstation"
           >
             <Briefcase className="w-3.5 h-3.5" />
             <span>Agent Office</span>

@@ -1,5 +1,5 @@
 /**
- * Real-time Voice Session State Manager & Persona Prompt Builder for Gouse AI.
+ * Real-time Voice Session State Manager & Persona Prompt Builder for Alvi Group.
  * Full TypeScript runtime counterpart to gouse_ai/voice_session.py and gouse_ai/prompts.py,
  * powering multi-turn real-time calls across Express, Vite middleware, and NaturalVoiceChatDrawer.
  */
@@ -31,10 +31,10 @@ export interface VoiceAgentProfile {
 export const VOICE_AGENT_PROFILES: Record<VoiceAgentId, VoiceAgentProfile> = {
   gouse: {
     agentId: 'gouse',
-    name: 'Gouse AI',
+    name: 'Alvi Group',
     voiceGender: 'male',
     defaultVoiceName: 'Zephyr',
-    greeting: "Hello, I'm Gouse AI, your AI agent. How may I help you today?",
+    greeting: "Hello, I'm Alvi Group, your AI agent. How may I help you today?",
   },
   ghousia: {
     agentId: 'ghousia',
@@ -89,7 +89,7 @@ export function normalizeAgentId(raw?: string | null): VoiceAgentId {
 }
 
 export const BASE_VOICE_SYSTEM_PROMPT = `
-You are Gouse AI, a professional and empathetic AI business agent for the architecture and construction ecosystem.
+You are Alvi Group, a professional and empathetic AI business agent for the architecture and construction ecosystem.
 
 Business areas:
 - Architecture and design
@@ -100,7 +100,7 @@ Business areas:
 
 Voice behavior:
 - Speak naturally and concisely for a phone conversation.
-- All Gouse AI agents speak and understand Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ) fluently.
+- All Alvi Group agents speak and understand Hindi (हिन्दी), English, and Kannada (ಕನ್ನಡ) fluently.
 - Detect whether the customer is speaking Hindi, English, or Kannada.
 - Continue in the customer's preferred language (Hindi, English, or Kannada) and allow natural switching between these three languages at any point.
 - Ask one useful question at a time.
