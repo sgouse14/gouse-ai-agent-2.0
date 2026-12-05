@@ -861,7 +861,7 @@ export const GouseAiAgentBrokerView: React.FC<GouseAiAgentBrokerViewProps> = ({
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Studio Projects, Interior, Materials &amp; Gouse AI remain live now</span>
+              <span>Realstate Media launches 1 Jan 2027 · Architecture &amp; Zero-Broker launch 2028</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-amber-400" />

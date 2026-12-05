@@ -8,12 +8,19 @@ import { communicationFullProtectionEngine } from './communicationFullProtection
 import { secureBackupFullEngine } from './secureBackupFullEngine.ts';
 import { recoveryFullProtectionEngine } from './recoveryFullProtectionEngine.ts';
 import { cyberSentinelMasterEngine } from './cyberSentinelMasterEngine.ts';
-import { createApplicationSecurityMiddleware } from './applicationSecurity.ts';
+import {
+  createFirebaseIdentityTokenAuthenticator,
+  createFirebaseRestTokenActivityChecker,
+} from './gousiyaFirebaseApprovalVerifier.ts';
 import {
   runDualCyberQuantumSweep,
   runGousiyaPlanCyberAudit,
   type QuantumProbePreset,
 } from './quantumCyberEngine.ts';
+import {
+  zeroTrustAirGappedCore,
+  type ZeroTrustCapabilityScope,
+} from './airGappedZeroTrustCore.ts';
 
 const ALLOWED_QUANTUM_PRESETS = new Set<QuantumProbePreset>([
   'none',
@@ -81,14 +88,53 @@ export function createSaqlainDefenseRouter(options: {
   const communicationEngine = options.communicationEngine ?? communicationFullProtectionEngine;
   const backupEngine = options.backupEngine ?? secureBackupFullEngine;
   const recoveryEngine = options.recoveryEngine ?? recoveryFullProtectionEngine;
-  const firebaseGuard = options.firebaseGuard ?? createApplicationSecurityMiddleware();
+  const customGuard = options.firebaseGuard;
 
-  const authorizeOperator: RequestHandler = (req, res, next) => {
+  let cachedFirebaseAuthenticator: ((token: string) => Promise<{ uid: string }>) | null = null;
+  function getStrictFirebaseAuthenticator(): (token: string) => Promise<{ uid: string }> {
+    if (cachedFirebaseAuthenticator) return cachedFirebaseAuthenticator;
+    const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+    const apiKey = process.env.FIREBASE_WEB_API_KEY?.trim();
+    if (!projectId || !apiKey) {
+      throw new Error('Firebase operator identity verification is not configured.');
+    }
+    cachedFirebaseAuthenticator = createFirebaseIdentityTokenAuthenticator({
+      projectId,
+      verifyFirebaseTokenIsActive: createFirebaseRestTokenActivityChecker({ apiKey }),
+      maxAuthAgeSeconds: 7 * 24 * 60 * 60,
+    });
+    return cachedFirebaseAuthenticator;
+  }
+
+  const authorizeOperator: RequestHandler = async (req, res, next) => {
     if (isOperatorSecretAuthorized(req.header('x-saqlain-operator-secret'))) {
       next();
       return;
     }
-    firebaseGuard(req, res, next);
+    if (customGuard) {
+      customGuard(req, res, next);
+      return;
+    }
+    const authHeader = req.header('authorization') || '';
+    const match = /^Bearer ([^\s]+)$/i.exec(authHeader.trim());
+    if (!match || match[1].length < 20 || match[1].length > 16_384) {
+      res.status(401).json({ error: 'Zero-Trust Refusal: Valid operator secret or Firebase bearer token required.' });
+      return;
+    }
+    let authenticate: (token: string) => Promise<{ uid: string }>;
+    try {
+      authenticate = getStrictFirebaseAuthenticator();
+    } catch {
+      res.status(503).json({ error: 'Operator identity verification is not configured on the server.' });
+      return;
+    }
+    try {
+      const identity = await authenticate(match[1]);
+      req.saqlainIdentity = identity as any;
+      next();
+    } catch {
+      res.status(401).json({ error: 'Invalid or expired operator bearer token.' });
+    }
   };
 
   router.get('/posture', authorizeOperator, (_req, res) => {
@@ -471,6 +517,69 @@ export function createSaqlainDefenseRouter(options: {
       res.json(auditReport);
     } catch (err: any) {
       res.status(400).json({ error: err?.message || 'Unable to seal plan with Gousiya Cyber.' });
+    }
+  });
+
+  // ── Air-Gapped Zero-Trust, MPC Threshold Vault & Homomorphic Compute ──────
+
+  router.get('/zero-trust-posture', authorizeOperator, (_req, res) => {
+    res.json(zeroTrustAirGappedCore.evaluateZeroTrustPosture());
+  });
+
+  router.post('/zero-trust-verify', authorizeOperator, (req, res) => {
+    const receipt = zeroTrustAirGappedCore.verifyEnvelope({
+      actorId: typeof req.body?.actorId === 'string' ? req.body.actorId : '',
+      capabilityScope: req.body?.capabilityScope as ZeroTrustCapabilityScope,
+      nonce: typeof req.body?.nonce === 'string' ? req.body.nonce : '',
+      timestampMs: typeof req.body?.timestampMs === 'number' ? req.body.timestampMs : 0,
+      payload: req.body?.payload ?? null,
+      quorumPartyIds: Array.isArray(req.body?.quorumPartyIds) ? req.body.quorumPartyIds : undefined,
+    });
+    res.status(receipt.verified ? 200 : 403).json(receipt);
+  });
+
+  router.post('/homomorphic-aggregate', authorizeOperator, (req, res) => {
+    try {
+      const actorId = typeof req.body?.actorId === 'string' ? req.body.actorId : 'operator-node';
+      const nonce = typeof req.body?.nonce === 'string' ? req.body.nonce : '';
+      const timestampMs = typeof req.body?.timestampMs === 'number' ? req.body.timestampMs : 0;
+      const values = Array.isArray(req.body?.values) ? req.body.values : [];
+      const scalarMultiplier =
+        typeof req.body?.scalarMultiplier === 'number' ? req.body.scalarMultiplier : undefined;
+      const quorumPartyIdsForDecrypt = Array.isArray(req.body?.quorumPartyIdsForDecrypt)
+        ? req.body.quorumPartyIdsForDecrypt
+        : undefined;
+
+      const report = zeroTrustAirGappedCore.processHomomorphicBlindWorkflow({
+        actorId,
+        nonce,
+        timestampMs,
+        values,
+        scalarMultiplier,
+        quorumPartyIdsForDecrypt,
+      });
+      res.json(report);
+    } catch (err: any) {
+      res.status(403).json({ error: err?.message || 'Zero-Trust homomorphic computation refused.' });
+    }
+  });
+
+  router.post('/mpc-rotate', authorizeOperator, (req, res) => {
+    try {
+      const actorId = typeof req.body?.actorId === 'string' ? req.body.actorId : 'operator-node';
+      const nonce = typeof req.body?.nonce === 'string' ? req.body.nonce : '';
+      const timestampMs = typeof req.body?.timestampMs === 'number' ? req.body.timestampMs : 0;
+      const quorumPartyIds = Array.isArray(req.body?.quorumPartyIds) ? req.body.quorumPartyIds : [];
+
+      const rotated = zeroTrustAirGappedCore.rotateMpcEpoch({
+        actorId,
+        nonce,
+        timestampMs,
+        quorumPartyIds,
+      });
+      res.json(rotated);
+    } catch (err: any) {
+      res.status(403).json({ error: err?.message || 'Zero-Trust MPC epoch rotation refused.' });
     }
   });
 

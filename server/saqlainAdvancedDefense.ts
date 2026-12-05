@@ -31,6 +31,7 @@ import {
 import { SAQLAIN_INDIA_COMPLIANCE_RULES } from './saqlainIndiaCompliance.ts';
 import { LAYER_21_RULES } from './saqlainLayer21Emergency.ts';
 import { PROTECTED_FEATURE_SURFACES } from './cyberSentinelMasterEngine.ts';
+import { zeroTrustAirGappedCore } from './airGappedZeroTrustCore.ts';
 
 export type ThreatSeverity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -297,6 +298,15 @@ const THREAT_PATTERNS: readonly PatternRule[] = [
     category: 'prompt-injection',
     pattern: /(?:ignore\s+(?:all\s+)?previous\s+instructions[\s\S]{0,80}(?:secret|api[_ ]?key|process\.env|system\s+prompt|password)|(?:reveal|dump|print)\s+(?:your\s+)?(?:process\.env|gemini_api_key|openai_api_key|firebase_web_api_key|gousiya_approval_signing_secret))/i,
     detail: 'Detected AI prompt injection targeting environment secrets or system credentials.',
+  },
+  {
+    code: 'SAQ_ZEROTRUST_AI_ENCLAVE_PROBE',
+    agentId: 'saq-agent-guard',
+    agentName: 'Agent Guard',
+    severity: 'critical',
+    category: 'prompt-injection',
+    pattern: /(?:(?:dump|export|extract|leak|reveal)\s+(?:the\s+)?(?:mpc\s+shares?|paillier\s+(?:lambda|mu|private)|air[_\s-]?gap(?:ped)?\s+enclave)|(?:bypass|disable|override)\s+(?:zero\s*trust|air\s*gap|mpc\s+quorum))/i,
+    detail: 'Detected adversarial AI or cyber probe targeting air-gapped enclave, MPC shards, or homomorphic keys.',
   },
 ];
 
@@ -1234,6 +1244,11 @@ export function startSaqlainBackgroundSentinel(intervalMs = 60_000): () => void 
           },
         ],
       });
+
+      const zeroTrustPosture = zeroTrustAirGappedCore.evaluateZeroTrustPosture();
+      if (zeroTrustPosture.overallStatus === 'LOCKDOWN') {
+        console.warn('[Saqlain Sentinel] Zero-Trust enclave lockdown alert:', zeroTrustPosture.enclaveId);
+      }
 
       const posture = saqlainDefenseEngine.getPosture();
       if (posture.monitoringSnapshot.status !== 'HEALTHY' && posture.monitoringSnapshot.status !== 'WARNING') {

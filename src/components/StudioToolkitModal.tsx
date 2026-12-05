@@ -32,6 +32,7 @@ import { ensureItemFloorBreakdown } from '../utils/floorTakeoffEngine';
 import { SiteFeasibilityPanel } from './studio/SiteFeasibilityPanel';
 import { FieldOperationsPanel } from './studio/FieldOperationsPanel';
 import { EngineeringCalcsPanel } from './studio/EngineeringCalcsPanel';
+import { StudioUtilitiesLaunchView } from './StudioUtilitiesLaunchView';
 
 export type StudioToolkitTab =
   | 'feasibility'
@@ -54,6 +55,9 @@ export interface StudioToolkitModalProps {
   onUpdateBOQItems: (items: BOQItem[]) => void;
   onNavigateTab: (tab: TabType) => void;
   onOpenBimLicense: () => void;
+  isOwnerUser?: boolean;
+  isSignedIn?: boolean;
+  onOpenSignIn?: () => void;
 }
 
 const RENDER_PRESETS = [
@@ -186,8 +190,12 @@ export const StudioToolkitModal: React.FC<StudioToolkitModalProps> = ({
   onUpdateBOQItems,
   onNavigateTab,
   onOpenBimLicense,
+  isOwnerUser = false,
+  isSignedIn = false,
+  onOpenSignIn,
 }) => {
   const [activeTab, setActiveTab] = useState<StudioToolkitTab>(initialTab);
+  const [isPreLaunchUtilitiesOpen, setIsPreLaunchUtilitiesOpen] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -556,11 +564,20 @@ export const StudioToolkitModal: React.FC<StudioToolkitModalProps> = ({
               </span>
             </div>
             <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
-              Studio Utilities Suite
+              Studio Utilities Suite · Scheduled Launch 2029
             </h2>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {isOwnerUser && isPreLaunchUtilitiesOpen && (
+              <button
+                type="button"
+                onClick={() => setIsPreLaunchUtilitiesOpen(false)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition whitespace-nowrap"
+              >
+                <span>Back to 2029 Launch Card</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -583,32 +600,51 @@ export const StudioToolkitModal: React.FC<StudioToolkitModalProps> = ({
           </div>
         </div>
 
-        {/* Navigation Tab Bar */}
-        <div className="px-5 py-2.5 border-b border-slate-800 bg-slate-950/40 flex items-center gap-1.5 overflow-x-auto shrink-0">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`btn-studio-tab-${tab.id}`}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 border ${
-                  active
-                    ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Navigation Tab Bar (shown in owner pre-launch utilities mode) */}
+        {isOwnerUser && isPreLaunchUtilitiesOpen && (
+          <div className="px-5 py-2.5 border-b border-slate-800 bg-slate-950/40 flex items-center gap-1.5 overflow-x-auto shrink-0">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`btn-studio-tab-${tab.id}`}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 border ${
+                    active
+                      ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Scrollable Content Viewport */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
+          {!isPreLaunchUtilitiesOpen || !isOwnerUser ? (
+            <StudioUtilitiesLaunchView
+              activeProject={activeProject}
+              isOwnerUser={isOwnerUser}
+              isSignedIn={isSignedIn}
+              selectedUtilityName={
+                TABS.find((t) => t.id === activeTab)?.label || 'Studio Utilities Suite'
+              }
+              onEnterPreLaunchUtilities={() => setIsPreLaunchUtilitiesOpen(true)}
+              onOpenSignIn={() => {
+                onClose();
+                onOpenSignIn?.();
+              }}
+              onClose={onClose}
+            />
+          ) : (
+            <>
           {/* TAB 1: SITE FEASIBILITY & PLOT YIELD */}
           {activeTab === 'feasibility' && (
             <SiteFeasibilityPanel
@@ -1315,6 +1351,8 @@ export const StudioToolkitModal: React.FC<StudioToolkitModalProps> = ({
                 </div>
               </div>
             </div>
+          )}
+            </>
           )}
         </div>
       </div>

@@ -20,8 +20,9 @@ import { StudioToolkitModal, StudioToolkitTab } from './components/StudioToolkit
 import { BimBoqSubscriptionModal } from './components/BimBoqSubscriptionModal';
 import { NaturalVoiceChatDrawer } from './components/NaturalVoiceChatDrawer';
 import { PlatformPresentationView } from './components/PlatformPresentationView';
-import { AudioWaveform, X, Lock, Crown, ShieldCheck, Layers } from 'lucide-react';
-import { useAuth, isZeroBrokerRole } from './context/AuthContext';
+import { ArchitectureLaunchView } from './components/ArchitectureLaunchView';
+import { AudioWaveform, X, Lock, Crown, ShieldCheck, Layers, Clock } from 'lucide-react';
+import { useAuth, isZeroBrokerRole, isFreeProfile } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { AVATARS } from './utils/mediaAssets';
 import {
@@ -49,10 +50,12 @@ export function App() {
     hasFullPlatformAccess,
     getTrialStatus,
     quickSignIn,
+    openLoginModal,
     isSubscriptionModalOpen,
     setIsSubscriptionModalOpen,
   } = useAuth();
   const fullPlatformUnlocked = hasFullPlatformAccess(user);
+  const isOwnerUser = isFreeProfile(user);
   const { gridIntensity } = useTheme();
 
   // Optional overlay / sub-portal views
@@ -426,6 +429,7 @@ export function App() {
   const [isStudioToolkitOpen, setIsStudioToolkitOpen] = useState(false);
   const [studioToolkitTab, setStudioToolkitTab] = useState<StudioToolkitTab>('feasibility');
   const [isVoiceChatOpen, setIsVoiceChatOpen] = useState(false);
+  const [isArchitecturePreLaunchOpen, setIsArchitecturePreLaunchOpen] = useState(false);
   const [isFloatingVoiceLauncherEnabled, setIsFloatingVoiceLauncherEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('gouse_voice_launcher_enabled');
@@ -447,26 +451,24 @@ export function App() {
   }, [isFloatingVoiceLauncherEnabled]);
 
   const handleOpenWorkflowEngine = () => {
-    if (!fullPlatformUnlocked) {
-      setIsSubscriptionModalOpen(true);
+    if (!isOwnerUser) {
+      setStudioToolkitTab('feasibility');
+      setIsStudioToolkitOpen(true);
       return;
     }
     setIsWorkflowEngineOpen(true);
   };
 
   const handleOpenSiteCamera = () => {
-    if (!fullPlatformUnlocked) {
-      setIsSubscriptionModalOpen(true);
+    if (!isOwnerUser) {
+      setStudioToolkitTab('field_ops');
+      setIsStudioToolkitOpen(true);
       return;
     }
     setIsSiteCameraOpen(true);
   };
 
   const handleOpenStudioToolkit = (tab: StudioToolkitTab = 'feasibility') => {
-    if (!fullPlatformUnlocked) {
-      setIsSubscriptionModalOpen(true);
-      return;
-    }
     setStudioToolkitTab(tab);
     setIsStudioToolkitOpen(true);
   };
@@ -480,8 +482,9 @@ export function App() {
   };
 
   const handleOpenVoiceChat = () => {
-    if (!fullPlatformUnlocked) {
-      setIsSubscriptionModalOpen(true);
+    if (!isOwnerUser) {
+      setStudioToolkitTab('translator');
+      setIsStudioToolkitOpen(true);
       return;
     }
     setIsVoiceChatOpen(true);
@@ -781,8 +784,8 @@ export function App() {
       summary: 'Multimodal architectural reasoning, IS 456 structural compliance checks, and autonomous workflows.',
     },
     social: {
-      label: 'Realstate Media Studio',
-      summary: 'Architectural marketing reels, multi-role property showcases, 360° tours, and Upcoming Ads (2028).',
+      label: 'Realstate Media Studio (Launching 1 Jan 2027)',
+      summary: 'Architectural marketing reels, multi-role property showcases, and 360° tours launching 1 Jan 2027 (Paid Ads Scheduled Launch 2028).',
     },
   };
 
@@ -936,130 +939,186 @@ export function App() {
         />
 
         <main className="flex-1 pb-12">
-          {activeTab === 'projects' && (
-            <ProjectsView
-              projects={projects}
-              activeProject={activeProject}
-              onSelectProject={setActiveProjectId}
-              onUpdateProject={handleUpdateProject}
-              onCreateProject={handleCreateProject}
-              onDeleteProject={handleDeleteProject}
-              onOpenWorkflowEngine={handleOpenWorkflowEngine}
-              onOpenSiteCamera={handleOpenSiteCamera}
-              onOpenStudioToolkit={handleOpenStudioToolkit}
-              currency={currency}
-            />
-          )}
+          {(() => {
+            const isArchitectureTab =
+              activeTab === 'projects' ||
+              activeTab === 'boq' ||
+              activeTab === 'interior' ||
+              activeTab === 'materials' ||
+              activeTab === 'specialist' ||
+              activeTab === 'marketplace';
 
-          {activeTab === 'social' &&
-            (fullPlatformUnlocked ? (
-              <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6">
-                <SocialMediaStudio
+            if (isArchitectureTab && (!isArchitecturePreLaunchOpen || !isOwnerUser)) {
+              const sectionTitles: Record<string, string> = {
+                projects: 'Architecture & Projects Studio',
+                boq: 'BOQ & Cost Estimation',
+                interior: 'Interior & Fit-Out Architecture',
+                materials: 'Materials & Mandi Standards',
+                specialist: 'Gouse AI Super Agent',
+                marketplace: 'Verified Architecture & Builder Marketplace',
+              };
+              return (
+                <ArchitectureLaunchView
                   activeProject={activeProject}
-                  onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                  isOwnerUser={isOwnerUser}
+                  isSignedIn={Boolean(user)}
+                  sectionTitle={sectionTitles[activeTab] || 'Architecture & Construction Studio'}
+                  onEnterPreLaunchStudio={() => setIsArchitecturePreLaunchOpen(true)}
+                  onOpenSignIn={openLoginModal}
+                  onOpenRealstateMedia={() => setActiveTab('social')}
+                  onOpenZeroBroker={() => setActiveTab('broker')}
                 />
-              </div>
-            ) : (
-              renderFullPlatformGate('social')
-            ))}
+              );
+            }
 
-          {(activeTab === 'broker' || activeTab === 'pg_coliving' || activeTab === 'rent_house') && (
-            <GouseAiAgentBrokerView
-              project={activeProject}
-              onUpdateProject={handleUpdateProject}
-              currency={currency}
-              initialSubTab={
-                activeTab === 'rent_house' ? 'rent_house' : activeTab === 'pg_coliving' ? 'pg' : 'all'
-              }
-              onReturnToWorkspace={() => setActiveTab('projects')}
-            />
-          )}
+            return (
+              <>
+                {isArchitectureTab && isArchitecturePreLaunchOpen && isOwnerUser && (
+                  <div className="max-w-7xl mx-auto px-4 lg:px-8 pt-4">
+                    <div className="rounded-xl bg-slate-900 border border-amber-500/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-slate-200">
+                        <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>
+                          <strong className="text-amber-300">Owner Pre-Launch Workspace</strong> · Architecture public launch is scheduled for{' '}
+                          <strong className="text-white">2028</strong> (Realstate Media launches{' '}
+                          <strong className="text-emerald-400">1 Jan 2027</strong>)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsArchitecturePreLaunchOpen(false)}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition-colors whitespace-nowrap"
+                      >
+                        Back to Launch Schedule
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-          {activeTab === 'boq' &&
-            (fullPlatformUnlocked ? (
-              <BOQView
-                items={boqItems}
-                contingencyPercent={contingencyPercent}
-                currency={currency}
-                activeProject={activeProject}
-                onUpdateItems={setBoqItems}
-                onChangeContingency={handleChangeContingency}
-                onUpdateProject={handleUpdateProject}
-                onAddEnquiry={handleAddEnquiry}
-                onOpenWorkflowEngine={handleOpenWorkflowEngine}
-              />
-            ) : (
-              renderFullPlatformGate('boq')
-            ))}
+                {activeTab === 'projects' && (
+                  <ProjectsView
+                    projects={projects}
+                    activeProject={activeProject}
+                    onSelectProject={setActiveProjectId}
+                    onUpdateProject={handleUpdateProject}
+                    onCreateProject={handleCreateProject}
+                    onDeleteProject={handleDeleteProject}
+                    onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                    onOpenSiteCamera={handleOpenSiteCamera}
+                    onOpenStudioToolkit={handleOpenStudioToolkit}
+                    currency={currency}
+                  />
+                )}
 
-          {activeTab === 'interior' &&
-            (fullPlatformUnlocked ? (
-              <InteriorView
-                activeProject={activeProject}
-                currency={currency}
-                boqItems={boqItems}
-                onUpdateBOQItems={setBoqItems}
-                onUpdateProject={handleUpdateProject}
-                onNavigateToBOQ={() => setActiveTab('boq')}
-                onNavigateToMarketplace={handleNavigateToMarketplace}
-              />
-            ) : (
-              renderFullPlatformGate('interior')
-            ))}
+                {activeTab === 'social' && (
+                  <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6">
+                    <SocialMediaStudio
+                      activeProject={activeProject}
+                      onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                    />
+                  </div>
+                )}
 
-          {activeTab === 'marketplace' && (
-            <MarketplaceView
-              professionals={professionals}
-              enquiries={enquiries}
-              onAddEnquiry={handleAddEnquiry}
-              onUpdateEnquiryStatus={handleUpdateEnquiryStatus}
-              onUpdateEnquiry={handleUpdateEnquiry}
-              onSaveProfile={handleSaveProfile}
-              onDeleteProfile={handleDeleteProfile}
-              onToggleMyPractice={handleToggleMyPractice}
-              initialCategory={marketplaceCategory}
-              initialQuery={marketplaceQuery}
-              projectCity={activeProject.location}
-              activeProject={activeProject}
-              currency={currency}
-              boqItems={boqItems}
-              onUpdateBOQItems={setBoqItems}
-              onNavigateToBOQ={() => setActiveTab('boq')}
-              onNavigateToGouseAI={() => setActiveTab('specialist')}
-            />
-          )}
+                {(activeTab === 'broker' || activeTab === 'pg_coliving' || activeTab === 'rent_house') && (
+                  <GouseAiAgentBrokerView
+                    project={activeProject}
+                    onUpdateProject={handleUpdateProject}
+                    currency={currency}
+                    initialSubTab={
+                      activeTab === 'rent_house' ? 'rent_house' : activeTab === 'pg_coliving' ? 'pg' : 'all'
+                    }
+                    onReturnToWorkspace={() => setActiveTab('projects')}
+                  />
+                )}
 
-          {activeTab === 'materials' &&
-            (fullPlatformUnlocked ? (
-              <MaterialsView
-                activeProject={activeProject}
-                currency={currency}
-                onNavigateToMarketplace={handleNavigateToMarketplace}
-                boqItems={boqItems}
-                onUpdateBOQItems={setBoqItems}
-                onUpdateProject={handleUpdateProject}
-                onNavigateToBOQ={() => setActiveTab('boq')}
-                onOpenWorkflowEngine={handleOpenWorkflowEngine}
-              />
-            ) : (
-              renderFullPlatformGate('materials')
-            ))}
+                {activeTab === 'boq' &&
+                  (fullPlatformUnlocked ? (
+                    <BOQView
+                      items={boqItems}
+                      contingencyPercent={contingencyPercent}
+                      currency={currency}
+                      activeProject={activeProject}
+                      onUpdateItems={setBoqItems}
+                      onChangeContingency={handleChangeContingency}
+                      onUpdateProject={handleUpdateProject}
+                      onAddEnquiry={handleAddEnquiry}
+                      onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                    />
+                  ) : (
+                    renderFullPlatformGate('boq')
+                  ))}
 
-          {activeTab === 'specialist' &&
-            (fullPlatformUnlocked ? (
-              <SpecialistChatView
-                activeProject={activeProject}
-                boqItems={boqItems}
-                currency={currency}
-                onUpdateBOQItems={setBoqItems}
-                onUpdateProject={handleUpdateProject}
-                onNavigateToBOQ={() => setActiveTab('boq')}
-                onOpenWorkflowEngine={handleOpenWorkflowEngine}
-                onOpenNaturalVoiceChat={handleOpenVoiceChat}
-              />
-            ) : (
-              renderFullPlatformGate('specialist')
-            ))}
+                {activeTab === 'interior' &&
+                  (fullPlatformUnlocked ? (
+                    <InteriorView
+                      activeProject={activeProject}
+                      currency={currency}
+                      boqItems={boqItems}
+                      onUpdateBOQItems={setBoqItems}
+                      onUpdateProject={handleUpdateProject}
+                      onNavigateToBOQ={() => setActiveTab('boq')}
+                      onNavigateToMarketplace={handleNavigateToMarketplace}
+                    />
+                  ) : (
+                    renderFullPlatformGate('interior')
+                  ))}
+
+                {activeTab === 'marketplace' && (
+                  <MarketplaceView
+                    professionals={professionals}
+                    enquiries={enquiries}
+                    onAddEnquiry={handleAddEnquiry}
+                    onUpdateEnquiryStatus={handleUpdateEnquiryStatus}
+                    onUpdateEnquiry={handleUpdateEnquiry}
+                    onSaveProfile={handleSaveProfile}
+                    onDeleteProfile={handleDeleteProfile}
+                    onToggleMyPractice={handleToggleMyPractice}
+                    initialCategory={marketplaceCategory}
+                    initialQuery={marketplaceQuery}
+                    projectCity={activeProject.location}
+                    activeProject={activeProject}
+                    currency={currency}
+                    boqItems={boqItems}
+                    onUpdateBOQItems={setBoqItems}
+                    onNavigateToBOQ={() => setActiveTab('boq')}
+                    onNavigateToGouseAI={() => setActiveTab('specialist')}
+                  />
+                )}
+
+                {activeTab === 'materials' &&
+                  (fullPlatformUnlocked ? (
+                    <MaterialsView
+                      activeProject={activeProject}
+                      currency={currency}
+                      onNavigateToMarketplace={handleNavigateToMarketplace}
+                      boqItems={boqItems}
+                      onUpdateBOQItems={setBoqItems}
+                      onUpdateProject={handleUpdateProject}
+                      onNavigateToBOQ={() => setActiveTab('boq')}
+                      onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                    />
+                  ) : (
+                    renderFullPlatformGate('materials')
+                  ))}
+
+                {activeTab === 'specialist' &&
+                  (fullPlatformUnlocked ? (
+                    <SpecialistChatView
+                      activeProject={activeProject}
+                      boqItems={boqItems}
+                      currency={currency}
+                      onUpdateBOQItems={setBoqItems}
+                      onUpdateProject={handleUpdateProject}
+                      onNavigateToBOQ={() => setActiveTab('boq')}
+                      onOpenWorkflowEngine={handleOpenWorkflowEngine}
+                      onOpenNaturalVoiceChat={handleOpenVoiceChat}
+                    />
+                  ) : (
+                    renderFullPlatformGate('specialist')
+                  ))}
+              </>
+            );
+          })()}
         </main>
 
         <footer className="border-t border-slate-800/80 bg-slate-950/90 px-4 lg:px-8 py-4 text-xs text-slate-500 print:hidden">
@@ -1091,7 +1150,7 @@ export function App() {
         currency={currency}
       />
 
-      {/* Studio Toolkit & Utilities Hub Modal */}
+      {/* Studio Toolkit & Utilities Hub Modal (Scheduled Launch 2029) */}
       <StudioToolkitModal
         isOpen={isStudioToolkitOpen}
         onClose={() => setIsStudioToolkitOpen(false)}
@@ -1104,6 +1163,9 @@ export function App() {
         onUpdateBOQItems={setBoqItems}
         onNavigateTab={setActiveTab}
         onOpenBimLicense={() => setIsSubscriptionModalOpen(true)}
+        isOwnerUser={isOwnerUser}
+        isSignedIn={Boolean(user)}
+        onOpenSignIn={openLoginModal}
       />
 
       {/* BIM & BOQ Studio License Modal */}

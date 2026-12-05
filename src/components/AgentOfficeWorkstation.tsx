@@ -744,20 +744,20 @@ export const AgentOfficeWorkstation: React.FC<AgentOfficeWorkstationProps> = ({
           const leadCount = readStoredLeads().length;
           metricLabel = 'Pipeline & ROI';
           metricValue = `${mediaPostCount} Showcases · ${leadCount} Inquiries`;
-          summary = `Tracking 0% brokerage asset valuation & rental yield in ${location} with Realstate Media direct inquiries (Paid Ads open 2028).`;
+          summary = `Tracking 0% brokerage asset valuation & rental yield in ${location} for Realstate Media (Launching 1 Jan 2027; Paid Ads & Zero-Broker Scheduled Launch 2028).`;
           actionItems = [
-            'Publish verified pre-handover showcase posts in Realstate Media',
-            'Paid Ads & Sponsored Boosts remain scheduled for 2028 launch',
+            'Prepare verified pre-handover showcase posts for Realstate Media launch (1 Jan 2027)',
+            'Paid Ads & Zero-Broker Property remain Scheduled Launch 2028',
           ];
         } else if (desk.id === 'media_showcase') {
           const mediaPostCount = readStoredPostsRaw().length || 12;
           const leadCount = readStoredLeads().length;
           metricLabel = 'Media & Inquiries';
           metricValue = `${mediaPostCount} Posts · ${leadCount} Inquiries`;
-          summary = `Managing ${mediaPostCount} Realstate Media showcases & ${leadCount} direct buyer inquiries (Ads section opening 2028).`;
+          summary = `Preparing ${mediaPostCount} Realstate Media showcases & ${leadCount} direct buyer inquiries for 1 Jan 2027 launch (Paid Ads Scheduled Launch 2028).`;
           actionItems = [
-            'Publish daily elevation & 360° walkthrough drops to Realstate Media feed',
-            'Follow up on direct showcase inquiries while Ads prepare for 2028 launch',
+            'Queue elevation & 360° walkthrough drops for Realstate Media (1 Jan 2027)',
+            'Follow up on direct showcase inquiries while Paid Ads remain Scheduled Launch 2028',
           ];
         }
 

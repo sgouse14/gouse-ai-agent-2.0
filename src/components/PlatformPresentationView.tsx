@@ -336,14 +336,14 @@ function buildDefaultSlides(params: {
     {
       id: 'slide-08-portals-isolation',
       kicker: '07 · Role-Isolated Portals',
-      title: 'Zero-Broker Real Estate (2028) & Separate Client Portal',
+      title: 'Zero-Broker (2028), Realstate Media (1 Jan 2027) & Client Portal',
       subtitle:
-        'Strict role separation ensures clients, property owners/tenants, and studio engineers operate in dedicated environments.',
+        'Strict role separation and scheduled launch roadmap across Realstate Media, Zero-Broker Real Estate, and dedicated client environments.',
       layout: 'split',
       bullets: [
-        'Separate Zero-Broker Login required for Property Owners, Tenants, and Zero-Broker Advisors',
-        'Zero-Broker (Launching 2028): 0% brokerage on property sales, direct house rentals, and PG/Co-Living',
-        'Gouse AI Owner Access enters Zero-Broker directly without requiring separate login',
+        'Realstate Media (Launching 1 Jan 2027): architectural showcase reels, Google Map partners & 360° tours',
+        'Zero-Broker & Paid Ads (Scheduled Launch 2028): 0% brokerage sales, direct rentals, PG/Co-Living & paid boosts',
+        'Gouse AI Owner Access enters directly without requiring separate login',
       ],
       secondaryTitle: 'Client Access (Clients Only)',
       secondaryBullets: [
@@ -386,7 +386,7 @@ function buildDefaultSlides(params: {
         'Export this deck natively as a PowerPoint (.pptx) file, present full-screen inside the browser, or print executive handouts.',
       layout: 'closing',
       bullets: [
-        'Unified Architecture + BOQ + Site Audits + Guided Marketplace + Zero-Broker Ecosystem',
+        'Launch Schedule: Realstate Media (1 Jan 2027) · Architecture & Zero-Broker (2028) · Studio Utilities (2029)',
         'Built-in PowerPoint studio keeps metrics synchronized with live project data',
         'Direct Principal Desk: Gouse AI · +91 80739 47241 · sgouse14@gmail.com',
       ],
@@ -398,11 +398,11 @@ function buildDefaultSlides(params: {
           sublabel: `Incl. ${contingencyPercent}% contingency`,
         },
         {
-          label: 'Partner Network',
-          value: professionals.length.toLocaleString(),
-          sublabel: 'Guided by Gouse AI',
+          label: 'Realstate Media',
+          value: '1 Jan 2027',
+          sublabel: 'First public release',
         },
-        { label: 'Platform Status', value: 'Production', sublabel: 'Exportable .pptx & PDF' },
+        { label: 'Arch & Utilities', value: '2028 · 2029', sublabel: 'Arch 2028 · Utilities 2029' },
       ],
       speakerNotes:
         'Wrap up with Q&A, invite stakeholders to click Present for fullscreen walkthrough or Download PowerPoint (.pptx) for offline sharing.',
@@ -971,7 +971,7 @@ export const PlatformPresentationView: React.FC<PlatformPresentationViewProps> =
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
                 <h3 className="text-sm font-bold text-amber-300">
-                  {slide.id.includes('portals') ? 'Zero-Broker Portal (Launching 2028)' : 'Industry Friction Points'}
+                  {slide.id.includes('portals') ? 'Realstate Media (1 Jan 2027) & Zero-Broker (2028)' : 'Industry Friction Points'}
                 </h3>
                 <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
                   {slide.bullets.map((b, i) => (

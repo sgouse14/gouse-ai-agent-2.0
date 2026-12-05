@@ -33,16 +33,16 @@ interface HeaderProps {
 }
 
 const TAB_LABELS: Record<TabType, string> = {
-  projects: 'Projects & Operations',
-  boq: 'BOQ & Estimation (Pro)',
-  interior: 'Interior & Fit-Out Costing',
-  materials: 'Materials & Rate Standards',
-  specialist: 'Gouse AI Super Agent',
-  marketplace: 'Vendor Marketplace',
-  broker: 'Zero-Broker Property · Launching 2028',
-  pg_coliving: 'PG & Co-Living · Launching 2028',
-  rent_house: 'Direct Rentals · Launching 2028',
-  social: 'Realstate Media',
+  projects: 'Architecture & Projects · Scheduled Launch 2028',
+  boq: 'BOQ & Estimation · Scheduled Launch 2028',
+  interior: 'Interior & Fit-Out · Scheduled Launch 2028',
+  materials: 'Materials & Standards · Scheduled Launch 2028',
+  specialist: 'Gouse AI Super Agent · Scheduled Launch 2028',
+  marketplace: 'Vendor Marketplace · Scheduled Launch 2028',
+  broker: 'Zero-Broker Property · Scheduled Launch 2028',
+  pg_coliving: 'PG & Co-Living · Scheduled Launch 2028',
+  rent_house: 'Direct Rentals · Scheduled Launch 2028',
+  social: 'Realstate Media · Launching 1 Jan 2027',
 };
 
 export const Header: React.FC<HeaderProps> = ({

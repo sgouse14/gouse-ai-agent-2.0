@@ -413,7 +413,7 @@ export const RealEstateMediaAgentPanel: React.FC<RealEstateMediaAgentPanelProps>
                 className="ml-auto text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap"
               >
                 <Lock className="w-3 h-3" />
-                <span>Ads Section (Upcoming 2028)</span>
+                <span>Ads Section (Scheduled Launch 2028)</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             )}

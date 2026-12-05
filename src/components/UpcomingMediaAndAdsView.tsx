@@ -98,45 +98,43 @@ export const UpcomingMediaAndAdsView: React.FC<UpcomingMediaAndAdsViewProps> = (
             <span className="text-amber-400">Upcoming 2028</span>
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Paid ad campaigns, sponsored boosts, and paid promotion slots inside Realstate Media are{' '}
-            <strong className="text-white">not available right now</strong>. The dedicated{' '}
-            <strong className="text-amber-300">Ads Section</strong> will launch in{' '}
-            <strong className="text-white">2028</strong>. Organic project posts, Instagram/Facebook showcases, 360° tours, PDF lookbooks, and direct client inquiries remain active now for{' '}
+            Realstate Media launches <strong className="text-white">1 Jan 2027</strong>. Paid ad campaigns, sponsored boosts, and paid promotion slots remain on{' '}
+            <strong className="text-amber-300">Scheduled Launch 2028</strong>. Organic project posts, Instagram/Facebook showcases, 360° tours, PDF lookbooks, and direct client inquiries prepare ahead for{' '}
             <span className="text-white font-medium">{activeProject.name}</span>.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-800">
-          <div>
-            <div className="text-xs text-slate-400">Current Availability</div>
-            <div className="text-base font-bold text-rose-400 mt-1 flex items-center gap-1.5">
-              <Lock className="w-4 h-4 shrink-0" />
-              <span>Not Available Now</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-800">
+            <div>
+              <div className="text-xs text-slate-400">Current Availability</div>
+              <div className="text-base font-bold text-rose-400 mt-1 flex items-center gap-1.5">
+                <Lock className="w-4 h-4 shrink-0" />
+                <span>Not Available Now</span>
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Paid ad creation &amp; boosts disabled now
+              </div>
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Paid ad creation &amp; boosts disabled now
+
+            <div>
+              <div className="text-xs text-slate-400">Scheduled Launch</div>
+              <div className="text-base font-bold text-amber-400 mt-1 flex items-center gap-1.5 tabular-nums">
+                <Calendar className="w-4 h-4 shrink-0" />
+                <span>2028</span>
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Realstate Media launches 1 Jan 2027 · Paid Ads &amp; Zero-Broker open 2028
+              </div>
             </div>
-          </div>
 
           <div>
-            <div className="text-xs text-slate-400">Scheduled Opening</div>
-            <div className="text-base font-bold text-amber-400 mt-1 flex items-center gap-1.5 tabular-nums">
-              <Calendar className="w-4 h-4 shrink-0" />
-              <span>2028</span>
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Opening alongside Zero-Broker (2028)
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs text-slate-400">Active Now Instead</div>
+            <div className="text-xs text-slate-400">Realstate Media Launch</div>
             <div className="text-base font-bold text-emerald-400 mt-1 flex items-center gap-1.5">
               <ImageIcon className="w-4 h-4 shrink-0" />
-              <span>Media Showcase</span>
+              <span>1 Jan 2027</span>
             </div>
             <div className="text-xs text-slate-500 mt-0.5">
-              IG/FB posts, 360° tours &amp; direct inquiries
+              IG/FB posts, 360° tours &amp; direct inquiries open 1 Jan 2027
             </div>
           </div>
         </div>

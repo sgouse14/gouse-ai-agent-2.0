@@ -46,7 +46,7 @@ export const SocialMediaHubPage: React.FC<SocialMediaHubPageProps> = ({
                     REALSTATE MEDIA
                   </span>
                   <span className="text-xs font-medium text-amber-300 hidden sm:inline">
-                    · Instagram &amp; Facebook Studio
+                    · Launching 1 Jan 2027 (Ads Scheduled 2028)
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 hidden md:block">

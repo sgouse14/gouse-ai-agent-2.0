@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const portfolioNav: Array<{ id: TabType; label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }> = [
     { id: 'broker', label: 'Zero-Broker (2028)', icon: Home },
-    { id: 'social', label: 'Realstate Media', icon: ImageIcon },
+    { id: 'social', label: 'Realstate Media (1 Jan 2027)', icon: ImageIcon },
   ];
 
   const handleSelectNav = (tab: TabType) => {
@@ -233,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="space-y-1">
           {!isCollapsed && (
             <div className="px-2.5 pb-1 text-[11px] font-medium text-slate-500">
-              Architecture &amp; Costing
+              Architecture &amp; Costing (2028)
             </div>
           )}
           {primaryNav.map((item) => {
@@ -353,7 +353,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="space-y-1">
           {!isCollapsed && (
             <div className="px-2.5 pb-1 text-[11px] font-medium text-slate-500">
-              Studio Utilities
+              Studio Utilities (2029)
             </div>
           )}
 

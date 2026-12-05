@@ -59,8 +59,10 @@ import {
 } from './SocialAdManager';
 import { RealEstateMediaAgentPanel } from './RealEstateMediaAgentPanel';
 import { UpcomingMediaAndAdsView } from './UpcomingMediaAndAdsView';
+import { RealstateMediaLaunchView } from './RealstateMediaLaunchView';
 import { BangaloreSouthShowcaseDirectory } from './BangaloreSouthShowcaseDirectory';
 import { REALSTATE_SYNC_EVENT } from '../utils/realstateMediaStore';
+import { useAuth, isFreeProfile } from '../context/AuthContext';
 import {
   buildGoogleMapsSearchUrl,
   formatPhoneToWhatsAppDigits,
@@ -1309,6 +1311,10 @@ const sanitizePartnerPhoneOnPost = (post: RealEstateSocialPost): RealEstateSocia
 export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
   activeProject,
 }) => {
+  const { user } = useAuth();
+  const isOwnerUser = isFreeProfile(user);
+  const [isPreLaunchStudioOpen, setIsPreLaunchStudioOpen] = useState(false);
+
   const [posts, setPosts] = useState<RealEstateSocialPost[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -2856,8 +2862,37 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
     </div>
   );
 
+  if (!isPreLaunchStudioOpen || !isOwnerUser) {
+    return (
+      <RealstateMediaLaunchView
+        activeProject={activeProject}
+        isOwnerUser={isOwnerUser}
+        onEnterPreLaunchPreview={() => setIsPreLaunchStudioOpen(true)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-5 text-slate-100">
+      {/* Owner Pre-Launch Banner */}
+      <div className="rounded-xl bg-slate-900 border border-amber-500/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2 text-slate-200">
+          <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>
+            <strong className="text-amber-300">Owner Pre-Launch Preview</strong> · Realstate Media public launch is scheduled for{' '}
+            <strong className="text-white">1 Jan 2027</strong> (Paid Ads Scheduled Launch{' '}
+            <strong className="text-white">2028</strong>)
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsPreLaunchStudioOpen(false)}
+          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition-colors whitespace-nowrap"
+        >
+          Back to Launch Schedule
+        </button>
+      </div>
+
       {/* Compact Executive Workspace Header */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -2966,10 +3001,10 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({
                   ? 'bg-amber-500 text-slate-950 border-amber-400'
                   : 'bg-amber-500/10 border-amber-500/35 text-amber-300 hover:bg-amber-500/20'
               }`}
-              title="Paid Ads Section is not available now — opening in 2028"
+              title="Paid Ads Section is not available now — Scheduled Launch 2028"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Ads (Upcoming 2028)</span>
+              <span>Ads (Scheduled Launch 2028)</span>
             </button>
           </div>
 

@@ -17,6 +17,10 @@ import {
   createCycleAssignments,
   runQuantumCycleSweep,
 } from './gouseCyberSecurityCycle.ts';
+import {
+  zeroTrustAirGappedCore,
+  type AirGappedZeroTrustPosture,
+} from './airGappedZeroTrustCore.ts';
 
 export type QuantumProbePreset =
   | 'none'
@@ -126,6 +130,7 @@ export interface DualCyberQuantumSweepReport {
   };
   sandboxProbe: QuantumSandboxProbeResult | null;
   benchmark: QuantumBenchmarkSummary | null;
+  zeroTrustArchitecture: AirGappedZeroTrustPosture;
 }
 
 export interface QuantumCyberClarityResponse {
@@ -448,6 +453,8 @@ export async function runDualCyberQuantumSweep(
     (Number(process.hrtime.bigint() - totalStartedNs) / 1_000_000).toFixed(4),
   );
 
+  const zeroTrustArchitecture = zeroTrustAirGappedCore.evaluateZeroTrustPosture();
+
   return {
     sweepId: 'qcyber-' + randomUUID().slice(0, 12),
     engineName: 'Gouse AI & Saqlain Super-Fast Dual Quantum Engine',
@@ -469,6 +476,7 @@ export async function runDualCyberQuantumSweep(
     },
     sandboxProbe,
     benchmark,
+    zeroTrustArchitecture,
   };
 }
 
@@ -694,11 +702,24 @@ export interface BackendEnginesStatusSnapshot {
       futureRoutesAutoProtected: true;
     };
   };
+  zeroTrustArchitecture: {
+    overallStatus: AirGappedZeroTrustPosture['overallStatus'];
+    logicalAirGapActive: true;
+    mpcProtocol: string;
+    mpcThreshold: number;
+    mpcTotalParties: number;
+    mpcEpoch: number;
+    homomorphicScheme: string;
+    homomorphicSelfTestVerified: boolean;
+    defaultPolicy: 'DENY_BY_DEFAULT';
+    antiAiBlockedAttempts: number;
+  };
 }
 
 export function getBackendEnginesStatusSnapshot(): BackendEnginesStatusSnapshot {
   const wafPosture = saqlainDefenseEngine.getPosture();
   const planLedger = gousiyaFullProtectionEngine.getPlanProtectionLedger();
+  const ztPosture = zeroTrustAirGappedCore.evaluateZeroTrustPosture();
   const geminiConfigured = Boolean((process.env.GEMINI_API_KEY || '').trim());
 
   return {
@@ -745,6 +766,18 @@ export function getBackendEnginesStatusSnapshot(): BackendEnginesStatusSnapshot 
         productionPromotionAllowed: false,
         futureRoutesAutoProtected: true,
       },
+    },
+    zeroTrustArchitecture: {
+      overallStatus: ztPosture.overallStatus,
+      logicalAirGapActive: ztPosture.airGapInvariants.logicalAirGapActive,
+      mpcProtocol: ztPosture.mpcVault.protocol,
+      mpcThreshold: ztPosture.mpcVault.threshold,
+      mpcTotalParties: ztPosture.mpcVault.totalParties,
+      mpcEpoch: ztPosture.mpcVault.currentEpoch,
+      homomorphicScheme: ztPosture.homomorphicEngine.scheme,
+      homomorphicSelfTestVerified: ztPosture.homomorphicEngine.selfTestVerified,
+      defaultPolicy: ztPosture.zeroTrustProtocols.defaultPolicy,
+      antiAiBlockedAttempts: ztPosture.zeroTrustProtocols.antiAiBlockedAttempts,
     },
   };
 }

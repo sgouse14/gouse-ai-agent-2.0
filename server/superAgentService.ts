@@ -974,7 +974,7 @@ Respond ONLY with valid JSON conforming to this schema:
       recommendations: [
         'Showcase architectural progress and completed finishes directly on Realstate Media to capture organic buyer inquiries.',
         'Use 0% direct digital leasing & verified tenant onboarding to retain 100% gross rental yield.',
-        'Note: Paid Ads & sponsored syndication inside Realstate Media open in 2028.',
+        'Note: Realstate Media launches 1 Jan 2027; Paid Ads & Zero-Broker remain Scheduled Launch 2028.',
       ],
     },
     media_showcase: {
@@ -982,7 +982,7 @@ Respond ONLY with valid JSON conforming to this schema:
       agentName: AGENT_DIRECTORY.media_showcase.name,
       role: AGENT_DIRECTORY.media_showcase.role,
       status: 'completed',
-      keyFinding: `Prepared Realstate Media showcase post, 360° walkthrough highlights, and transparent BOQ investor brief for ${projectName}. (Paid Ads open in 2028.)`,
+      keyFinding: `Prepared Realstate Media showcase post, 360° walkthrough highlights, and transparent BOQ investor brief for ${projectName}. (Realstate Media launches 1 Jan 2027; Paid Ads Scheduled Launch 2028.)`,
       metricLabel: 'Showcase Ready',
       metricValue: '100%',
       recommendations: [
